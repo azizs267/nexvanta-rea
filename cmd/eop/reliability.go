@@ -170,6 +170,7 @@ func (a *app) ingestReliability(w http.ResponseWriter, r *http.Request) {
 		fail(w, 503, "notification outbox unavailable")
 		return
 	}
+	updateRecovery(&d, "restart", now)
 	n.Devices[id] = d
 	if a.s.save(n) != nil {
 		fail(w, 503, "persistence unavailable")

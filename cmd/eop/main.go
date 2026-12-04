@@ -34,7 +34,7 @@ import (
 
 const addr = "127.0.0.1:8443"
 const origin = "https://" + addr
-const version = "s4-lab.5"
+const version = "s4-lab.6"
 const maxBody = 32768
 const interval = 30 * time.Second
 const staleAfter = 90 * time.Second

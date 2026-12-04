@@ -11,20 +11,21 @@ import (
 // A latched, aggregate investigation per rule, device and source. No automatic
 // recovery: rolling snapshots cannot establish log continuity or verified fixes.
 type DiagnosticIncident struct {
-	ID         string             `json:"id"`
-	DeviceID   string             `json:"device_id"`
-	Rule       string             `json:"rule"`
-	Source     string             `json:"source"`
-	Channel    string             `json:"channel"`
-	Severity   string             `json:"severity"`
-	Status     string             `json:"status"`
-	OpenedAt   time.Time          `json:"opened_at"`
-	EvidenceAt time.Time          `json:"evidence_at"`
-	Evidence   []ReliabilityEvent `json:"opening_evidence"`
-	RootCause  string             `json:"root_cause"`
-	Revision   int                `json:"revision"`
-	Lifecycle  []LifecycleEntry   `json:"lifecycle,omitempty"`
-	ClosedAt   *time.Time         `json:"closed_at,omitempty"`
+	ID         string               `json:"id"`
+	DeviceID   string               `json:"device_id"`
+	Rule       string               `json:"rule"`
+	Source     string               `json:"source"`
+	Channel    string               `json:"channel"`
+	Severity   string               `json:"severity"`
+	Status     string               `json:"status"`
+	OpenedAt   time.Time            `json:"opened_at"`
+	EvidenceAt time.Time            `json:"evidence_at"`
+	Evidence   []ReliabilityEvent   `json:"opening_evidence"`
+	RootCause  string               `json:"root_cause"`
+	Revision   int                  `json:"revision"`
+	Lifecycle  []LifecycleEntry     `json:"lifecycle,omitempty"`
+	Recovery   *RecoveryObservation `json:"recovery,omitempty"`
+	ClosedAt   *time.Time           `json:"closed_at,omitempty"`
 }
 type diagnosticCandidate struct {
 	rule, source, channel, severity string
@@ -130,6 +131,7 @@ func evaluateDiagnosticIncident(n *State, d *Device, stream string, now time.Tim
 type DiagnosticIncidentView struct {
 	DiagnosticIncident
 	EvidenceState string `json:"evidence_state"`
+	RecoveryState string `json:"recovery_state"`
 }
 
 func diagnosticViews(devices map[string]Device, now time.Time) []DiagnosticIncidentView {
@@ -162,7 +164,7 @@ func diagnosticViews(devices map[string]Device, now time.Time) []DiagnosticIncid
 			case candidate(d, stream, now).rule == v.Rule:
 				state = "pattern_currently_supported"
 			}
-			out = append(out, DiagnosticIncidentView{v, state})
+			out = append(out, DiagnosticIncidentView{v, state, recoveryView(v, d, now)})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
@@ -182,7 +184,7 @@ func (a *app) getDiagnosticIncidents(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-var diagnosticIncidentsTemplate = template.Must(template.New("diag").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Diagnostic incidents</title><style>body{font:16px system-ui;max-width:1000px;margin:2rem auto;padding:1rem}article{border-top:1px solid #ccc;padding:1rem 0}td,th{text-align:left;padding:.4rem;overflow-wrap:anywhere}</style><a href="/">Dashboard</a> · <a href="/lab/incidents-report">Capacity incidents</a><h1>Diagnostic incidents</h1><p>Lab only. Repeated marker patterns, not confirmed root causes. Opening evidence is retained. Operator lifecycle is available through the authenticated API; unverified closure does not establish recovery.</p>{{range .}}<article><h2>{{.Rule}} · {{.Severity}} · {{.Status}}</h2><p>Device {{.DeviceID}} · Incident {{.ID}}<br>Source {{.Source}} · {{.EvidenceState}}<br>Root cause: {{.RootCause}} · Revision {{.Revision}}{{if .ClosedAt}} · Closed unverified {{.ClosedAt}}{{end}}</p>{{range .Lifecycle}}<p>{{.At}} · {{.Actor}} · {{.Action}} · {{.Note}}</p>{{end}}<p>{{if eq .Rule "REL-002"}}<a href="/lab/reports/{{.DeviceID}}">Latest reliability report</a>{{else}}<a href="/lab/application-report/{{.DeviceID}}">Latest application report</a>{{end}} · Opening evidence {{.EvidenceAt}} ({{.Channel}})</p><table><tr><th>Record</th><th>Event</th><th>Provider</th><th>UTC</th><th>Fault signature / bugcheck</th></tr>{{range .Evidence}}<tr><td>{{.RecordID}}</td><td>{{.EventID}}</td><td>{{.Provider}}</td><td>{{.At}}</td><td>{{if .App}}{{.App}} / {{.Module}} / 0x{{.Exception}}{{end}}{{if .Bugcheck}} · bugcheck {{.Bugcheck}}{{end}}</td></tr>{{end}}</table></article>{{else}}<p>No diagnostic incidents recorded; health is not established.</p>{{end}}</html>`))
+var diagnosticIncidentsTemplate = template.Must(template.New("diag").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Diagnostic incidents</title><style>body{font:16px system-ui;max-width:1000px;margin:2rem auto;padding:1rem}article{border-top:1px solid #ccc;padding:1rem 0}td,th{text-align:left;padding:.4rem;overflow-wrap:anywhere}</style><a href="/">Dashboard</a> · <a href="/lab/incidents-report">Capacity incidents</a><h1>Diagnostic incidents</h1><p>Lab only. Repeated marker patterns, not confirmed root causes. Opening evidence is retained. Operator lifecycle is available through the authenticated API; unverified closure does not establish recovery.</p>{{range .}}<article><h2>{{.Rule}} · {{.Severity}} · {{.Status}}</h2><p>Device {{.DeviceID}} · Incident {{.ID}}<br>Source {{.Source}} · {{.EvidenceState}}<br>Recovery observation: {{.RecoveryState}} (not proof of fix){{if .Recovery}} · Samples (capped): {{.Recovery.Samples}} · Last received: {{.Recovery.LastReceived}}{{end}}<br>Root cause: {{.RootCause}} · Revision {{.Revision}}{{if .ClosedAt}} · Closed unverified {{.ClosedAt}}{{end}}</p>{{range .Lifecycle}}<p>{{.At}} · {{.Actor}} · {{.Action}} · {{.Note}}</p>{{end}}<p>{{if eq .Rule "REL-002"}}<a href="/lab/reports/{{.DeviceID}}">Latest reliability report</a>{{else}}<a href="/lab/application-report/{{.DeviceID}}">Latest application report</a>{{end}} · Opening evidence {{.EvidenceAt}} ({{.Channel}})</p><table><tr><th>Record</th><th>Event</th><th>Provider</th><th>UTC</th><th>Fault signature / bugcheck</th></tr>{{range .Evidence}}<tr><td>{{.RecordID}}</td><td>{{.EventID}}</td><td>{{.Provider}}</td><td>{{.At}}</td><td>{{if .App}}{{.App}} / {{.Module}} / 0x{{.Exception}}{{end}}{{if .Bugcheck}} · bugcheck {{.Bugcheck}}{{end}}</td></tr>{{end}}</table></article>{{else}}<p>No diagnostic incidents recorded; health is not established.</p>{{end}}</html>`))
 
 func (a *app) diagnosticIncidentsPage(w http.ResponseWriter, r *http.Request) {
 	if v, ok := a.readDiagnosticIncidents(w, r); ok {

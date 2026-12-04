@@ -95,6 +95,7 @@ func (a *app) ingestApplication(w http.ResponseWriter, r *http.Request) {
 		fail(w, 503, "notification outbox unavailable")
 		return
 	}
+	updateRecovery(&d, "application", now)
 	n.Devices[id] = d
 	if a.s.save(n) != nil {
 		fail(w, 503, "persistence unavailable")

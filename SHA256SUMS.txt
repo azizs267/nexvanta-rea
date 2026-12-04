@@ -1,7 +1,7 @@
 7da87b47b04542769bd2a089567bc266df964a55891eea162331be91d3bc20da  ./.gitignore
 58ddbf1a3183f2e7f9ac966dedce3808026453a2a586a3879e6ff9b405f34db2  ./GIT_SYNC.md
-f4ed838fdde05e6cbe73eeb5586f22cd77b5a351be36f2abb0751519e0c59a8a  ./README.md
-02a64896b46c84547b4b76febef42da6fbe6c40769f96cea8fe808d5bf7040b9  ./cmd/eop/application.go
+9f3f20a222e6c2af47ee900ab3491f261e798b648923a8ddc85c7bfb118a17b6  ./README.md
+e0f2aab4eaba524d1454790eec7b175bdc045fa8be4088d04e787b8ce8e1cbe6  ./cmd/eop/application.go
 3eb436635db6d4974a25513ae67ca90250612fd13bb7302d98183627db7f9649  ./cmd/eop/application_test.go
 9c66ec8ab893e2c296679e9992a9ee5941b57af2a831406551a6c2b9e269f146  ./cmd/eop/capacity.go
 de85f57c65758ac6f330c0b1368c835cfe98924a49d5068c5649ba3409210596  ./cmd/eop/capacity_test.go
@@ -11,13 +11,13 @@ de85f57c65758ac6f330c0b1368c835cfe98924a49d5068c5649ba3409210596  ./cmd/eop/capa
 787fb3d13e0b16f3858682cc03f60b63df9c50ff2cbc9447ab7133a0650c42ad  ./cmd/eop/collector_windows.go
 a73fd981799f410212432123527bab5779351ecc9e8cc6754565687268355f87  ./cmd/eop/correlation.go
 e1f82c894059a5bd1d2984980c26b178376831e4c75696754589165c9b0b97b5  ./cmd/eop/correlation_test.go
-618d15f240fbd64c7699236ef8d1fae201f6d28c44997ece99a04f6cba0b239d  ./cmd/eop/diagnostic_incident.go
+767c1b00174a1f55d90f8c64e75534279dbd04458a78a233485b2eb72274dc65  ./cmd/eop/diagnostic_incident.go
 d9d6a2b65e0d05a4502525b340a14b48663bf8193ee785c65d88086e162a16bf  ./cmd/eop/diagnostic_incident_test.go
 427b164faf624d6e869d252a44ff505882c1c5bc20ae89f51d31662e36234ca0  ./cmd/eop/incident.go
 46534777952db39cd49d6f317a7298baf784e6fe063aac6aee6dd8b49dd2a75a  ./cmd/eop/incident_test.go
-c5cdd0a782f057775c109cdb9468866b4c37e89b886baf6605260b7bbaf8e010  ./cmd/eop/lifecycle.go
+d389edf23349dd08c5a147ce49b9c5f85dc813b69617ea7bb55912f919422757  ./cmd/eop/lifecycle.go
 c3cc8f3bc4963505e738e1f4447bb948d864a14fb3a004a1c146d6d86745eae6  ./cmd/eop/lifecycle_test.go
-a8c5ada0b0c24d6b9443b95826241117744823fcba825383ae74ad76beab1514  ./cmd/eop/main.go
+72cbb959ed423b74be71a47def77fd02d74622f7646e721e39d05dcd65cd115f  ./cmd/eop/main.go
 4a63abf967287d407e05d3c6908cb7c14f057c149f846b94c333d3110e81a909  ./cmd/eop/main_test.go
 e4874113f90f396c1900d6cc2f15135c6f8e0eb73fc7601e4022bfc6a6fbff09  ./cmd/eop/monitor.go
 4f884a040b6e41a7fabd8fd8d6d10b9dea8004026587d8638ff7f49f03e08eb7  ./cmd/eop/monitor_test.go
@@ -27,7 +27,9 @@ e4874113f90f396c1900d6cc2f15135c6f8e0eb73fc7601e4022bfc6a6fbff09  ./cmd/eop/moni
 72c8c112dd991cdcad7301971c19df50b943429cb0c41079a07a023b930028d4  ./cmd/eop/performance_other.go
 748121ee2fe3fbb25cfd527b03d6df3838e1523e124b6956cc49a93162151fd7  ./cmd/eop/performance_test.go
 de161324452d5407c24112832d5b5e1531139d054d2c1e131ad5ea2a6f4a986b  ./cmd/eop/performance_windows.go
-802c047d8876cc550ccbd92565f10108f1f893a70bdd25943c59ab6f59d317b9  ./cmd/eop/reliability.go
+08f8b370f2878407305531fd19eb0cff6e5624c7a3e0f58fc450d3421b93af8d  ./cmd/eop/recovery.go
+0722e35b631570359abf7cf375bdf1a7e6bc7186a006b31973eab6efe8bf0389  ./cmd/eop/recovery_test.go
+87fd40873f01abcc806082cc3049629e3bfab5f5ae6336bda8b0d8d221d242cf  ./cmd/eop/reliability.go
 b958570e8bfba8d8f744b2916ebaf10cdafeb1d95a5a408406f0865b1659208f  ./cmd/eop/reliability_test.go
 1209608600eeaac01b0ee79c8aff558477b8a6e56404564d6f20d0077a8bf1ff  ./contracts/baseline-openapi.yaml
 703fe067c8c88e7706a9e4073fc3a80c43d5045dc24c706af509c9c95f44cb05  ./docs/APPROVAL_REGISTER.md
@@ -56,6 +58,7 @@ e9804fa9a86f856cfb82dd0d123177966ae73d7c3b6d13472dfce1c12b320b82  ./docs/S4_3_RE
 0b907e0654c36835a9304953f34db1636bcf56e011052e1b78319613ce079aca  ./docs/S4_4_IMPLEMENTATION_STATUS.md
 440bbd0a80756ebf788b7e93c06c6d64b8907fb82af1e014a45c0356909137da  ./docs/S4_4_README_HISTORICAL.md
 25b7466bb7eee5961bf9daa80210155d2155a61de9fef5bbefccd16efa576319  ./docs/S4_5_IMPLEMENTATION_STATUS.md
+f63421bbd7d5695b53df866c1520ac753c20ea5ec7420fa7c76f574c5a02ef6d  ./docs/S4_6_IMPLEMENTATION_STATUS.md
 9cfe7212e9157bae53ae8c79c808b82d71d720091389bbed157c479dce6e67ee  ./docs/SOURCE_OF_TRUTH_v1.0-rc1.md
 08a8e7043df675ee41089884595b4c26c0112886a1e152a7e2c9ae4505fefa40  ./engineering/v0.7/DATABASE_API_DESIGN_v0.7.md
 840438d3dc5628da56364d57d8fc15f74ba909f4433a5f6a05b7d3204a1939b7  ./engineering/v0.7/DATA_DICTIONARY.md
@@ -180,6 +183,11 @@ ae83015ac6d954c8adb3a8cb630b75fcfbd98fba2d0e18815e83c436e040b6e0  ./tests/s45/go
 ac6979a3e29d9e6c83145f518ecaaf649c6ec06d4e8190aa073f3118e841b1ce  ./tests/s45/go-test.log
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ./tests/s45/go-vet.log
 a29566c87ae9569c68f75f796ea597273df9b7d77871edae10c3ad65e2cfcc5b  ./tests/s45/windows-build.log
+b85a32fadc69a66e1c6dec7c9ba8ece1313119ed3086e1509da1882d45ad27ef  ./tests/s46/diagnostic-smoke.log
+1511194f2370397e88fa7db728d4da4e635f7e02f10bdc22ea53b86f6f6ad7a9  ./tests/s46/go-race.log
+6c070f9271a76b53da6ab50d29fff9ba01627d50f810146bb7cfb78f8a2d0d0f  ./tests/s46/go-test.log
+7c0fb9e865bf6195a1c50e0a8dd776ae3f827e967ba5a165551636fbe51bcbf5  ./tests/s46/go-vet.log
+a29566c87ae9569c68f75f796ea597273df9b7d77871edae10c3ad65e2cfcc5b  ./tests/s46/windows-build.log
 db504000df0a3b9117b96eb16223fb8b025590a4b19f55547fb59e905feb745e  ./tests/smoke.log
 a29566c87ae9569c68f75f796ea597273df9b7d77871edae10c3ad65e2cfcc5b  ./tests/windows-build.log
 b6cbce7e2db1e946e66d24f249a9ddd5b2b42f904d0ebe01f118dd2df0f0bad1  ./tools/capacity_smoke.py

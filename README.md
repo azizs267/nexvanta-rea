@@ -1,3 +1,7 @@
+# EOP S4.6 — Post-action recovery observations
+
+Lab only. See `docs/S4_6_IMPLEMENTATION_STATUS.md` for the current scope, observation gates and reproducible checks. Quiet telemetry is not a verified fix; incidents remain awaiting verification. Previous README follows as historical reference.
+
 # EOP S4.5 — Diagnostic incident operator lifecycle
 
 Lab only. See `docs/S4_5_IMPLEMENTATION_STATUS.md` for current scope and reproducible validation. Previous S4.4 README follows as historical reference.

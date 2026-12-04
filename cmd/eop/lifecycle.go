@@ -79,6 +79,9 @@ func transitionLifecycle(v DiagnosticIncident, req LifecycleRequest, now time.Ti
 	v.Status = next
 	v.Revision++
 	v.Lifecycle = append(append([]LifecycleEntry(nil), v.Lifecycle...), LifecycleEntry{v.Revision, req.Action, "lab-admin", strings.TrimSpace(req.Note), now})
+	if req.Action == "record_action" {
+		v.Recovery = &RecoveryObservation{ActionRevision: v.Revision, ActionAt: now, Status: "awaiting_observations"}
+	}
 	if next == "closed_unverified" {
 		v.ClosedAt = &now
 	}
