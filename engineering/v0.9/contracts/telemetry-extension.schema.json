@@ -1,0 +1,874 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EOP non-metric telemetry batch candidate v0.9",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "device_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "batch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "boot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kind": {
+          "const": "event"
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collector": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "quality": {
+                "enum": [
+                  "observed",
+                  "partial",
+                  "unknown",
+                  "stale"
+                ]
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "channel": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "event_id": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "record_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "event_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "category": {
+                    "enum": [
+                      "restart",
+                      "crash",
+                      "service",
+                      "hardware",
+                      "security",
+                      "other"
+                    ]
+                  },
+                  "signature": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "provider",
+                  "channel",
+                  "event_id",
+                  "record_id",
+                  "event_at",
+                  "category"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "observed_at",
+              "collector",
+              "quality",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "device_id",
+        "batch_id",
+        "boot_id",
+        "sequence",
+        "collected_at",
+        "kind",
+        "observations"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "device_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "batch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "boot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kind": {
+          "const": "boot"
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collector": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "quality": {
+                "enum": [
+                  "observed",
+                  "partial",
+                  "unknown",
+                  "stale"
+                ]
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "started_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "previous_boot_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "shutdown_quality": {
+                    "enum": [
+                      "clean",
+                      "unclean",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "started_at",
+                  "shutdown_quality"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "observed_at",
+              "collector",
+              "quality",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "device_id",
+        "batch_id",
+        "boot_id",
+        "sequence",
+        "collected_at",
+        "kind",
+        "observations"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "device_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "batch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "boot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kind": {
+          "const": "change"
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collector": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "quality": {
+                "enum": [
+                  "observed",
+                  "partial",
+                  "unknown",
+                  "stale"
+                ]
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "component": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "component_type": {
+                    "enum": [
+                      "driver",
+                      "os_update",
+                      "application",
+                      "configuration"
+                    ]
+                  },
+                  "version_after": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "version_before": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "changed_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "component",
+                  "component_type",
+                  "version_after",
+                  "changed_at"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "observed_at",
+              "collector",
+              "quality",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "device_id",
+        "batch_id",
+        "boot_id",
+        "sequence",
+        "collected_at",
+        "kind",
+        "observations"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "device_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "batch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "boot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kind": {
+          "const": "inventory"
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collector": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "quality": {
+                "enum": [
+                  "observed",
+                  "partial",
+                  "unknown",
+                  "stale"
+                ]
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "mode": {
+                    "enum": [
+                      "full",
+                      "delta"
+                    ]
+                  },
+                  "base_revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "components": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "component_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "version": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "operation": {
+                          "enum": [
+                            "upsert",
+                            "remove"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "component_id",
+                        "operation"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "revision",
+                  "mode",
+                  "components"
+                ],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "mode": {
+                          "const": "delta"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "base_revision"
+                      ]
+                    },
+                    "else": {
+                      "not": {
+                        "required": [
+                          "base_revision"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "observed_at",
+              "collector",
+              "quality",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "device_id",
+        "batch_id",
+        "boot_id",
+        "sequence",
+        "collected_at",
+        "kind",
+        "observations"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "device_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "batch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "boot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kind": {
+          "const": "capability"
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collector": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "quality": {
+                "enum": [
+                  "observed",
+                  "partial",
+                  "unknown",
+                  "stale"
+                ]
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "collector": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "state": {
+                    "enum": [
+                      "supported",
+                      "unsupported",
+                      "disabled",
+                      "degraded"
+                    ]
+                  },
+                  "reason_code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "last_success_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "collector",
+                  "state"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "observed_at",
+              "collector",
+              "quality",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "device_id",
+        "batch_id",
+        "boot_id",
+        "sequence",
+        "collected_at",
+        "kind",
+        "observations"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "device_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "batch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "boot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kind": {
+          "const": "probe"
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collector": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "quality": {
+                "enum": [
+                  "observed",
+                  "partial",
+                  "unknown",
+                  "stale"
+                ]
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "probe_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "result": {
+                    "enum": [
+                      "pass",
+                      "fail",
+                      "unknown"
+                    ]
+                  },
+                  "duration_ms": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "failure_stage": {
+                    "enum": [
+                      "dns",
+                      "tcp",
+                      "tls",
+                      "http",
+                      "assertion",
+                      "none",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "probe_id",
+                  "result",
+                  "failure_stage"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "observed_at",
+              "collector",
+              "quality",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "device_id",
+        "batch_id",
+        "boot_id",
+        "sequence",
+        "collected_at",
+        "kind",
+        "observations"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "device_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "batch_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "boot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kind": {
+          "const": "scan_summary"
+        },
+        "observations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collector": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "quality": {
+                "enum": [
+                  "observed",
+                  "partial",
+                  "unknown",
+                  "stale"
+                ]
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "scan_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "coverage": {
+                    "enum": [
+                      "complete",
+                      "partial",
+                      "failed"
+                    ]
+                  },
+                  "feed_updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "sbom_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "finding_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "scan_id",
+                  "coverage"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "observed_at",
+              "collector",
+              "quality",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "device_id",
+        "batch_id",
+        "boot_id",
+        "sequence",
+        "collected_at",
+        "kind",
+        "observations"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

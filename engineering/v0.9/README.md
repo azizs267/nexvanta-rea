@@ -1,0 +1,3 @@
+# EOP v0.9 — implementation readiness package
+
+Start with SOURCE_OF_TRUTH_v0.9.md and IMPLEMENTATION_READINESS_v0.9.md. `prior_v0.8/` preserves the previous package including SQL/API drafts. `contracts/` contains extension candidate, `reference/` offline Python prototypes, `tests/` synthetic fixtures, traceability, validation and workload results, `ci/check.py` local test entry point. Run `python ci/check.py` from package root with Python 3 and jsonschema already installed in a reviewed environment. Run `python reference/load_model.py --endpoints 100000 --burst 3` for arithmetic only; no network. No installer, production agent or CI deployment. Prior API remains unchanged. Do not treat the package as release-ready.

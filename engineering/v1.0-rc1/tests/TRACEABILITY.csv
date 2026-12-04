@@ -1,0 +1,39 @@
+requirement_id,requirement,core_acceptance_ids,status
+FR-01,Single signed endpoint package; one primary background service; clean upgrade and uninstall.,T-01,pending runtime acceptance
+FR-02,"Unique device identity, authenticated enrollment, heartbeat and online/offline status.",T-01,pending runtime acceptance
+FR-03,"CPU, memory, disk, network, services, process metadata, OS/hardware/software inventory.",T-02,pending runtime acceptance
+FR-04,"Unified asset ID across endpoints, external engines and agentless collectors; conflicts require review.",T-02,pending runtime acceptance
+FR-05,Discover applications only in authorized directories; collect version evidence and supported SBOMs.,T-03,pending runtime acceptance
+FR-06,"Normalize OS and application CVEs, patch status, evidence, source freshness and remediation state.",T-03,pending runtime acceptance
+FR-07,"Role-scoped dashboards, alerts, ownership, audit history and deduplicated incidents.",T-04,pending runtime acceptance
+FR-08,"Event logs, file integrity, security posture and AD/DNS/database role profiles.",T-05,pending runtime acceptance
+FR-09,"Site collectors for SNMPv3, syslog and supported hypervisor/device APIs.",T-05,pending runtime acceptance
+FR-10,"Explainable deterministic incident correlation in pilot; local AI-assisted diagnosis, incident memory and read-only copilot required before intelligent production release. See §13.",T-06,pending runtime acceptance
+FR-11,"Typed, approved remediation runbooks; expiry, audit, least privilege, rollback.",T-06,pending runtime acceptance
+FR-12,"Endpoint reliability timeline, restart classification, native crash/event metadata and version/change history; report unknown when evidence is incomplete.",T-11,pending runtime acceptance
+FR-13,"Automatic incident diagnosis, evidence dossier, ranked hypotheses, blast radius and actionable verification steps.",T-12,pending runtime acceptance
+FR-14,"Adaptive baselines, anomaly detection and validated trend forecasts with uncertainty, lead time and alert suppression.",T-13,pending runtime acceptance
+FR-15,"Fleet-wide update/driver/configuration cohort correlation, dependency-aware incident grouping and proactive risk notifications.",T-14,pending runtime acceptance
+FR-16,"Local AI reasoning, scoped knowledge retrieval, verified incident memory, plain-language technical and management reports with evidence references.",T-15,pending runtime acceptance
+FR-17,"Diagnostic case lifecycle, ticket/email notifications, on-demand scoped read-only diagnostic jobs, recovery verification and exports.",T-12,pending runtime acceptance
+FR-18,"Digital employee experience: opt-in privacy-minimized boot/login duration, application hangs and responsiveness indicators, with per-OS support and baseline.",T-16,pending runtime acceptance
+FR-19,"Diagnostic rule registry, versioned evidence contracts, operator-verifiable runbooks and scenario-specific tests; see §14.",T-17,pending runtime acceptance
+FR-20,"Role-scoped executive and engineering reporting, notification routing, acknowledgment, escalation and recovery tracking.",T-18,pending runtime acceptance
+FR-21,"Business service registry and dependency graph; explicit owners, criticality, observed/manual edges, freshness and blast radius. Interactive 2D topology first; optional 3D visualization after scale testing. See §15.",T-19,pending runtime acceptance
+FR-22,"Multi-site synthetic checks for HTTP/API, DNS, TCP, TLS and approved test-account transactions. Availability and latency objectives, error budget and maintenance-aware status. See §15.",T-20,pending runtime acceptance
+FR-23,"Network discovery, SNMPv3 interface errors/utilization, traps, reachability, jitter/loss, flap suppression and device dependency diagnostics. See §15.",T-21,pending runtime acceptance
+FR-24,"Read-only database adapters with query fingerprints, connection saturation, waits, locks, replication and capacity where supported; redact query parameters and sensitive content. See §15.",T-22,pending runtime acceptance
+FR-25,"Log normalization, signature clustering, new-pattern detection, scoped search, saved filters and evidence links; preserve counts and retention-limited source references. See §15.",T-23,pending runtime acceptance
+FR-26,"Incident collaboration workspace, service ownership, timeline, deduplication, assignment, escalation, postmortem, status communication and verified closure. See §15.",T-24,pending runtime acceptance
+FR-27,"Application observability via supported OpenTelemetry instrumentation; trace/span correlation, latency/error rates, service map, database linkage when present. See §15.",T-25,pending runtime acceptance
+FR-28,"Container and orchestration adapters for Docker and Kubernetes, workload/host mapping, restart and OOM evidence, rollout comparison and saturation. See §15.",T-26,pending runtime acceptance
+FR-29,"Hypervisor and cloud read-only inventory/health/cost adapters; VMware, Hyper-V and Proxmox prioritized, AWS/Azure/GCP incremental. Right-sizing recommendations only. See §15.",T-27,pending runtime acceptance
+FR-30,"Power/UPS/PDU and environmental telemetry through supported vendor interfaces; measured vs estimated energy, PUE and carbon data clearly distinguished. See §15.",T-28,pending runtime acceptance
+FR-31,"VoIP/SIP service monitoring via authorized quality statistics and synthetic probes; latency, jitter, packet loss and estimated MOS where inputs suffice; no call content capture. See §15.",T-29,pending runtime acceptance
+FR-32,"NOC wallboard and management service views with live incident feed, scoped status, stale markers, accessible visual severity and optional muted audible notifications. See §15.",T-30,pending runtime acceptance
+FR-33,"AI copilot structured read-only investigation actions: evidence search, scoped filters, draft incident and approved runbook proposal. Local provider abstraction and health-based fallback. See §15.",T-31,pending runtime acceptance
+FR-34,"AD/DNS and Windows service dependency packs: replication, DNS SRV resolution, time sync, Kerberos error evidence, service health and approved synthetic auth checks. See §15.",T-32,pending runtime acceptance
+NFR-01,"Tenant/site-aware design, encryption, secure lifecycle, no unrestricted remote shell.",T-07,pending runtime acceptance
+NFR-02,"Bounded buffering, retry with jitter, quotas, idempotent ingestion and data retention.",T-08,pending runtime acceptance
+NFR-03,Offline core operation with controlled offline feed/update import; documented limitations.,T-09,pending runtime acceptance
+NFR-04,Scale and availability must meet defined load profiles and recovery targets; see §§08–10.,T-10,pending runtime acceptance

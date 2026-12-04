@@ -1,0 +1,3485 @@
+openapi: 3.1.0
+info:
+  title: Enterprise Observability Platform — candidate API
+  version: 0.7.0
+  description: Design contracts only. Metric ingestion and initial management operations; additional telemetry types
+    and advanced UI contracts remain pending. No live server specified.
+paths:
+  /agent/v1/enroll:
+    post:
+      operationId: post_agent_v1_enroll
+      summary: One-time scoped enrollment; proof and token validated atomically
+      security:
+      - BootstrapToken: []
+      x-required-permission: bootstrap.enroll
+      x-release-state: proposed
+      responses:
+        '201':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+  /agent/v1/heartbeat:
+    post:
+      operationId: post_agent_v1_heartbeat
+      summary: POST /agent/v1/heartbeat
+      security:
+      - DeviceMTLS: []
+      x-required-permission: device.self
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Presence'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Heartbeat'
+  /agent/v1/batches:
+    post:
+      operationId: post_agent_v1_batches
+      summary: Metric-only initial schema; durable receipt; reject mismatched device or batch digest
+      security:
+      - DeviceMTLS: []
+      x-required-permission: device.self
+      x-release-state: proposed
+      responses:
+        '202':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MetricBatch'
+  /agent/v1/policy:
+    get:
+      operationId: get_agent_v1_policy
+      summary: GET /agent/v1/policy
+      security:
+      - DeviceMTLS: []
+      x-required-permission: device.self
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '304':
+          description: Unchanged signed policy
+      parameters:
+      - name: If-None-Match
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /agent/v1/cert/renew:
+    post:
+      operationId: post_agent_v1_cert_renew
+      summary: POST /agent/v1/cert/renew
+      security:
+      - DeviceMTLS: []
+      x-required-permission: device.self
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Renew'
+  /agent/v1/jobs:
+    get:
+      operationId: get_agent_v1_jobs
+      summary: Read pre-issued leases; no state transition on GET; lease creation is worker-owned
+      security:
+      - DeviceMTLS: []
+      x-required-permission: device.self
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Job'
+                    maxItems: 200
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - next_cursor
+                additionalProperties: false
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+  /agent/v1/jobs/{id}/result:
+    post:
+      operationId: post_agent_v1_jobs_id_result
+      summary: Accept result only for matching lease and attempt; receipt does not prove underlying diagnosis
+      security:
+      - DeviceMTLS: []
+      x-required-permission: device.self
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultReceipt'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: &id001
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobResult'
+  /api/v1/assets:
+    get:
+      operationId: get_api_v1_assets
+      summary: GET /api/v1/assets
+      security:
+      - UserBearer: []
+      x-required-permission: asset.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Asset'
+                    maxItems: 200
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - next_cursor
+                additionalProperties: false
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+  /api/v1/assets/{id}/reliability:
+    get:
+      operationId: get_api_v1_assets_id_reliability
+      summary: GET /api/v1/assets/{id}/reliability
+      security:
+      - UserBearer: []
+      x-required-permission: diagnostic.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ReliabilityEvent'
+                    maxItems: 200
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - next_cursor
+                additionalProperties: false
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+  /api/v1/findings:
+    get:
+      operationId: get_api_v1_findings
+      summary: GET /api/v1/findings
+      security:
+      - UserBearer: []
+      x-required-permission: security.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Finding'
+                    maxItems: 200
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - next_cursor
+                additionalProperties: false
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+  /api/v1/incidents:
+    get:
+      operationId: get_api_v1_incidents
+      summary: GET /api/v1/incidents
+      security:
+      - UserBearer: []
+      x-required-permission: incident.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Incident'
+                    maxItems: 200
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - next_cursor
+                additionalProperties: false
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+  /api/v1/predictions:
+    get:
+      operationId: get_api_v1_predictions
+      summary: GET /api/v1/predictions
+      security:
+      - UserBearer: []
+      x-required-permission: prediction.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Forecast'
+                    maxItems: 200
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - next_cursor
+                additionalProperties: false
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+  /api/v1/services:
+    get:
+      operationId: get_api_v1_services
+      summary: GET /api/v1/services
+      security:
+      - UserBearer: []
+      x-required-permission: service.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Service'
+                    maxItems: 200
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - next_cursor
+                additionalProperties: false
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+  /api/v1/audit-logs:
+    get:
+      operationId: get_api_v1_audit_logs
+      summary: GET /api/v1/audit-logs
+      security:
+      - UserBearer: []
+      x-required-permission: audit.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Audit'
+                    maxItems: 200
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - next_cursor
+                additionalProperties: false
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+  /api/v1/assets/{id}:
+    get:
+      operationId: get_api_v1_assets_id
+      summary: GET /api/v1/assets/{id}
+      security:
+      - UserBearer: []
+      x-required-permission: asset.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/scans/{id}:
+    get:
+      operationId: get_api_v1_scans_id
+      summary: GET /api/v1/scans/{id}
+      security:
+      - UserBearer: []
+      x-required-permission: security.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scan'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/incidents/{id}:
+    get:
+      operationId: get_api_v1_incidents_id
+      summary: GET /api/v1/incidents/{id}
+      security:
+      - UserBearer: []
+      x-required-permission: incident.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/incidents/{id}/diagnosis:
+    get:
+      operationId: get_api_v1_incidents_id_diagnosis
+      summary: GET /api/v1/incidents/{id}/diagnosis
+      security:
+      - UserBearer: []
+      x-required-permission: diagnostic.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Diagnosis'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/topology:
+    get:
+      operationId: get_api_v1_topology
+      summary: GET /api/v1/topology
+      security:
+      - UserBearer: []
+      x-required-permission: service.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Topology'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/dashboard:
+    get:
+      operationId: get_api_v1_dashboard
+      summary: GET /api/v1/dashboard
+      security:
+      - UserBearer: []
+      x-required-permission: dashboard.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/copilot/queries/{id}:
+    get:
+      operationId: get_api_v1_copilot_queries_id
+      summary: GET /api/v1/copilot/queries/{id}
+      security:
+      - UserBearer: []
+      x-required-permission: copilot.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopilotResult'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/evidence/{id}:
+    get:
+      operationId: get_api_v1_evidence_id
+      summary: GET /api/v1/evidence/{id}
+      security:
+      - UserBearer: []
+      x-required-permission: evidence.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evidence'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+  /api/v1/assets/{id}/metrics:
+    get:
+      operationId: get_api_v1_assets_id_metrics
+      summary: GET /api/v1/assets/{id}/metrics
+      security:
+      - UserBearer: []
+      x-required-permission: metrics.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MetricPoint'
+                    maxItems: 200
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - next_cursor
+                additionalProperties: false
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: metric
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 150
+      - name: from
+        in: query
+        required: true
+        schema: &id002
+          type: string
+          format: date-time
+      - name: until
+        in: query
+        required: true
+        schema: *id002
+      - name: step_seconds
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 15
+          maximum: 86400
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+  /api/v1/scans:
+    post:
+      operationId: post_api_v1_scans
+      summary: POST /api/v1/scans
+      security:
+      - UserBearer: []
+      x-required-permission: security.scan
+      x-release-state: proposed
+      responses:
+        '202':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scan'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanRequest'
+  /api/v1/diagnostic-jobs:
+    post:
+      operationId: post_api_v1_diagnostic_jobs
+      summary: POST /api/v1/diagnostic-jobs
+      security:
+      - UserBearer: []
+      x-required-permission: diagnostic.request
+      x-release-state: proposed
+      responses:
+        '202':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedJob'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiagnosticRequest'
+  /api/v1/incidents/{id}/acknowledge:
+    post:
+      operationId: post_api_v1_incidents_id_acknowledge
+      summary: POST /api/v1/incidents/{id}/acknowledge
+      security:
+      - UserBearer: []
+      x-required-permission: incident.write
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Revision mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /api/v1/incidents/{id}/assign:
+    post:
+      operationId: post_api_v1_incidents_id_assign
+      summary: POST /api/v1/incidents/{id}/assign
+      security:
+      - UserBearer: []
+      x-required-permission: incident.assign
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Revision mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Assign'
+  /api/v1/copilot/queries:
+    post:
+      operationId: post_api_v1_copilot_queries
+      summary: POST /api/v1/copilot/queries
+      security:
+      - UserBearer: []
+      x-required-permission: copilot.query
+      x-release-state: proposed
+      responses:
+        '202':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedJob'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CopilotRequest'
+  /api/v1/remediations:
+    post:
+      operationId: post_api_v1_remediations
+      summary: POST /api/v1/remediations
+      security:
+      - UserBearer: []
+      x-required-permission: remediation.propose
+      x-release-state: disabled-until-gate
+      responses:
+        '202':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedJob'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemediationProposal'
+  /api/v1/remediations/{id}/approve:
+    post:
+      operationId: post_api_v1_remediations_id_approve
+      summary: POST /api/v1/remediations/{id}/approve
+      security:
+      - UserBearer: []
+      x-required-permission: remediation.approve
+      x-release-state: disabled-until-gate
+      responses:
+        '202':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedJob'
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          description: Revision mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id001
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalRequest'
+  /api/v1/stream:
+    get:
+      operationId: get_api_v1_stream
+      summary: GET /api/v1/stream
+      security:
+      - UserBearer: []
+      x-required-permission: dashboard.read
+      x-release-state: proposed
+      responses:
+        '200':
+          description: Successful response; durable acceptance for 202, not completed execution
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          description: Malformed input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or concealed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Payload too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported or invalid semantic input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: Last-Event-ID
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+components:
+  securitySchemes:
+    DeviceMTLS:
+      type: mutualTLS
+    UserBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    BootstrapToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 80
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        request_id: *id001
+      required:
+      - code
+      - message
+      - request_id
+      additionalProperties: false
+    Enrollment:
+      type: object
+      properties:
+        csr_pem:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        proof:
+          type: string
+          minLength: 1
+          maxLength: 8192
+      required:
+      - csr_pem
+      - proof
+      additionalProperties: false
+    Credential:
+      type: object
+      properties:
+        device_id: *id001
+        certificate_pem:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        ca_chain_pem:
+          type: string
+          minLength: 1
+          maxLength: 32768
+        expires_at: *id002
+      required:
+      - device_id
+      - certificate_pem
+      - ca_chain_pem
+      - expires_at
+      additionalProperties: false
+    Renew:
+      type: object
+      properties:
+        csr_pem:
+          type: string
+          minLength: 1
+          maxLength: 16384
+        proof:
+          type: string
+          minLength: 1
+          maxLength: 8192
+      required:
+      - csr_pem
+      - proof
+      additionalProperties: false
+    Heartbeat:
+      type: object
+      properties:
+        device_id: *id001
+        boot_id: *id001
+        version:
+          type: string
+          minLength: 1
+          maxLength: 80
+        capabilities:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+          maxItems: 100
+        policy_revision: &id003
+          type: integer
+          minimum: 0
+        spool_depth: *id003
+      required:
+      - device_id
+      - boot_id
+      - version
+      - capabilities
+      - policy_revision
+      - spool_depth
+      additionalProperties: false
+    Presence:
+      type: object
+      properties:
+        device_id: *id001
+        received_at: *id002
+        policy_revision: *id003
+      required:
+      - device_id
+      - received_at
+      - policy_revision
+      additionalProperties: false
+    Observation:
+      type: object
+      properties:
+        id: *id001
+        collector:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        value:
+          type:
+          - number
+          - string
+          - boolean
+          - 'null'
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 32
+        quality:
+          type: string
+          enum:
+          - observed
+          - partial
+          - unknown
+          - stale
+      required:
+      - id
+      - collector
+      - name
+      - value
+      - unit
+      - quality
+      additionalProperties: false
+    MetricBatch:
+      type: object
+      properties:
+        schema_version:
+          const: 1
+        device_id: *id001
+        batch_id: *id001
+        boot_id: *id001
+        sequence: *id003
+        collected_at: *id002
+        kind:
+          const: metric
+        observations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observation'
+          maxItems: 500
+          minItems: 1
+      required:
+      - schema_version
+      - device_id
+      - batch_id
+      - boot_id
+      - sequence
+      - collected_at
+      - kind
+      - observations
+      additionalProperties: false
+    Receipt:
+      type: object
+      properties:
+        id: *id001
+        batch_id: *id001
+        status:
+          type: string
+          enum:
+          - pending
+          - processed
+          - quarantined
+        received_at: *id002
+      required:
+      - id
+      - batch_id
+      - status
+      - received_at
+      additionalProperties: false
+    Policy:
+      type: object
+      properties:
+        revision: *id003
+        document_b64:
+          type: string
+          minLength: 1
+          maxLength: 262144
+        digest:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-f0-9]{64}$
+        signature:
+          type: string
+          minLength: 1
+          maxLength: 8192
+      required:
+      - revision
+      - document_b64
+      - digest
+      - signature
+      additionalProperties: false
+    Job:
+      type: object
+      properties:
+        id: *id001
+        job_type:
+          type: string
+          enum:
+          - restart_evidence
+          - storage_health
+          - service_health
+        lease_id: *id001
+        expires_at: *id002
+      required:
+      - id
+      - job_type
+      - lease_id
+      - expires_at
+      additionalProperties: false
+    JobResult:
+      type: object
+      properties:
+        lease_id: *id001
+        attempt_id: *id001
+        status:
+          type: string
+          enum:
+          - succeeded
+          - failed
+          - unknown
+        evidence_ids:
+          type: array
+          items: *id001
+          maxItems: 100
+      required:
+      - lease_id
+      - attempt_id
+      - status
+      - evidence_ids
+      additionalProperties: false
+    Asset:
+      type: object
+      properties:
+        id: *id001
+        site_id: *id001
+        name:
+          type: string
+          minLength: 1
+          maxLength: 512
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 80
+        status:
+          type: string
+          enum:
+          - active
+          - retired
+          - review
+        last_seen:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        freshness:
+          type: string
+          enum:
+          - fresh
+          - stale
+          - unknown
+        revision: *id003
+      required:
+      - id
+      - site_id
+      - name
+      - kind
+      - status
+      - last_seen
+      - freshness
+      - revision
+      additionalProperties: false
+    ReliabilityEvent:
+      type: object
+      properties:
+        id: *id001
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 80
+        provider:
+          type: string
+          minLength: 1
+          maxLength: 100
+        observed_at: *id002
+        evidence_id: *id001
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required:
+      - id
+      - kind
+      - provider
+      - observed_at
+      - evidence_id
+      - summary
+      additionalProperties: false
+    MetricPoint:
+      type: object
+      properties:
+        at: *id002
+        value:
+          type:
+          - number
+          - 'null'
+        quality:
+          type: string
+          enum:
+          - observed
+          - partial
+          - unknown
+          - stale
+      required:
+      - at
+      - value
+      - quality
+      additionalProperties: false
+    Finding:
+      type: object
+      properties:
+        id: *id001
+        asset_id: *id001
+        advisory_id: *id001
+        severity:
+          type: string
+          minLength: 1
+          maxLength: 32
+        status:
+          type: string
+          enum:
+          - open
+          - accepted
+          - resolved
+          - stale
+          - unknown
+        evidence_id: *id001
+        coverage:
+          type: string
+          enum:
+          - complete
+          - partial
+          - unknown
+      required:
+      - id
+      - asset_id
+      - advisory_id
+      - severity
+      - status
+      - evidence_id
+      - coverage
+      additionalProperties: false
+    ScanRequest:
+      type: object
+      properties:
+        asset_id: *id001
+        profile_id: *id001
+      required:
+      - asset_id
+      - profile_id
+      additionalProperties: false
+    Scan:
+      type: object
+      properties:
+        id: *id001
+        asset_id: *id001
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - succeeded
+          - failed
+          - cancelled
+          - unknown
+        expires_at: *id002
+      required:
+      - id
+      - asset_id
+      - status
+      - expires_at
+      additionalProperties: false
+    Incident:
+      type: object
+      properties:
+        id: *id001
+        title:
+          type: string
+          minLength: 1
+          maxLength: 512
+        severity:
+          type: string
+          minLength: 1
+          maxLength: 32
+        status:
+          type: string
+          enum:
+          - open
+          - acknowledged
+          - investigating
+          - verifying
+          - resolved
+          - closed
+        revision: *id003
+        opened_at: *id002
+      required:
+      - id
+      - title
+      - severity
+      - status
+      - revision
+      - opened_at
+      additionalProperties: false
+    Hypothesis:
+      type: object
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+        claim:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        confidence:
+          type: string
+          enum:
+          - unknown
+          - low
+          - moderate
+          - high
+          - confirmed
+        rationale:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        supporting_evidence:
+          type: array
+          items: *id001
+          maxItems: 500
+        contrary_evidence:
+          type: array
+          items: *id001
+          maxItems: 500
+      required:
+      - rank
+      - claim
+      - confidence
+      - rationale
+      - supporting_evidence
+      - contrary_evidence
+      additionalProperties: false
+    Diagnosis:
+      type: object
+      properties:
+        incident_id: *id001
+        report_rev: *id003
+        engine_version:
+          type: string
+          minLength: 1
+          maxLength: 80
+        observed_problem:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        hypotheses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hypothesis'
+          maxItems: 20
+        missing_evidence:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 1000
+          maxItems: 100
+        recommendations:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 2000
+          maxItems: 30
+        verification_plan:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 2000
+          maxItems: 30
+      required:
+      - incident_id
+      - report_rev
+      - engine_version
+      - observed_problem
+      - hypotheses
+      - missing_evidence
+      - recommendations
+      - verification_plan
+      additionalProperties: false
+    DiagnosticRequest:
+      type: object
+      properties:
+        device_id: *id001
+        job_type:
+          type: string
+          enum:
+          - restart_evidence
+          - storage_health
+          - service_health
+        expires_at: *id002
+      required:
+      - device_id
+      - job_type
+      - expires_at
+      additionalProperties: false
+    AcceptedJob:
+      type: object
+      properties:
+        id: *id001
+        status:
+          type: string
+          enum:
+          - queued
+          - proposed
+          - approved
+          - pending
+      required:
+      - id
+      - status
+      additionalProperties: false
+    Assign:
+      type: object
+      properties:
+        owner_id: *id001
+      required:
+      - owner_id
+      additionalProperties: false
+    Forecast:
+      type: object
+      properties:
+        id: *id001
+        asset_id: *id001
+        metric:
+          type: string
+          minLength: 1
+          maxLength: 150
+        algorithm_version:
+          type: string
+          minLength: 1
+          maxLength: 80
+        horizon_until: *id002
+        lower_bound:
+          type:
+          - number
+          - 'null'
+        upper_bound:
+          type:
+          - number
+          - 'null'
+        status:
+          type: string
+          enum:
+          - active
+          - expired
+          - unknown
+          - withdrawn
+        expires_at: *id002
+      required:
+      - id
+      - asset_id
+      - metric
+      - algorithm_version
+      - horizon_until
+      - lower_bound
+      - upper_bound
+      - status
+      - expires_at
+      additionalProperties: false
+    Service:
+      type: object
+      properties:
+        id: *id001
+        name:
+          type: string
+          minLength: 1
+          maxLength: 512
+        health:
+          type: string
+          enum:
+          - healthy
+          - degraded
+          - failed
+          - unknown
+          - stale
+      required:
+      - id
+      - name
+      - health
+      additionalProperties: false
+    Edge:
+      type: object
+      properties:
+        from_id: *id001
+        to_id: *id001
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 80
+        observed_at: *id002
+      required:
+      - from_id
+      - to_id
+      - kind
+      - observed_at
+      additionalProperties: false
+    Topology:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+          maxItems: 500
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/Edge'
+          maxItems: 1000
+        truncated:
+          type: boolean
+      required:
+      - nodes
+      - edges
+      - truncated
+      additionalProperties: false
+    CopilotRequest:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        asset_ids:
+          type: array
+          items: *id001
+          maxItems: 100
+      required:
+      - question
+      - asset_ids
+      additionalProperties: false
+    CopilotResult:
+      type: object
+      properties:
+        id: *id001
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - succeeded
+          - failed
+        answer:
+          type:
+          - string
+          - 'null'
+          maxLength: 20000
+        evidence_ids:
+          type: array
+          items: *id001
+          maxItems: 100
+      required:
+      - id
+      - status
+      - answer
+      - evidence_ids
+      additionalProperties: false
+    RemediationProposal:
+      type: object
+      properties:
+        device_id: *id001
+        runbook_id: *id001
+        expires_at: *id002
+        parameters_digest:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-f0-9]{64}$
+      required:
+      - device_id
+      - runbook_id
+      - expires_at
+      - parameters_digest
+      additionalProperties: false
+    ApprovalRequest:
+      type: object
+      properties:
+        request_hash:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-f0-9]{64}$
+        decision:
+          const: approved
+      required:
+      - request_hash
+      - decision
+      additionalProperties: false
+    Audit:
+      type: object
+      properties:
+        id: *id001
+        action:
+          type: string
+          minLength: 1
+          maxLength: 80
+        object_kind:
+          type: string
+          minLength: 1
+          maxLength: 80
+        outcome:
+          type: string
+          minLength: 1
+          maxLength: 80
+        occurred_at: *id002
+        request_id: *id001
+      required:
+      - id
+      - action
+      - object_kind
+      - outcome
+      - occurred_at
+      - request_id
+      additionalProperties: false
+    Dashboard:
+      type: object
+      properties:
+        observed_at: *id002
+        healthy: *id003
+        degraded: *id003
+        failed: *id003
+        unknown: *id003
+        stale: *id003
+        open_incidents: *id003
+        predictions: *id003
+      required:
+      - observed_at
+      - healthy
+      - degraded
+      - failed
+      - unknown
+      - stale
+      - open_incidents
+      - predictions
+      additionalProperties: false
+    Evidence:
+      type: object
+      properties:
+        id: *id001
+        source_kind:
+          type: string
+          minLength: 1
+          maxLength: 100
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        quality:
+          type: string
+          enum:
+          - observed
+          - partial
+          - unknown
+          - stale
+        observed_at: *id002
+      required:
+      - id
+      - source_kind
+      - summary
+      - quality
+      - observed_at
+      additionalProperties: false
+    ResultReceipt:
+      type: object
+      properties:
+        id: *id001
+        job_id: *id001
+        attempt_id: *id001
+        status:
+          type: string
+          enum:
+          - accepted
+          - duplicate
+      required:
+      - id
+      - job_id
+      - attempt_id
+      - status
+      additionalProperties: false

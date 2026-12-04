@@ -1,0 +1,3 @@
+# EOP v1.0-rc1 master handover
+
+Start with SOURCE_OF_TRUTH_v1.0-rc1.md (canonical proposed baseline), then ARCHITECTURE_AUDIT.md, APPROVAL_REGISTER.md and DEVELOPER_HANDOVER.md. Word document is the review snapshot, not a substitute for the detailed Markdown. tests/ contains preserved traceability and a new gate inventory. history/ holds the complete unchanged v0.9 engineering archive and the prior technical/UI design files. No deployment is performed by opening this package. Approval is pending; no production readiness claim. Review all section-specific gates in the canonical specification. VALIDATION.md describes what was actually run. SHA256SUMS.txt is an integrity manifest, not a cryptographic signature.
