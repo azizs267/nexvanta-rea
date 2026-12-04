@@ -34,7 +34,7 @@ import (
 
 const addr = "127.0.0.1:8443"
 const origin = "https://" + addr
-const version = "s4-lab.4"
+const version = "s4-lab.5"
 const maxBody = 32768
 const interval = 30 * time.Second
 const staleAfter = 90 * time.Second
@@ -316,6 +316,8 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"device_id", "source", "collected_at", "events", "truncated"}
 	case *PerformanceSnapshot:
 		fields = []string{"device_id", "source", "collected_at", "samples"}
+	case *LifecycleRequest:
+		fields = []string{"expected_revision", "action", "note"}
 	case *Heartbeat:
 		fields = []string{"device_id", "boot_id", "version", "capabilities", "policy_revision", "spool_depth"}
 	default:
@@ -546,6 +548,7 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/performance/{id}", a.getPerformance)
 	m.HandleFunc("GET /lab/incidents", a.getIncidents)
 	m.HandleFunc("GET /lab/diagnostic-incidents", a.getDiagnosticIncidents)
+	m.HandleFunc("POST /lab/diagnostic-incidents/{device}/{incident}/lifecycle", a.changeDiagnosticLifecycle)
 	m.HandleFunc("GET /lab/diagnostic-incidents-report", a.diagnosticIncidentsPage)
 	m.HandleFunc("GET /lab/notifications", a.getNotifications)
 	m.HandleFunc("GET /lab/incidents-report", a.incidentsPage)

@@ -1,3 +1,7 @@
+# EOP S4.5 — Diagnostic incident operator lifecycle
+
+Lab only. See `docs/S4_5_IMPLEMENTATION_STATUS.md` for current scope and reproducible validation. Previous S4.4 README follows as historical reference.
+
 # EOP S4.4 — automatic diagnostic incidents lab
 
 **Disposable loopback prototype only. Not approved for deployment.** Cumulative source code from S3.5; canonical Source of Truth v1.0-rc1 unchanged. See `docs/S4_4_IMPLEMENTATION_STATUS.md` for current scope, limitations and evidence. Earlier sections are historical. Previous README retained at `docs/S3_5_README_HISTORICAL.md`.

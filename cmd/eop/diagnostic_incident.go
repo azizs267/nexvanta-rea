@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"html/template"
 	"net/http"
 	"sort"
@@ -21,6 +22,9 @@ type DiagnosticIncident struct {
 	EvidenceAt time.Time          `json:"evidence_at"`
 	Evidence   []ReliabilityEvent `json:"opening_evidence"`
 	RootCause  string             `json:"root_cause"`
+	Revision   int                `json:"revision"`
+	Lifecycle  []LifecycleEntry   `json:"lifecycle,omitempty"`
+	ClosedAt   *time.Time         `json:"closed_at,omitempty"`
 }
 type diagnosticCandidate struct {
 	rule, source, channel, severity string
@@ -99,9 +103,21 @@ func evaluateDiagnosticIncident(n *State, d *Device, stream string, now time.Tim
 		return nil
 	}
 	for _, old := range d.DiagnosticIncidents {
-		if old.Rule == c.rule && old.Source == c.source {
+		if old.Rule != c.rule || old.Source != c.source {
+			continue
+		}
+		if old.Status != "closed_unverified" || old.ClosedAt == nil {
 			return nil
 		}
+		// A mixed old/new pattern cannot establish a new independent episode.
+		for _, e := range c.evidence {
+			if !e.At.After(*old.ClosedAt) {
+				return nil
+			}
+		}
+	}
+	if len(d.DiagnosticIncidents) >= diagnosticEpisodeLimit {
+		return errors.New("diagnostic episode limit reached")
 	}
 	v := DiagnosticIncident{ID: uuid(), DeviceID: d.ID, Rule: c.rule, Source: c.source, Channel: c.channel, Severity: c.severity, Status: "open", OpenedAt: now, EvidenceAt: c.at, Evidence: c.evidence, RootCause: "unknown"}
 	if err := appendNotification(n, Notification{ID: v.ID + ":opened", IncidentID: v.ID, DeviceID: v.DeviceID, Rule: v.Rule, Source: v.Source, Kind: "opened", Severity: v.Severity, EvidenceAt: v.EvidenceAt, CreatedAt: now, Status: "pending", NextAttempt: now}); err != nil {
@@ -166,7 +182,7 @@ func (a *app) getDiagnosticIncidents(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-var diagnosticIncidentsTemplate = template.Must(template.New("diag").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Diagnostic incidents</title><style>body{font:16px system-ui;max-width:1000px;margin:2rem auto;padding:1rem}article{border-top:1px solid #ccc;padding:1rem 0}td,th{text-align:left;padding:.4rem;overflow-wrap:anywhere}</style><a href="/">Dashboard</a> · <a href="/lab/incidents-report">Capacity incidents</a><h1>Diagnostic incidents</h1><p>Lab only. Repeated marker patterns, not confirmed root causes. Opening evidence is retained. Incidents remain open until a future verified resolution workflow exists.</p>{{range .}}<article><h2>{{.Rule}} · {{.Severity}} · {{.Status}}</h2><p>Device {{.DeviceID}} · Incident {{.ID}}<br>Source {{.Source}} · {{.EvidenceState}}<br>Root cause: {{.RootCause}}</p><p>{{if eq .Rule "REL-002"}}<a href="/lab/reports/{{.DeviceID}}">Latest reliability report</a>{{else}}<a href="/lab/application-report/{{.DeviceID}}">Latest application report</a>{{end}} · Opening evidence {{.EvidenceAt}} ({{.Channel}})</p><table><tr><th>Record</th><th>Event</th><th>Provider</th><th>UTC</th><th>Fault signature / bugcheck</th></tr>{{range .Evidence}}<tr><td>{{.RecordID}}</td><td>{{.EventID}}</td><td>{{.Provider}}</td><td>{{.At}}</td><td>{{if .App}}{{.App}} / {{.Module}} / 0x{{.Exception}}{{end}}{{if .Bugcheck}} · bugcheck {{.Bugcheck}}{{end}}</td></tr>{{end}}</table></article>{{else}}<p>No diagnostic incidents recorded; health is not established.</p>{{end}}</html>`))
+var diagnosticIncidentsTemplate = template.Must(template.New("diag").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Diagnostic incidents</title><style>body{font:16px system-ui;max-width:1000px;margin:2rem auto;padding:1rem}article{border-top:1px solid #ccc;padding:1rem 0}td,th{text-align:left;padding:.4rem;overflow-wrap:anywhere}</style><a href="/">Dashboard</a> · <a href="/lab/incidents-report">Capacity incidents</a><h1>Diagnostic incidents</h1><p>Lab only. Repeated marker patterns, not confirmed root causes. Opening evidence is retained. Operator lifecycle is available through the authenticated API; unverified closure does not establish recovery.</p>{{range .}}<article><h2>{{.Rule}} · {{.Severity}} · {{.Status}}</h2><p>Device {{.DeviceID}} · Incident {{.ID}}<br>Source {{.Source}} · {{.EvidenceState}}<br>Root cause: {{.RootCause}} · Revision {{.Revision}}{{if .ClosedAt}} · Closed unverified {{.ClosedAt}}{{end}}</p>{{range .Lifecycle}}<p>{{.At}} · {{.Actor}} · {{.Action}} · {{.Note}}</p>{{end}}<p>{{if eq .Rule "REL-002"}}<a href="/lab/reports/{{.DeviceID}}">Latest reliability report</a>{{else}}<a href="/lab/application-report/{{.DeviceID}}">Latest application report</a>{{end}} · Opening evidence {{.EvidenceAt}} ({{.Channel}})</p><table><tr><th>Record</th><th>Event</th><th>Provider</th><th>UTC</th><th>Fault signature / bugcheck</th></tr>{{range .Evidence}}<tr><td>{{.RecordID}}</td><td>{{.EventID}}</td><td>{{.Provider}}</td><td>{{.At}}</td><td>{{if .App}}{{.App}} / {{.Module}} / 0x{{.Exception}}{{end}}{{if .Bugcheck}} · bugcheck {{.Bugcheck}}{{end}}</td></tr>{{end}}</table></article>{{else}}<p>No diagnostic incidents recorded; health is not established.</p>{{end}}</html>`))
 
 func (a *app) diagnosticIncidentsPage(w http.ResponseWriter, r *http.Request) {
 	if v, ok := a.readDiagnosticIncidents(w, r); ok {
