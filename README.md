@@ -1,0 +1,122 @@
+# EOP S4.4 — automatic diagnostic incidents lab
+
+**Disposable loopback prototype only. Not approved for deployment.** Cumulative source code from S3.5; canonical Source of Truth v1.0-rc1 unchanged. See `docs/S4_4_IMPLEMENTATION_STATUS.md` for current scope, limitations and evidence. Earlier sections are historical. Previous README retained at `docs/S3_5_README_HISTORICAL.md`.
+
+## Run reproducible synthetic Linux tests
+
+Use unprivileged disposable lab and free TCP 8443 loopback port. Go 1.23.2 available (not an approved release lock), Python 3 for smoke tests.
+
+```sh
+go test -v -count=1 ./...
+go test -race -count=1 ./...
+go vet ./...
+go build -o eop ./cmd/eop
+python3 tools/smoke.py ./eop
+python3 tools/performance_smoke.py ./eop
+python3 tools/capacity_smoke.py ./eop
+```
+
+The smoke scripts generate temporary credentials, enroll one device, send synthetic observations, verify authenticated reports and restart persistence; they terminate processes and remove lab directories. Do not run against an existing production server.
+
+Manual lab commands (separate terminals):
+
+```sh
+./eop init ./lab-server
+./eop serve ./lab-server
+```
+
+```sh
+./eop enroll ./lab-server ./lab-agent
+./eop heartbeat ./lab-agent
+python3 tools/make_fixture.py ./system.xml
+./eop import-reliability-fixture ./lab-agent ./system.xml
+python3 tools/make_application_fixture.py ./application.xml
+./eop import-application-fixture ./lab-agent ./application.xml
+```
+
+Dashboard: https://127.0.0.1:8443/ (trust generated lab CA only in isolated profile; never disable TLS). Username `lab-admin`, private password in `lab-server/admin-password`. Use performance report link after performance ingestion. One token enrolls one device, 24-hour cert without renewal. Stop lab and dispose of files when finished.
+
+## Windows candidate (not runtime tested)
+
+```sh
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o eop-lab.exe ./cmd/eop
+```
+
+On an authorized disposable Windows VM only, with a separately initialized local lab and pre-enrolled agent, `eop-lab.exe collect-performance AGENT_DIR` performs a single sample using native read-only APIs, writes `performance-history.json` in agent directory, and attempts authenticated upload. The previous `run` command still only sends heartbeat. Use `monitor` for periodic native collection (see below). Do not mix native and fixture performance sources on a single enrolled device. `import-performance-fixture AGENT JSON` takes a JSON array of samples (`at`, `cpu_bp`, `ram_bp`, `os_volume_used_bp`), e.g. see smoke script. Source cannot switch after first accepted snapshot. Non-Windows native collection fails closed. Do not run on employee endpoints or install lab CA system-wide.
+
+## New lab contract (not canonical OpenAPI)
+
+`POST /lab/agent/performance`: envelope `{device_id, source, collected_at, samples}`. All fields required, source `synthetic_fixture` or `windows_performance_snapshot`; sample timestamp RFC3339, values integer basis points 0–10000; up to 60 samples, last 30 minutes. `GET /lab/performance/{id}` admin JSON; `/lab/performance-report/{id}` admin HTML. No verified crash cause, hardware condition, health score or notification. The performance endpoint returns the latest bounded snapshot; a separate capacity report uses hourly summaries. Local recorder prunes when collection occurs, persists before send, no guaranteed delivery or crash durability. No full raw historical storage.
+
+See `tests/` for actual validation logs. Prior S1–S3.3 capabilities retained, all phase exit gates remain open.
+
+## Periodic Windows collection candidate (not runtime tested)
+
+On an authorized disposable Windows VM only, after local lab enrollment, run in a console:
+
+```powershell
+.\eop-lab.exe monitor .\lab-agent
+```
+
+Four jobs start immediately: heartbeat every 30 seconds, performance every 60 seconds, System and Application snapshots each every 5 minutes (delays from completion). Failed jobs retry independently with capped backoff; no catch-up burst. Ctrl+C stops scheduling and waits for active jobs. This is not a Windows service or installer. The command refuses non-Windows hosts. A collection lock blocks parallel writers for the same directory; if killed abruptly, verify all writers have exited before removing stale `collection.lock`. Do not use older binaries alongside it. No arbitrary remote actions, no production rollout, no guaranteed offline replay, and no push notifications yet. Use an isolated VM and approved lab-only trust. See current implementation ledger for exact tests and limitations.
+
+## S4.1 capacity forecast
+
+The existing authenticated performance endpoint now retains at most 337 samples per device, the latest per UTC hour from the previous 14 days. Pruning is on accepted ingestion (not a background deletion guarantee). Current capacity and candidate forecasts are available through the admin-only `GET /lab/capacity/{id}` JSON and `GET /lab/capacity-report/{id}` HTML routes; the dashboard links to the report. No agent-side installation changes.
+
+A fresh observation at or above 95% yields an observed threshold warning. Below threshold, forecasting requires at least 36 hourly observations across 72 hours, no gaps over six hours, a latest sample no older than two minutes, positive slope >=10 basis points/day, R² >=0.8, and latest residual <=300 basis points. Ordinary least squares estimates growth; days to threshold are computed from current usage. A forecast warning appears only within a seven-day horizon. Flat, noisy, stale, sparse or inconsistent histories do not produce a forecast warning. In S4.1 the flag was computed on report request, not delivered as an incident or email; see S4.2 below. No calibrated confidence interval; not a physical drive failure prediction. OS-volume identity and total bytes are not collected, so volume replacement/resizing can distort the trend. All settings are provisional engineering choices.
+
+`TestCapacityRising` exercises 73 synthetic hourly observations, latest 88%, growth 4.8 percentage points/day, conditional time to 95% ~1.458 days. This is an in-process algorithm test, not multi-day live collection. The TLS smoke verifies insufficient-history suppression, a fresh 97% threshold warning, authentication and restart persistence. See implementation ledger.
+
+## S4.2 automatic capacity incident lifecycle
+
+This supersedes the S4.1 description of request-time-only warnings. Each **new latest** observation in an accepted mTLS performance snapshot triggers capacity evaluation before the same atomic JSON store commit. No agent installation changes. A qualifying forecast or observed threshold opens one capacity incident per enrolled device. Subsequent warnings update the same ID and latest severity. Existing S4.1 records are not backfilled until new evidence arrives. A regressing latest sample is rejected; an equal latest sample does not advance incident evaluation.
+
+The authenticated incident JSON view is `GET /lab/incidents`; HTML is `GET /lab/incidents-report`, linked from `/`. Both are read-only and return `Cache-Control: no-store`. An incident retains source, last evidence timestamp, last observed utilization, forecast state and latest severity. Stale/missing/inconclusive evidence is not a resolution. A warning clears only after fresh observations at or below 90%, no eligible near-term forecast (flat/adequately fitted non-rising trend or outside the warning horizon), at least one minute apart from the first qualifying observation and no gap exceeding five minutes between qualifying observations. A subsequent qualifying risk creates a new ID. Up to 32 closed episodes per device are retained; no immutable audit trail is implied. Closing means **warning cleared**, not a verified fix. No email, webhook, ticket assignment, acknowledgements, escalation, or automatic remediation. No volume identity, real forecast confidence interval, or production delivery guarantee.
+
+Reproduce new smoke test on disposable Linux loopback lab:
+
+```sh
+go test -v -count=1 ./...
+go build -o eop ./cmd/eop
+python3 tools/incident_smoke.py ./eop
+```
+
+Historical README sections describe earlier versions; see `docs/S4_2_IMPLEMENTATION_STATUS.md` for current gates. The Source of Truth remains unapproved and unchanged.
+
+## S4.3 persistent notification outbox and isolated delivery
+
+Current candidate `s4-lab.3` adds a **central** bounded outbox for capacity incident opening, warning-to-high escalation, and warning clearing. The outbox and device/incident transition are committed in the same existing JSON store save. Repeated samples do not enqueue another opening. IDs are stable (`incident_id:kind`); deduplication applies while the item remains retained. No automatic backfill of incidents created by older versions. Maximum 256 records; oldest retained delivered entry is pruned when full. Pending and failed records are not silently evicted. If no delivered entry can be pruned, a new transition and its associated performance snapshot return HTTP 503 without committing either. This is explicit lab backpressure, not a production retention solution. No admin replay/delete UI yet.
+
+`GET /lab/notifications` is read-only, administrator authenticated, no-store; linked from the dashboard. A notification contains minimal evidence metadata, including source, evidence timestamp and incident ID. Synthetic fixture records are labeled. Ordinary `serve LAB` queues notifications but never sends them. For disposable local testing only, an explicit `serve-notify LAB http://127.0.0.1:PORT/notifications` enables a single worker. The receiver must be an authorized synthetic lab receiver on literal IPv4 loopback, port 1024–65535, exact path `/notifications`; no proxy, DNS hostname, redirects, userinfo, queries, fragments, or external addresses. Plain HTTP is intentionally restricted to this isolated lab; no real personal/employee data. The worker sends a bounded JSON body and stable `Idempotency-Key` header; 2xx means receiver accepted HTTP, not that a person saw a notification. Retry on transport failure, 408, 429 or 5xx; five total recorded attempts, waits 5/10/20/40 seconds from attempt start plus polling delay, then failed. Other non-2xx responses fail immediately. Pending notifications for an incident are processed in queue order; a terminal failed event does not prevent subsequent events. No Retry-After handling yet. No exactly-once delivery: a crash after remote acceptance but before local commit can replay; the receiver must deduplicate using the key. No SMTP, external webhook, signing, recipient routing, escalation timers, diagnosis attachments or delivery guarantees. Stored notifications are historical event snapshots, not current health; check current incident before taking action. Changing receiver between restarts can redirect backlog within the lab; operator must use the same approved receiver. Run only one server process per state directory; no multi-process locking, database durability, crash fsync directory guarantee or HA. Worker stops on store-save failure; restart after investigating storage. Source of Truth remains unchanged.
+
+Reproduce locally (disposable Linux, no real accounts or endpoint data):
+
+```sh
+go test -v -count=1 ./...
+go test -race -count=1 ./...
+go vet ./...
+go build -o eop ./cmd/eop
+python3 tools/notification_smoke.py ./eop
+```
+
+The script creates its own temporary HTTP receiver and TLS lab, deliberately returns 503 then 204, verifies persistent pending/delivered state and stable idempotency key, and cleans up processes. Do not deploy on production endpoints. Earlier README sections refer to historical versions. See `docs/S4_3_IMPLEMENTATION_STATUS.md` for results and remaining gates.
+
+
+## S4.4 automatic diagnostic incidents
+
+Candidate `s4-lab.4` adds two central rules on accepted authenticated System/Application snapshot ingestion: REL-002, repeated unexpected boot candidates in 24h with existing correlation quality gates; REL-003, repeated matching Application Error signatures in 24h. No additional endpoint agent. One latched aggregate open investigation per device, rule and source (at most four per device with current sources). No automatic resolution or reopen workflow yet; absence of evidence, stale records, or source changes never establish recovery. Opening evidence is preserved even when rolling snapshots change. No backfill until new qualifying ingestion. Later distinct crash episodes or signatures within an already open aggregate do not generate new opening notifications. This is intentionally not the final episode-based lifecycle. Synthetic and native streams are kept separately labeled, not combined. Source labels are self-reported by authenticated agents, not hardware attestation.
+
+`GET /lab/diagnostic-incidents` (JSON) and `/lab/diagnostic-incidents-report` (HTML) are authenticated read-only lab endpoints, linked from the dashboard. Opening evidence includes selected record metadata and validated fault signature; latest evidence state is computed on read. Both incident creation and outbox notification commit with accepted snapshot; queue-full causes 503, not a partial commit. Rule notifications carry `rule`, device/incident IDs, source, kind, severity and times; delivery payload omits capacity-specific fields and event contents. In stored admin notification JSON legacy capacity fields are zero/empty for diagnostic rules; ignore them when rule is present. No confirmed root cause, autonomous remediation, SMTP or external integration. All prior loopback restrictions apply. No downgrade of persisted state to older binaries without a tested migration/backup.
+
+Reproduce in disposable loopback lab (free TCP 8443):
+
+```sh
+go test -count=1 -v ./...
+go test -race -count=1 ./...
+go vet ./...
+go build -o eop ./cmd/eop
+python3 tools/diagnostic_incident_smoke.py ./eop
+```
+
+The smoke test uses synthetic XML, both diagnostic rules, duplicate ingestion, authenticated JSON/HTML and a temporary local HTTP receiver returning one 503 before success. See current ledger for results and limitations.

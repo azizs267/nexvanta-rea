@@ -1,0 +1,3 @@
+Reliability snapshot accepted: 4 selected records; source=synthetic_fixture
+Authenticated report contains two Event 41 markers, source label and unknown root cause
+Persistence and HTML report after server restart: PASS

@@ -1,0 +1,795 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"html/template"
+	"io"
+	"log"
+	"math/big"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+const addr = "127.0.0.1:8443"
+const origin = "https://" + addr
+const version = "s4-lab.4"
+const maxBody = 32768
+const interval = 30 * time.Second
+const staleAfter = 90 * time.Second
+
+var uuidRE = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+func randomBytes(n int) []byte {
+	b := make([]byte, n)
+	if _, e := rand.Read(b); e != nil {
+		panic(e)
+	}
+	return b
+}
+func uuid() string {
+	b := randomBytes(16)
+	b[6] = (b[6] & 15) | 64
+	b[8] = (b[8] & 63) | 128
+	s := hex.EncodeToString(b)
+	return s[:8] + "-" + s[8:12] + "-" + s[12:16] + "-" + s[16:20] + "-" + s[20:]
+}
+func secret() string         { return hex.EncodeToString(randomBytes(32)) }
+func digest(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
+func equal(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
+func must(e error) {
+	if e != nil {
+		log.Fatal(e)
+	}
+}
+func read(dir, name string) ([]byte, error)  { return os.ReadFile(filepath.Join(dir, name)) }
+func write(dir, name string, b []byte) error { return os.WriteFile(filepath.Join(dir, name), b, 0600) }
+func serial() *big.Int                       { return new(big.Int).SetBytes(append([]byte{1}, randomBytes(19)...)) }
+func makeCA(cn string) (*x509.Certificate, ed25519.PrivateKey, []byte, error) {
+	pub, key, e := ed25519.GenerateKey(rand.Reader)
+	if e != nil {
+		return nil, nil, nil, e
+	}
+	now := time.Now()
+	t := &x509.Certificate{SerialNumber: serial(), Subject: pkix.Name{CommonName: cn}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(7 * 24 * time.Hour), IsCA: true, BasicConstraintsValid: true, MaxPathLenZero: true, KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageCRLSign}
+	der, e := x509.CreateCertificate(rand.Reader, t, t, pub, key)
+	if e != nil {
+		return nil, nil, nil, e
+	}
+	cert, e := x509.ParseCertificate(der)
+	return cert, key, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), e
+}
+func keyPEM(k ed25519.PrivateKey) ([]byte, error) {
+	b, e := x509.MarshalPKCS8PrivateKey(k)
+	return pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: b}), e
+}
+func certPEM(der []byte) []byte {
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+}
+func leaf(ca *x509.Certificate, key ed25519.PrivateKey, pub ed25519.PublicKey, cn string, server bool) ([]byte, error) {
+	now := time.Now()
+	t := &x509.Certificate{SerialNumber: serial(), Subject: pkix.Name{CommonName: cn}, NotBefore: now.Add(-time.Minute), NotAfter: now.Add(24 * time.Hour), KeyUsage: x509.KeyUsageDigitalSignature, BasicConstraintsValid: true, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}}
+	if server {
+		t.ExtKeyUsage = []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}
+		t.IPAddresses = []net.IP{net.ParseIP("127.0.0.1")}
+	}
+	return x509.CreateCertificate(rand.Reader, t, ca, pub, key)
+}
+
+type Device struct {
+	DiagnosticIncidents     []DiagnosticIncident `json:"diagnostic_incidents,omitempty"`
+	ID                      string               `json:"id"`
+	Fingerprint             string               `json:"fingerprint"`
+	Disabled                bool                 `json:"disabled"`
+	LastSeen                *time.Time           `json:"last_seen"`
+	Version                 string               `json:"version"`
+	Reliability             *StoredReliability   `json:"reliability,omitempty"`
+	Application             *StoredApplication   `json:"application,omitempty"`
+	Performance             *StoredPerformance   `json:"performance,omitempty"`
+	CapacityHistory         []PerformanceSample  `json:"capacity_history,omitempty"`
+	CapacityIncident        *CapacityIncident    `json:"capacity_incident,omitempty"`
+	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
+}
+type State struct {
+	Tenant        string            `json:"tenant"`
+	Site          string            `json:"site"`
+	TokenHash     string            `json:"token_hash"`
+	TokenExpires  time.Time         `json:"token_expires"`
+	AdminHash     string            `json:"admin_hash"`
+	Devices       map[string]Device `json:"devices"`
+	Notifications []Notification    `json:"notifications,omitempty"`
+}
+type store struct {
+	mu  sync.Mutex
+	dir string
+	s   State
+}
+
+func (s *store) save(next State) error {
+	b, e := json.MarshalIndent(next, "", "  ")
+	if e != nil {
+		return e
+	}
+	f, e := os.CreateTemp(s.dir, "state-*.tmp")
+	if e != nil {
+		return e
+	}
+	defer os.Remove(f.Name())
+	if _, e = f.Write(b); e == nil {
+		e = f.Sync()
+	}
+	ce := f.Close()
+	if e == nil {
+		e = ce
+	}
+	if e != nil {
+		return e
+	}
+	if e = os.Rename(f.Name(), filepath.Join(s.dir, "state.json")); e != nil {
+		return e
+	}
+	s.s = next
+	return nil
+}
+func clone(s State) State {
+	n := s
+	n.Devices = make(map[string]Device, len(s.Devices))
+	for k, v := range s.Devices {
+		n.Devices[k] = v
+	}
+	return n
+}
+func loadStore(dir string) (*store, error) {
+	b, e := read(dir, "state.json")
+	if e != nil {
+		return nil, e
+	}
+	var s State
+	e = json.Unmarshal(b, &s)
+	if e != nil {
+		return nil, e
+	}
+	if s.Devices == nil || s.Tenant == "" || s.Site == "" {
+		return nil, errors.New("invalid state")
+	}
+	return &store{dir: dir, s: s}, nil
+}
+func initLab(dir string) error {
+	if e := os.Mkdir(dir, 0700); e != nil {
+		return e
+	}
+	serverCA, sk, sp, e := makeCA("EOP disposable server CA")
+	if e != nil {
+		return e
+	}
+	deviceCA, dk, dp, e := makeCA("EOP disposable device CA")
+	if e != nil {
+		return e
+	}
+	pub, key, e := ed25519.GenerateKey(rand.Reader)
+	if e != nil {
+		return e
+	}
+	der, e := leaf(serverCA, sk, pub, "EOP loopback", true)
+	if e != nil {
+		return e
+	}
+	kp, e := keyPEM(key)
+	if e != nil {
+		return e
+	}
+	dkey, e := keyPEM(dk)
+	if e != nil {
+		return e
+	}
+	_ = deviceCA
+	tok, admin := secret(), secret()
+	for n, b := range map[string][]byte{"server-ca.pem": sp, "device-ca.pem": dp, "device-ca.key": dkey, "server.pem": certPEM(der), "server.key": kp, "enrollment-token": []byte(tok), "admin-password": []byte(admin)} {
+		if e = write(dir, n, b); e != nil {
+			return e
+		}
+	}
+	s := &store{dir: dir}
+	return s.save(State{Tenant: uuid(), Site: uuid(), TokenHash: digest([]byte(tok)), TokenExpires: time.Now().Add(time.Hour), AdminHash: digest([]byte(admin)), Devices: map[string]Device{}})
+}
+func loadCA(dir string) (*x509.Certificate, ed25519.PrivateKey, error) {
+	b, e := read(dir, "device-ca.pem")
+	if e != nil {
+		return nil, nil, e
+	}
+	p, _ := pem.Decode(b)
+	if p == nil {
+		return nil, nil, errors.New("invalid CA")
+	}
+	c, e := x509.ParseCertificate(p.Bytes)
+	if e != nil {
+		return nil, nil, e
+	}
+	b, e = read(dir, "device-ca.key")
+	if e != nil {
+		return nil, nil, e
+	}
+	p, _ = pem.Decode(b)
+	if p == nil {
+		return nil, nil, errors.New("invalid key")
+	}
+	k, e := x509.ParsePKCS8PrivateKey(p.Bytes)
+	if e != nil {
+		return nil, nil, e
+	}
+	dk, ok := k.(ed25519.PrivateKey)
+	if !ok {
+		return nil, nil, errors.New("invalid CA key type")
+	}
+	return c, dk, nil
+}
+func pool(dir, name string) (*x509.CertPool, error) {
+	b, e := read(dir, name)
+	if e != nil {
+		return nil, e
+	}
+	p := x509.NewCertPool()
+	if !p.AppendCertsFromPEM(b) {
+		return nil, errors.New("invalid CA PEM")
+	}
+	return p, nil
+}
+
+type Enrollment struct {
+	CSR   string `json:"csr_pem"`
+	Proof string `json:"proof"`
+}
+type Credential struct {
+	DeviceID  string    `json:"device_id"`
+	Cert      string    `json:"certificate_pem"`
+	CAChain   string    `json:"ca_chain_pem"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+type Heartbeat struct {
+	DeviceID       string   `json:"device_id"`
+	BootID         string   `json:"boot_id"`
+	Version        string   `json:"version"`
+	Capabilities   []string `json:"capabilities"`
+	PolicyRevision int      `json:"policy_revision"`
+	SpoolDepth     int      `json:"spool_depth"`
+}
+type Presence struct {
+	DeviceID       string    `json:"device_id"`
+	Received       time.Time `json:"received_at"`
+	PolicyRevision int       `json:"policy_revision"`
+}
+
+func proofMessage(token string, der []byte) []byte {
+	return []byte("EOP-S1-enrollment-v1\n" + digest([]byte(token)) + "\n" + digest(der))
+}
+func jsonOut(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+func fail(w http.ResponseWriter, status int, msg string) {
+	jsonOut(w, status, map[string]string{"code": http.StatusText(status), "message": msg, "request_id": uuid()})
+}
+func decode(w http.ResponseWriter, r *http.Request, v any) bool {
+	if r.Header.Get("Content-Type") != "application/json" {
+		fail(w, 400, "JSON required")
+		return false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+	b, e := io.ReadAll(r.Body)
+	if e != nil {
+		var m *http.MaxBytesError
+		if errors.As(e, &m) {
+			fail(w, 413, "payload too large")
+		} else {
+			fail(w, 400, "invalid body")
+		}
+		return false
+	}
+	// Reject missing/null/duplicate top-level fields before typed decoding.
+	var fields []string
+	switch v.(type) {
+	case *Enrollment:
+		fields = []string{"csr_pem", "proof"}
+	case *ReliabilitySnapshot, *ApplicationSnapshot:
+		fields = []string{"device_id", "source", "collected_at", "events", "truncated"}
+	case *PerformanceSnapshot:
+		fields = []string{"device_id", "source", "collected_at", "samples"}
+	case *Heartbeat:
+		fields = []string{"device_id", "boot_id", "version", "capabilities", "policy_revision", "spool_depth"}
+	default:
+		fail(w, 400, "unknown input type")
+		return false
+	}
+	check := json.NewDecoder(bytes.NewReader(b))
+	start, err := check.Token()
+	if err != nil || start != json.Delim('{') {
+		fail(w, 400, "object required")
+		return false
+	}
+	seen := map[string]bool{}
+	for check.More() {
+		key, err := check.Token()
+		name, ok := key.(string)
+		if err != nil || !ok || seen[name] {
+			fail(w, 400, "invalid or duplicate field")
+			return false
+		}
+		var raw json.RawMessage
+		if check.Decode(&raw) != nil || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			fail(w, 400, "invalid or null field")
+			return false
+		}
+		seen[name] = true
+	}
+	if len(seen) != len(fields) {
+		fail(w, 400, "required fields mismatch")
+		return false
+	}
+	for _, field := range fields {
+		if !seen[field] {
+			fail(w, 400, "required field missing")
+			return false
+		}
+	}
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.DisallowUnknownFields()
+	if e = d.Decode(v); e != nil {
+		fail(w, 400, "invalid JSON")
+		return false
+	}
+	if d.Decode(new(any)) != io.EOF {
+		fail(w, 400, "trailing JSON")
+		return false
+	}
+	return true
+}
+
+type app struct {
+	s   *store
+	ca  *x509.Certificate
+	key ed25519.PrivateKey
+}
+
+func newApp(dir string) (*app, *tls.Config, error) {
+	s, e := loadStore(dir)
+	if e != nil {
+		return nil, nil, e
+	}
+	ca, k, e := loadCA(dir)
+	if e != nil {
+		return nil, nil, e
+	}
+	p, e := pool(dir, "device-ca.pem")
+	if e != nil {
+		return nil, nil, e
+	}
+	c, e := tls.LoadX509KeyPair(filepath.Join(dir, "server.pem"), filepath.Join(dir, "server.key"))
+	if e != nil {
+		return nil, nil, e
+	}
+	return &app{s, ca, k}, &tls.Config{MinVersion: tls.VersionTLS13, ClientAuth: tls.VerifyClientCertIfGiven, ClientCAs: p, Certificates: []tls.Certificate{c}}, nil
+}
+func (a *app) enroll(w http.ResponseWriter, r *http.Request) {
+	auth := r.Header.Get("Authorization")
+	token, ok := strings.CutPrefix(auth, "Bearer ")
+	if !ok || len(token) != 64 {
+		fail(w, 401, "invalid enrollment")
+		return
+	}
+	var in Enrollment
+	if !decode(w, r, &in) {
+		return
+	}
+	if len(in.CSR) > 16384 || len(in.Proof) > 8192 {
+		fail(w, 400, "invalid enrollment")
+		return
+	}
+	p, rest := pem.Decode([]byte(in.CSR))
+	if p == nil || p.Type != "CERTIFICATE REQUEST" || len(bytes.TrimSpace(rest)) != 0 {
+		fail(w, 400, "invalid CSR")
+		return
+	}
+	csr, e := x509.ParseCertificateRequest(p.Bytes)
+	if e != nil || csr.CheckSignature() != nil {
+		fail(w, 400, "invalid CSR signature")
+		return
+	}
+	pub, ok := csr.PublicKey.(ed25519.PublicKey)
+	sig, e := base64.StdEncoding.DecodeString(in.Proof)
+	if !ok || e != nil || !ed25519.Verify(pub, proofMessage(token, p.Bytes), sig) {
+		fail(w, 403, "invalid possession proof")
+		return
+	}
+	a.s.mu.Lock()
+	defer a.s.mu.Unlock()
+	s := a.s.s
+	if s.TokenHash == "" || time.Now().After(s.TokenExpires) || !equal(s.TokenHash, digest([]byte(token))) {
+		fail(w, 401, "invalid or consumed enrollment")
+		return
+	}
+	id := uuid()
+	der, e := leaf(a.ca, a.key, pub, id, false)
+	if e != nil {
+		fail(w, 503, "certificate unavailable")
+		return
+	}
+	n := clone(s)
+	n.TokenHash = ""
+	n.Devices[id] = Device{ID: id, Fingerprint: digest(der)}
+	if e = a.s.save(n); e != nil {
+		fail(w, 503, "persistence unavailable")
+		return
+	}
+	issued, err := x509.ParseCertificate(der)
+	if err != nil {
+		fail(w, 503, "certificate unavailable")
+		return
+	}
+	jsonOut(w, 201, Credential{id, string(certPEM(der)), string(certPEM(a.ca.Raw)), issued.NotAfter})
+}
+func (a *app) heartbeat(w http.ResponseWriter, r *http.Request) {
+	if r.TLS == nil || len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
+		fail(w, 401, "device certificate required")
+		return
+	}
+	c := r.TLS.PeerCertificates[0]
+	id := c.Subject.CommonName
+	var h Heartbeat
+	if !decode(w, r, &h) {
+		return
+	}
+	if h.DeviceID != id {
+		fail(w, 403, "device identity mismatch")
+		return
+	}
+	if !uuidRE.MatchString(h.BootID) || h.Version == "" || len(h.Version) > 80 || h.Capabilities == nil || len(h.Capabilities) > 100 || h.PolicyRevision != 0 || h.SpoolDepth != 0 {
+		fail(w, 422, "invalid heartbeat")
+		return
+	}
+	for _, v := range h.Capabilities {
+		if len(v) == 0 || len(v) > 100 {
+			fail(w, 422, "invalid capability")
+			return
+		}
+	}
+	a.s.mu.Lock()
+	defer a.s.mu.Unlock()
+	d, ok := a.s.s.Devices[id]
+	if !ok || d.Disabled || !equal(d.Fingerprint, digest(c.Raw)) || time.Now().Before(c.NotBefore) || time.Now().After(c.NotAfter) {
+		fail(w, 403, "device not authorized")
+		return
+	}
+	now := time.Now().UTC()
+	d.LastSeen = &now
+	d.Version = h.Version
+	n := clone(a.s.s)
+	n.Devices[id] = d
+	if e := a.s.save(n); e != nil {
+		fail(w, 503, "persistence unavailable")
+		return
+	}
+	jsonOut(w, 200, Presence{id, now, 0})
+}
+
+type assetView struct {
+	ID       string     `json:"id"`
+	LastSeen *time.Time `json:"last_seen"`
+	Version  string     `json:"version"`
+	Presence string     `json:"presence"`
+}
+
+func (a *app) views() []assetView {
+	a.s.mu.Lock()
+	defer a.s.mu.Unlock()
+	out := []assetView{}
+	now := time.Now()
+	for _, d := range a.s.s.Devices {
+		p := "unknown"
+		if d.LastSeen != nil {
+			p = "stale"
+			if now.Sub(*d.LastSeen) <= staleAfter {
+				p = "online"
+			}
+		}
+		if d.Disabled {
+			p = "disabled"
+		}
+		out = append(out, assetView{d.ID, d.LastSeen, d.Version, p})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+func (a *app) admin(w http.ResponseWriter, r *http.Request) bool {
+	u, p, ok := r.BasicAuth()
+	a.s.mu.Lock()
+	h := a.s.s.AdminHash
+	a.s.mu.Unlock()
+	if !ok || u != "lab-admin" || !equal(h, digest([]byte(p))) {
+		w.Header().Set("WWW-Authenticate", `Basic realm="EOP disposable lab"`)
+		fail(w, 401, "lab administrator required")
+		return false
+	}
+	return true
+}
+
+var page = template.Must(template.New("dashboard").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EOP S4 Lab</title><style>body{font:16px system-ui;background:#f4f6fa;color:#172337;margin:0}main{max-width:1000px;margin:auto;padding:32px}header{background:#14263d;color:white;padding:24px 32px}h1{margin:0;font-size:24px}p{line-height:1.5}table{border-collapse:collapse;width:100%;background:white}td,th{padding:14px;border-bottom:1px solid #dae1e9;text-align:left;overflow-wrap:anywhere}th{background:#e8edf4}small{color:#596a7e}a{color:#195c9c}</style></head><body><header><h1>EOP / Endpoint presence</h1>Isolated lab · S4 candidate</header><main><p><b>{{len .}} registered device(s)</b> · Presence only, not system health. Online means a heartbeat received in the previous 90 seconds.</p><p><a href="/">Refresh</a> · <a href="/lab/assets">Read-only JSON</a> · <a href="/lab/incidents-report">Capacity incidents</a> · <a href="/lab/diagnostic-incidents-report">Diagnostic incidents</a> · <a href="/lab/notifications">Notification outbox JSON</a></p><table><thead><tr><th>Device ID</th><th>Presence</th><th>Last heartbeat (UTC)</th><th>Agent version</th></tr></thead><tbody>{{range .}}<tr><td>{{.ID}} · <a href="/lab/reports/{{.ID}}">Reliability report</a> · <a href="/lab/application-report/{{.ID}}">Application report</a> · <a href="/lab/change-report/{{.ID}}">Change report</a> · <a href="/lab/performance-report/{{.ID}}">Performance report</a> · <a href="/lab/capacity-report/{{.ID}}">Capacity forecast</a></td><td>{{.Presence}}</td><td>{{if .LastSeen}}{{.LastSeen}}{{else}}Not received{{end}}</td><td>{{.Version}}</td></tr>{{else}}<tr><td colspan="4">No registered devices.</td></tr>{{end}}</tbody></table><p><small>Not a production console. Reliability reports are bounded lab snapshots; no production inventory, vulnerability or AI results.</small></p></main></body></html>`))
+
+func (a *app) routes() http.Handler {
+	m := http.NewServeMux()
+	m.HandleFunc("POST /agent/v1/enroll", a.enroll)
+	m.HandleFunc("POST /agent/v1/heartbeat", a.heartbeat)
+	m.HandleFunc("POST /lab/agent/reliability", a.ingestReliability)
+	m.HandleFunc("POST /lab/agent/application", a.ingestApplication)
+	m.HandleFunc("POST /lab/agent/performance", a.ingestPerformance)
+	m.HandleFunc("GET /lab/performance/{id}", a.getPerformance)
+	m.HandleFunc("GET /lab/incidents", a.getIncidents)
+	m.HandleFunc("GET /lab/diagnostic-incidents", a.getDiagnosticIncidents)
+	m.HandleFunc("GET /lab/diagnostic-incidents-report", a.diagnosticIncidentsPage)
+	m.HandleFunc("GET /lab/notifications", a.getNotifications)
+	m.HandleFunc("GET /lab/incidents-report", a.incidentsPage)
+	m.HandleFunc("GET /lab/capacity/{id}", a.getCapacity)
+	m.HandleFunc("GET /lab/capacity-report/{id}", a.capacityPage)
+	m.HandleFunc("GET /lab/performance-report/{id}", a.performancePage)
+	m.HandleFunc("GET /lab/application/{id}", a.getApplication)
+	m.HandleFunc("GET /lab/change/{id}", a.getChange)
+	m.HandleFunc("GET /lab/change-report/{id}", a.changePage)
+	m.HandleFunc("GET /lab/application-report/{id}", a.applicationPage)
+	m.HandleFunc("GET /lab/reliability/{id}", a.getReliability)
+	m.HandleFunc("GET /lab/reports/{id}", a.reportPage)
+	m.HandleFunc("GET /lab/assets", func(w http.ResponseWriter, r *http.Request) {
+		if a.admin(w, r) {
+			jsonOut(w, 200, a.views())
+		}
+	})
+	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		if a.admin(w, r) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_ = page.Execute(w, a.views())
+		}
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+		m.ServeHTTP(w, r)
+	})
+}
+func client(caDir string, cert *tls.Certificate) (*http.Client, error) {
+	p, e := pool(caDir, "server-ca.pem")
+	if e != nil {
+		return nil, e
+	}
+	tc := &tls.Config{RootCAs: p, MinVersion: tls.VersionTLS13}
+	if cert != nil {
+		tc.Certificates = []tls.Certificate{*cert}
+	}
+	return &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{TLSClientConfig: tc}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, nil
+}
+func post(c *http.Client, url, token string, in, out any, status int) error {
+	b, e := json.Marshal(in)
+	if e != nil {
+		return e
+	}
+	r, e := http.NewRequest("POST", url, bytes.NewReader(b))
+	if e != nil {
+		return e
+	}
+	r.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		r.Header.Set("Authorization", "Bearer "+token)
+	}
+	res, e := c.Do(r)
+	if e != nil {
+		return e
+	}
+	defer res.Body.Close()
+	if res.StatusCode != status {
+		return fmt.Errorf("HTTP %d", res.StatusCode)
+	}
+	return json.NewDecoder(io.LimitReader(res.Body, 65536)).Decode(out)
+}
+func enrollment(token string) (Enrollment, ed25519.PrivateKey, error) {
+	pub, key, e := ed25519.GenerateKey(rand.Reader)
+	_ = pub
+	if e != nil {
+		return Enrollment{}, nil, e
+	}
+	der, e := x509.CreateCertificateRequest(rand.Reader, &x509.CertificateRequest{}, key)
+	if e != nil {
+		return Enrollment{}, nil, e
+	}
+	return Enrollment{string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE REQUEST", Bytes: der})), base64.StdEncoding.EncodeToString(ed25519.Sign(key, proofMessage(token, der)))}, key, nil
+}
+func enrollAgent(lab, agent string) error {
+	if e := os.Mkdir(agent, 0700); e != nil {
+		return e
+	}
+	tok, e := read(lab, "enrollment-token")
+	if e != nil {
+		return e
+	}
+	c, e := client(lab, nil)
+	if e != nil {
+		return e
+	}
+	in, k, e := enrollment(string(tok))
+	if e != nil {
+		return e
+	}
+	kp, e := keyPEM(k)
+	if e != nil {
+		return e
+	}
+	if e = write(agent, "agent.key", kp); e != nil {
+		return e
+	}
+	var out Credential
+	if e = post(c, origin+"/agent/v1/enroll", string(tok), in, &out, 201); e != nil {
+		return e
+	}
+	if !uuidRE.MatchString(out.DeviceID) {
+		return errors.New("invalid device ID")
+	}
+	if _, e = tls.X509KeyPair([]byte(out.Cert), kp); e != nil {
+		return e
+	}
+	if e = write(agent, "agent.pem", []byte(out.Cert)); e != nil {
+		return e
+	}
+	b, e := read(lab, "server-ca.pem")
+	if e != nil {
+		return e
+	}
+	if e = write(agent, "server-ca.pem", b); e != nil {
+		return e
+	}
+	return write(agent, "device-id", []byte(out.DeviceID))
+}
+func runAgent(dir string, once bool) error {
+	c, e := tls.LoadX509KeyPair(filepath.Join(dir, "agent.pem"), filepath.Join(dir, "agent.key"))
+	if e != nil {
+		return e
+	}
+	cl, e := client(dir, &c)
+	if e != nil {
+		return e
+	}
+	defer cl.CloseIdleConnections()
+	id, e := read(dir, "device-id")
+	if e != nil {
+		return e
+	}
+	h := Heartbeat{string(id), uuid(), version, []string{"heartbeat"}, 0, 0}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	for {
+		var p Presence
+		e = post(cl, origin+"/agent/v1/heartbeat", "", h, &p, 200)
+		if e != nil {
+			if once {
+				return e
+			}
+			log.Print("heartbeat failed: ", e)
+		} else {
+			log.Print("heartbeat accepted for ", p.DeviceID)
+		}
+		if once {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(interval):
+		}
+	}
+}
+func main() {
+	log.SetFlags(0)
+	args := os.Args[1:]
+	if len(args) < 2 {
+		log.Fatal("usage: eop init LAB | serve LAB | serve-notify LAB RECEIVER | enroll LAB AGENT | heartbeat AGENT | run AGENT | monitor AGENT | collect-reliability AGENT | import-reliability-fixture AGENT XML | collect-application AGENT | import-application-fixture AGENT XML | collect-performance AGENT | import-performance-fixture AGENT JSON")
+	}
+	switch args[0] {
+	case "init":
+		must(initLab(args[1]))
+		fmt.Println("Disposable lab initialized. Read admin-password locally; do not share credentials.")
+	case "serve", "serve-notify":
+		if (args[0] == "serve" && len(args) != 2) || (args[0] == "serve-notify" && len(args) != 3) {
+			log.Fatal("serve LAB | serve-notify LAB http://127.0.0.1:PORT/notifications")
+		}
+		a, t, e := newApp(args[1])
+		must(e)
+		s := &http.Server{Addr: addr, Handler: a.routes(), TLSConfig: t, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
+		if args[0] == "serve-notify" {
+			c, err := notificationClient(args[2])
+			must(err)
+			// Acquire the listening socket before starting the notification worker.
+			listener, err := net.Listen("tcp", addr)
+			must(err)
+			go func() {
+				for {
+					_, err := deliverOne(context.Background(), a.s, c, args[2], time.Now().UTC())
+					if err != nil {
+						log.Print("notification worker stopped: persistence failure")
+						return
+					}
+					time.Sleep(time.Second)
+				}
+			}()
+			log.Print("Loopback-only lab with notification worker: ", origin)
+			must(s.ServeTLS(listener, "", ""))
+			return
+		}
+		log.Print("Loopback-only lab: ", origin)
+		must(s.ListenAndServeTLS("", ""))
+	case "enroll":
+		if len(args) != 3 {
+			log.Fatal("enroll LAB AGENT")
+		}
+		must(enrollAgent(args[1], args[2]))
+		fmt.Println("Device enrolled")
+	case "monitor":
+		if len(args) != 2 {
+			log.Fatal("monitor AGENT")
+		}
+		must(monitorAgent(args[1]))
+	case "collect-performance":
+		if len(args) != 2 {
+			log.Fatal("collect-performance AGENT")
+		}
+		must(withCollectionLock(args[1], func() error { return submitPerformance(args[1], "") }))
+	case "import-performance-fixture":
+		if len(args) != 3 {
+			log.Fatal("import-performance-fixture AGENT JSON")
+		}
+		must(withCollectionLock(args[1], func() error { return submitPerformance(args[1], args[2]) }))
+	case "collect-application":
+		if len(args) != 2 {
+			log.Fatal("collect-application AGENT")
+		}
+		must(withCollectionLock(args[1], func() error { return submitApplication(args[1], "") }))
+	case "import-application-fixture":
+		if len(args) != 3 {
+			log.Fatal("import-application-fixture AGENT XML")
+		}
+		must(withCollectionLock(args[1], func() error { return submitApplication(args[1], args[2]) }))
+	case "collect-reliability":
+		if len(args) != 2 {
+			log.Fatal("collect-reliability AGENT")
+		}
+		must(withCollectionLock(args[1], func() error { return submitReliability(args[1], "") }))
+	case "import-reliability-fixture":
+		if len(args) != 3 {
+			log.Fatal("import-reliability-fixture AGENT XML")
+		}
+		must(withCollectionLock(args[1], func() error { return submitReliability(args[1], args[2]) }))
+	case "heartbeat":
+		must(withCollectionLock(args[1], func() error { return runAgent(args[1], true) }))
+	case "run":
+		must(withCollectionLock(args[1], func() error { return runAgent(args[1], false) }))
+	default:
+		log.Fatal("unknown command")
+	}
+}

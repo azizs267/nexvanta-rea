@@ -1,0 +1,3 @@
+Reliability snapshot accepted: 6 selected records; source=synthetic_fixture
+Authenticated report: two boot candidates, repeated pattern, bugcheck association, unknown root cause
+Persistence and HTML report after server restart: PASS

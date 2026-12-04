@@ -1,0 +1,5 @@
+Performance snapshot accepted: 3 observations; source=synthetic_fixture
+Insufficient history: no forecast; authenticated capacity report available
+97% observation: threshold warning, no fabricated forecast
+Authenticated report: 3 samples, 2 prior to candidate boot, root cause unknown; unauthenticated request rejected
+Performance and capacity reports survive server restart: PASS

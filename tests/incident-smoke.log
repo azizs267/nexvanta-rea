@@ -1,0 +1,5 @@
+Performance snapshot accepted: 3 observations; source=synthetic_fixture
+Insufficient history: no incident
+Automatic incident opened at 97%; 98% reading retains same incident ID; admin-only UI verified
+Unauthorized report requests rejected
+Performance, capacity and incident ID survive server restart: PASS

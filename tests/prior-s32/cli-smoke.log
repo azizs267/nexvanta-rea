@@ -1,0 +1,5 @@
+Reliability snapshot accepted: 6 selected records; source=synthetic_fixture
+Authenticated report: two boot candidates, repeated pattern, bugcheck association, unknown root cause
+Application snapshot accepted: 4 selected records; source=synthetic_fixture
+Application report: matching fault signature, separate WER/hang counts, raw paths excluded
+Both reports persisted and HTML accessible after server restart: PASS

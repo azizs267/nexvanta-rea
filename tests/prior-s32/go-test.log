@@ -1,0 +1,76 @@
+=== RUN   TestApplicationParsePrivacy
+--- PASS: TestApplicationParsePrivacy (0.00s)
+=== RUN   TestApplicationReportGrouping
+--- PASS: TestApplicationReportGrouping (0.00s)
+=== RUN   TestApplicationStaleTruncatedAndMissing
+--- PASS: TestApplicationStaleTruncatedAndMissing (0.00s)
+=== RUN   TestApplicationNoCrossChannelOrInvalidFields
+--- PASS: TestApplicationNoCrossChannelOrInvalidFields (0.00s)
+=== RUN   TestApplicationDistinctGroupsAndWindow
+--- PASS: TestApplicationDistinctGroupsAndWindow (0.00s)
+=== RUN   TestApplicationAuthenticationPersistence
+--- PASS: TestApplicationAuthenticationPersistence (0.02s)
+=== RUN   TestApplicationAdminHTML
+--- PASS: TestApplicationAdminHTML (0.02s)
+=== RUN   TestApplicationDuplicateFields
+--- PASS: TestApplicationDuplicateFields (0.00s)
+=== RUN   TestCollectorOutputCap
+--- PASS: TestCollectorOutputCap (0.01s)
+=== RUN   TestCorrelationDistinct
+--- PASS: TestCorrelationDistinct (0.00s)
+=== RUN   TestCorrelationNoAnchors
+--- PASS: TestCorrelationNoAnchors (0.00s)
+=== RUN   TestCorrelationIntentConflict
+--- PASS: TestCorrelationIntentConflict (0.00s)
+=== RUN   TestCorrelationAmbiguous
+--- PASS: TestCorrelationAmbiguous (0.00s)
+=== RUN   TestCorrelationFreshness
+--- PASS: TestCorrelationFreshness (0.00s)
+=== RUN   TestCorrelationBugcheck
+--- PASS: TestCorrelationBugcheck (0.00s)
+=== RUN   TestCorrelationFuture
+--- PASS: TestCorrelationFuture (0.00s)
+=== RUN   TestEnrollmentHeartbeatPersistence
+--- PASS: TestEnrollmentHeartbeatPersistence (0.01s)
+=== RUN   TestEnrollmentRejectsBadTokenProofReuse
+--- PASS: TestEnrollmentRejectsBadTokenProofReuse (0.01s)
+=== RUN   TestHeartbeatRequiresMatchingCertificate
+--- PASS: TestHeartbeatRequiresMatchingCertificate (0.01s)
+=== RUN   TestDisabledDeviceAndUnregisteredCertificate
+--- PASS: TestDisabledDeviceAndUnregisteredCertificate (0.02s)
+=== RUN   TestInvalidBodies
+--- PASS: TestInvalidBodies (0.51s)
+=== RUN   TestAdminDashboardSeparateAuth
+--- PASS: TestAdminDashboardSeparateAuth (0.01s)
+=== RUN   TestStaleAndDisabledPresence
+--- PASS: TestStaleAndDisabledPresence (0.01s)
+=== RUN   TestUntrustedServerRejected
+2026/12/04 17:22:50 http: TLS handshake error from 127.0.0.1:50860: remote error: tls: bad certificate
+--- PASS: TestUntrustedServerRejected (0.01s)
+=== RUN   TestExpiredEnrollment
+--- PASS: TestExpiredEnrollment (0.01s)
+=== RUN   TestExpiredCertificate
+2026/12/04 17:22:50 http: TLS handshake error from 127.0.0.1:49770: tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time 2026-12-04T17:22:50Z is after 2026-12-04T16:22:50Z
+--- PASS: TestExpiredCertificate (0.00s)
+=== RUN   TestPersistenceFailureDoesNotConsumeToken
+--- PASS: TestPersistenceFailureDoesNotConsumeToken (0.00s)
+=== RUN   TestInitDoesNotOverwrite
+--- PASS: TestInitDoesNotOverwrite (0.00s)
+=== RUN   TestMissingNullDuplicateFields
+--- PASS: TestMissingNullDuplicateFields (0.01s)
+=== RUN   TestReliabilityXMLAndPrivacy
+--- PASS: TestReliabilityXMLAndPrivacy (0.00s)
+=== RUN   TestReliabilityMalformedXML
+--- PASS: TestReliabilityMalformedXML (0.00s)
+=== RUN   TestReliabilitySnapshotAuthenticationPersistence
+--- PASS: TestReliabilitySnapshotAuthenticationPersistence (0.01s)
+=== RUN   TestReliabilityInvalidSnapshots
+--- PASS: TestReliabilityInvalidSnapshots (0.01s)
+=== RUN   TestReportNoEvidenceAndStale
+--- PASS: TestReportNoEvidenceAndStale (0.00s)
+=== RUN   TestReliabilityReportAdminAndHTML
+--- PASS: TestReliabilityReportAdminAndHTML (0.01s)
+=== RUN   TestReliabilityNestedFields
+--- PASS: TestReliabilityNestedFields (0.00s)
+PASS
+ok  	eop.local/s1lab/cmd/eop	0.681s

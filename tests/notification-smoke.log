@@ -1,0 +1,3 @@
+Incident and outbox committed together; duplicate reading suppressed; delivery disabled by default; unauthorized access rejected
+Restarted with explicit loopback receiver: HTTP 503 then 204; identical payload and idempotency key; 2 attempts persisted
+Delivered status survives restart; no resend after recorded success: PASS

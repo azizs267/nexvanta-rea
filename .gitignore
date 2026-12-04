@@ -1,0 +1,9 @@
+/lab-server/
+/lab-agent/
+/eop
+/eop-lab.exe
+*.key
+*.pem
+state.json
+admin-password
+enrollment-token

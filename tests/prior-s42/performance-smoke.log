@@ -1,0 +1,3 @@
+Performance snapshot accepted: 3 observations; source=synthetic_fixture
+Authenticated report: 3 samples, 2 prior to candidate boot, root cause unknown; unauthenticated request rejected
+Performance report survives server restart: PASS

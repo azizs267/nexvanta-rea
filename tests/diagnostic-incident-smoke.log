@@ -1,0 +1,3 @@
+Two authenticated incident rules and outbox entries created; repeated snapshots deduplicated; HTML verified; unauthorized access rejected
+Restart persistence and loopback delivery: one 503 retry, both notifications accepted; minimal payload; stable key: PASS
+Recorded deliveries not resent on restart: PASS
