@@ -173,3 +173,12 @@ Full cumulative CI passed on commit `560a43422b3cbe62b2a9f9a447f0615e2bb78452` (
 ## S4.12 configuration cohort comparison (candidate)
 
 Admin GET `/lab/cohorts?name=Demo+ERP&publisher=Demo+Systems&app=demoerp.exe&module=demo.dll&exception=c0000005` compares exact selected registration versions and CPU/RAM/OS-volume capacity groups using eligible same-source snapshots. Reports matching-marker device share, comparator share and bounded descriptive concentration flags. No verified product mapping, incidence rate, causal inference, regression, vulnerability, notification or remediation. Inventory and registration must predate the marker window; continuity is unknown. See `docs/S4_12_IMPLEMENTATION_STATUS.md`. Full cumulative CI required before promotion.
+
+
+## S4.12 validation update
+
+Full cumulative CI passed on commit cd26b82f87d6abbb372a413567b3ad4c62c23cc5 (Actions run 47458975813); main was fast-forwarded.
+
+## S4.13 observed version-pair association (candidate)
+
+Admin GET /lab/update-associations?name=Demo+ERP&publisher=Demo+Systems&app=demoerp.exe&module=demo.dll&exception=c0000005&from=1&to=2 compares latest observed from-to with from-from pairs within exact capacity/source groups. Both observations precede the one-hour failure window; earlier markers are counted separately. No confirmed upgrade, causal regression, incident rate or notification. See docs/S4_13_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
