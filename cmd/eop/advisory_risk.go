@@ -176,7 +176,10 @@ func securityQueueOrder(s string) int {
 }
 
 func makeSecurityPriorities(s State,now time.Time) SecurityPriorityReport {
-	e:=makeAdvisoryExposure(s,now)
+	return securityPrioritiesFromExposure(s,makeAdvisoryExposure(s,now),now)
+}
+
+func securityPrioritiesFromExposure(s State,e AdvisoryExposureReport,now time.Time) SecurityPriorityReport {
 	r:=SecurityPriorityReport{AsOf:now,Status:e.Status,Coverage:e.Coverage,Sources:[]SecurityPrioritySource{},Limitation:"Local review policy for positive potential matches only; not verified exposure, exploitability, CVSS calculation, calibrated risk or patch recommendation. Scores and exploitation reports are operator assertions. Unknown exploitation is not absence; unknown score is -1. Separate source queues, then distinct matching device count and lexical CVE order. No asset criticality, internet reachability, compensating controls or business impact assessment. Unassessed devices and zero matches are not safe. No automatic incident or remediation."}
 	for _,src:=range e.Sources {
 		row:=SecurityPrioritySource{Source:src.Source,MappingStatus:src.Status,RiskStatus:advisoryRiskState(s,src.Source,now),CatalogRevision:src.CatalogRevision,MappingRevision:src.MappingRevision,Assessed:src.Assessed,EligibleUnassessed:src.Unassessed,Items:[]SecurityPriority{}}
