@@ -1,0 +1,7 @@
+# S6.1 — Unified endpoint diagnostic evidence (candidate)
+
+Parent validated S5.10 9ee4fc345d960c3362fce9a62a767150648946bc (Actions 47583786787). Canonical Source of Truth unchanged. No additional agent.
+
+Admin GET /lab/unified-diagnostics/{id} and /lab/unified-diagnostics-report/{id} expose one point-in-time read-only endpoint report, linked from presence dashboard. Six stream coverage states reuse existing management validation and freshness gates. Disabled endpoint suppressed. Only eligible complete recent evidence contributes; no mixing native-reported and fixture evidence in cross-stream links.
+
+Findings use existing boot candidate correlation, repeated application signatures, prior boot-observation performance samples, update temporal links and driver/software tuple comparison. Provisional 90% threshold for latest CPU, RAM or volume occupancy sample and selected prior boot-observation sample; not a sustained trend or prediction, disk occupancy not latency. Separate channel record IDs avoid treating same numeric ID as same record. Driver/software differences are context only; actual installation time unknown. Root cause always unknown; no causal score, new telemetry, new incident rule, autonomous remediation or LLM. No health determination from absence of findings. Detailed existing reports remain authoritative. Four tests authored; full CI required. Native Windows runtime, fleet scaling and independent verification pending.
