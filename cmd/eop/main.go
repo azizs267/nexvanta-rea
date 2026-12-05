@@ -595,6 +595,8 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/security-priorities", a.getSecurityPriorities)
 	m.HandleFunc("GET /lab/security-incidents", a.getSecurityIncidents)
 	m.HandleFunc("GET /lab/security-incidents-report", a.securityWorkflowPage)
+	m.HandleFunc("GET /lab/security-sla", a.getSecuritySLA)
+	m.HandleFunc("GET /lab/security-sla-report", a.securitySLAPage)
 	m.HandleFunc("GET /lab/security-incidents/{id}/reassessment", a.getSecurityReassessment)
 	m.HandleFunc("GET /lab/security-incidents/{id}/knowledge", a.getSecurityKnowledge)
 	m.HandleFunc("POST /lab/security-incidents/{id}/workflow", a.changeSecurityWorkflow)
@@ -782,9 +784,12 @@ func main() {
 		if args[0] == "serve-notify" {
 			c, err := notificationClient(args[2])
 			must(err)
-			// Acquire the listening socket before starting the notification worker.
+			// Acquire the listening socket before starting server workers.
 			listener, err := net.Listen("tcp", addr)
 			must(err)
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			go runSecuritySLAWorker(ctx, a.s)
 			go func() {
 				for {
 					_, err := deliverOne(context.Background(), a.s, c, args[2], time.Now().UTC())
@@ -799,8 +804,13 @@ func main() {
 			must(s.ServeTLS(listener, "", ""))
 			return
 		}
+		listener, err := net.Listen("tcp", addr)
+		must(err)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go runSecuritySLAWorker(ctx, a.s)
 		log.Print("Loopback-only lab: ", origin)
-		must(s.ListenAndServeTLS("", ""))
+		must(s.ServeTLS(listener, "", ""))
 	case "enroll":
 		if len(args) != 3 {
 			log.Fatal("enroll LAB AGENT")
