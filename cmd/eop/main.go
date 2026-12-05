@@ -34,7 +34,7 @@ import (
 
 const addr = "127.0.0.1:8443"
 const origin = "https://" + addr
-const version = "s4-lab.14-candidate"
+const version = "s4-lab.15-candidate"
 const maxBody = 32768
 const interval = 30 * time.Second
 const staleAfter = 90 * time.Second
@@ -570,6 +570,8 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/software/{id}", a.getSoftware)
 	m.HandleFunc("GET /lab/fleet", a.getFleet)
 	m.HandleFunc("GET /lab/fleet-incidents", a.getFleetIncidents)
+	m.HandleFunc("GET /lab/management", a.getManagement)
+	m.HandleFunc("GET /lab/management-report", a.managementPage)
 	m.HandleFunc("GET /lab/diagnostic-incidents", a.getDiagnosticIncidents)
 	m.HandleFunc("GET /lab/diagnostic-incidents/{device}/{incident}/knowledge", a.getKnowledge)
 	m.HandleFunc("POST /lab/diagnostic-incidents/{device}/{incident}/lifecycle", a.changeDiagnosticLifecycle)

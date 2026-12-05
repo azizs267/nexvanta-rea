@@ -191,3 +191,8 @@ Full cumulative CI passed on 86fdfb8673b2eacbb6a9a5277b474ec8b103bcec (Actions r
 ## S4.14 automatic fleet incidents (candidate)
 
 Accepted application telemetry evaluates common exact signatures across distinct enabled devices. Three qualifying devices open one latched incident per source/signature, ten escalate once to high; atomic outbox notifications. Admin GET /lab/fleet-incidents separates historical peak and last qualifying evidence from current qualifying evidence. No inferred recovery or confirmed common cause. See docs/S4_14_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
+
+
+## S4.15 management evidence summary (stacked candidate)
+
+Admin GET /lab/management and /lab/management-report summarize presence, six telemetry coverage streams, recorded capacity/diagnostic/fleet incidents and retained notification status by source. Actual server-rendered HTML and JSON. No composite health score or verified recovery. See docs/S4_15_IMPLEMENTATION_STATUS.md. Parent is corrected S4.14; both gates required before promotion.
