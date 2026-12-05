@@ -26,7 +26,7 @@ type UnifiedDiagnosticCoverage struct {
 }
 
 type UnifiedDiagnosticReport struct {
-	Hypotheses []DiagnosticHypothesis `json:"hypotheses"`
+	Hypotheses []UnifiedDiagnosticHypothesis `json:"hypotheses"`
 	AsOf time.Time `json:"as_of"`
 	DeviceID string `json:"device_id"`
 	Status string `json:"status"`
@@ -37,7 +37,7 @@ type UnifiedDiagnosticReport struct {
 }
 
 func makeUnifiedDiagnostics(d Device,now time.Time) UnifiedDiagnosticReport {
-	r:=UnifiedDiagnosticReport{AsOf:now,DeviceID:d.ID,Status:"evidence_unavailable",RootCause:"unknown",Hypotheses:[]DiagnosticHypothesis{},Coverage:[]UnifiedDiagnosticCoverage{},Findings:[]UnifiedDiagnosticFinding{},Limitation:"Deterministic diagnostic review, not a verified cause or health score. Source labels are client assertions. Boot observation is not failure onset. Resource readings and changes are context, not proof of causation. Bounded snapshots, not continuous monitoring. Missing or incomplete evidence does not establish health. No automatic remediation."}
+	r:=UnifiedDiagnosticReport{AsOf:now,DeviceID:d.ID,Status:"evidence_unavailable",RootCause:"unknown",Hypotheses:[]UnifiedDiagnosticHypothesis{},Coverage:[]UnifiedDiagnosticCoverage{},Findings:[]UnifiedDiagnosticFinding{},Limitation:"Deterministic diagnostic review, not a verified cause or health score. Source labels are client assertions. Boot observation is not failure onset. Resource readings and changes are context, not proof of causation. Bounded snapshots, not continuous monitoring. Missing or incomplete evidence does not establish health. No automatic remediation."}
 	if d.Disabled { r.Status="device_disabled";return r }
 	q:=managementDeviceCoverage(d,now)
 	eligible:=func(i int)bool { return q[i]=="native" || q[i]=="synthetic" }
