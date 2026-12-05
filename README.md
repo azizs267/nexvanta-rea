@@ -137,3 +137,12 @@ The authenticated read-only `GET /lab/diagnostic-incidents/{device}/{incident}/k
 ## S4.8 fleet-wide application signature intelligence (candidate)
 
 Authenticated read-only `GET /lab/fleet` groups exact Application Error 1000 signatures across at least three distinct enabled devices in the previous hour. Native and synthetic snapshots are separate; collection and receipt must be fresh and snapshots non-truncated and valid. The report gives exact affected counts, qualifying-source coverage and bounded device ID samples. No common cause, installed-population incident rate, regression, fleet notification or verified recovery is inferred. See `docs/S4_8_IMPLEMENTATION_STATUS.md` for lab limits and validation scope. This feature branch is pending full regression against S4.7; local tests ran against S4.4 plus the fleet module only.
+
+
+## S4.8 validation update
+
+Full regression on commit `cee5b4a6b3d44f04063e645fae576f98f14853ea` passed in GitHub Actions run 47450472695; main was fast-forwarded. Native Windows runtime remains pending.
+
+## S4.9 read-only capacity inventory (candidate)
+
+`collect-inventory AGENT` and the existing Windows monitor collect process-visible logical CPU count, OS-visible physical RAM bytes and caller-visible OS volume total bytes (quota may apply). `POST /lab/agent/inventory` is mTLS authenticated; `GET /lab/inventory/{id}` is admin-only. No serial numbers, hardware model, GPU, physical disk health, or change attribution. See `docs/S4_9_IMPLEMENTATION_STATUS.md` for validation scope and limits. Full cumulative CI required before promotion.

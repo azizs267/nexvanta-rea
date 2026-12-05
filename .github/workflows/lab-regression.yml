@@ -1,7 +1,7 @@
 name: Lab regression
 on:
   push:
-    branches: [main, s4.8-fleet-lab]
+    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab]
   pull_request:
     branches: [main]
 permissions:

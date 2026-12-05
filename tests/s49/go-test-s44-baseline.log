@@ -1,0 +1,188 @@
+=== RUN   TestApplicationParsePrivacy
+--- PASS: TestApplicationParsePrivacy (0.00s)
+=== RUN   TestApplicationReportGrouping
+--- PASS: TestApplicationReportGrouping (0.00s)
+=== RUN   TestApplicationStaleTruncatedAndMissing
+--- PASS: TestApplicationStaleTruncatedAndMissing (0.00s)
+=== RUN   TestApplicationNoCrossChannelOrInvalidFields
+--- PASS: TestApplicationNoCrossChannelOrInvalidFields (0.00s)
+=== RUN   TestApplicationDistinctGroupsAndWindow
+--- PASS: TestApplicationDistinctGroupsAndWindow (0.00s)
+=== RUN   TestApplicationAuthenticationPersistence
+--- PASS: TestApplicationAuthenticationPersistence (0.06s)
+=== RUN   TestApplicationAdminHTML
+--- PASS: TestApplicationAdminHTML (0.01s)
+=== RUN   TestApplicationDuplicateFields
+--- PASS: TestApplicationDuplicateFields (0.00s)
+=== RUN   TestCollectorOutputCap
+--- PASS: TestCollectorOutputCap (0.01s)
+=== RUN   TestCapacityRising
+--- PASS: TestCapacityRising (0.00s)
+=== RUN   TestCapacityInsufficient
+--- PASS: TestCapacityInsufficient (0.00s)
+=== RUN   TestCapacityNoTrendAndUnstable
+--- PASS: TestCapacityNoTrendAndUnstable (0.00s)
+=== RUN   TestCapacityThresholdAndStaleness
+--- PASS: TestCapacityThresholdAndStaleness (0.00s)
+=== RUN   TestCapacityMergeBounded
+--- PASS: TestCapacityMergeBounded (0.00s)
+=== RUN   TestCapacityAPIAndPersistence
+--- PASS: TestCapacityAPIAndPersistence (0.01s)
+=== RUN   TestChangeLinks
+--- PASS: TestChangeLinks (0.00s)
+=== RUN   TestChangeStrictOrderingAndTies
+--- PASS: TestChangeStrictOrderingAndTies (0.00s)
+=== RUN   TestChangeQuality
+--- PASS: TestChangeQuality (0.00s)
+=== RUN   TestChangeCrossSourceAndSkew
+--- PASS: TestChangeCrossSourceAndSkew (0.00s)
+=== RUN   TestChangeNoAnchorOrConflicting
+--- PASS: TestChangeNoAnchorOrConflicting (0.00s)
+=== RUN   TestChangeMissingAndOverlap
+--- PASS: TestChangeMissingAndOverlap (0.00s)
+=== RUN   TestChangeAuthorizedReportPersistence
+--- PASS: TestChangeAuthorizedReportPersistence (0.01s)
+=== RUN   TestCorrelationDistinct
+--- PASS: TestCorrelationDistinct (0.00s)
+=== RUN   TestCorrelationNoAnchors
+--- PASS: TestCorrelationNoAnchors (0.00s)
+=== RUN   TestCorrelationIntentConflict
+--- PASS: TestCorrelationIntentConflict (0.00s)
+=== RUN   TestCorrelationAmbiguous
+--- PASS: TestCorrelationAmbiguous (0.00s)
+=== RUN   TestCorrelationFreshness
+--- PASS: TestCorrelationFreshness (0.00s)
+=== RUN   TestCorrelationBugcheck
+--- PASS: TestCorrelationBugcheck (0.00s)
+=== RUN   TestCorrelationFuture
+--- PASS: TestCorrelationFuture (0.00s)
+=== RUN   TestDiagnosticIncidentBothStreams
+--- PASS: TestDiagnosticIncidentBothStreams (0.02s)
+=== RUN   TestDiagnosticIncidentQuality
+=== RUN   TestDiagnosticIncidentQuality/stale
+=== RUN   TestDiagnosticIncidentQuality/truncated
+=== RUN   TestDiagnosticIncidentQuality/future
+=== RUN   TestDiagnosticIncidentQuality/unanchored
+=== RUN   TestDiagnosticIncidentQuality/conflicting
+--- PASS: TestDiagnosticIncidentQuality (0.00s)
+    --- PASS: TestDiagnosticIncidentQuality/stale (0.00s)
+    --- PASS: TestDiagnosticIncidentQuality/truncated (0.00s)
+    --- PASS: TestDiagnosticIncidentQuality/future (0.00s)
+    --- PASS: TestDiagnosticIncidentQuality/unanchored (0.00s)
+    --- PASS: TestDiagnosticIncidentQuality/conflicting (0.00s)
+=== RUN   TestDiagnosticIncidentSourceIsolation
+--- PASS: TestDiagnosticIncidentSourceIsolation (0.00s)
+=== RUN   TestDiagnosticIncidentOutboxAtomic
+--- PASS: TestDiagnosticIncidentOutboxAtomic (0.01s)
+=== RUN   TestDiagnosticNotificationDelivery
+--- PASS: TestDiagnosticNotificationDelivery (0.01s)
+=== RUN   TestIncidentForecastAndDedup
+--- PASS: TestIncidentForecastAndDedup (0.00s)
+=== RUN   TestIncidentRecoveryRequiresQuality
+--- PASS: TestIncidentRecoveryRequiresQuality (0.00s)
+=== RUN   TestIncidentInterruptedRecovery
+--- PASS: TestIncidentInterruptedRecovery (0.00s)
+=== RUN   TestIncidentStaleAndDisabled
+--- PASS: TestIncidentStaleAndDisabled (0.00s)
+=== RUN   TestIncidentBoundedHistory
+--- PASS: TestIncidentBoundedHistory (0.00s)
+=== RUN   TestIncidentAPIAndPersistence
+--- PASS: TestIncidentAPIAndPersistence (0.01s)
+=== RUN   TestIncidentSampleRegressionRejected
+--- PASS: TestIncidentSampleRegressionRejected (0.01s)
+=== RUN   TestInventoryValidation
+--- PASS: TestInventoryValidation (0.00s)
+=== RUN   TestInventoryReportQuality
+--- PASS: TestInventoryReportQuality (0.00s)
+=== RUN   TestInventoryAuthenticationPersistence
+--- PASS: TestInventoryAuthenticationPersistence (0.02s)
+=== RUN   TestEnrollmentHeartbeatPersistence
+--- PASS: TestEnrollmentHeartbeatPersistence (0.01s)
+=== RUN   TestEnrollmentRejectsBadTokenProofReuse
+--- PASS: TestEnrollmentRejectsBadTokenProofReuse (0.01s)
+=== RUN   TestHeartbeatRequiresMatchingCertificate
+--- PASS: TestHeartbeatRequiresMatchingCertificate (0.01s)
+=== RUN   TestDisabledDeviceAndUnregisteredCertificate
+--- PASS: TestDisabledDeviceAndUnregisteredCertificate (0.01s)
+=== RUN   TestInvalidBodies
+--- PASS: TestInvalidBodies (0.51s)
+=== RUN   TestAdminDashboardSeparateAuth
+--- PASS: TestAdminDashboardSeparateAuth (0.01s)
+=== RUN   TestStaleAndDisabledPresence
+--- PASS: TestStaleAndDisabledPresence (0.01s)
+=== RUN   TestUntrustedServerRejected
+2026/12/05 00:02:04 http: TLS handshake error from 127.0.0.1:52758: remote error: tls: bad certificate
+--- PASS: TestUntrustedServerRejected (0.01s)
+=== RUN   TestExpiredEnrollment
+--- PASS: TestExpiredEnrollment (0.00s)
+=== RUN   TestExpiredCertificate
+2026/12/05 00:02:04 http: TLS handshake error from 127.0.0.1:52150: tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time 2026-12-05T00:02:04Z is after 2026-12-04T23:02:04Z
+--- PASS: TestExpiredCertificate (0.00s)
+=== RUN   TestPersistenceFailureDoesNotConsumeToken
+--- PASS: TestPersistenceFailureDoesNotConsumeToken (0.01s)
+=== RUN   TestInitDoesNotOverwrite
+--- PASS: TestInitDoesNotOverwrite (0.00s)
+=== RUN   TestMissingNullDuplicateFields
+--- PASS: TestMissingNullDuplicateFields (0.01s)
+=== RUN   TestMonitorRetryBound
+--- PASS: TestMonitorRetryBound (0.00s)
+=== RUN   TestMonitorRetryAndRecovery
+--- PASS: TestMonitorRetryAndRecovery (0.00s)
+=== RUN   TestMonitorIndependentJobs
+--- PASS: TestMonitorIndependentJobs (0.00s)
+=== RUN   TestMonitorCancelledNoExecution
+--- PASS: TestMonitorCancelledNoExecution (0.00s)
+=== RUN   TestCollectionLockExcludesWriter
+--- PASS: TestCollectionLockExcludesWriter (0.00s)
+=== RUN   TestMonitorUnsupportedOS
+--- PASS: TestMonitorUnsupportedOS (0.00s)
+=== RUN   TestMonitorMTLSRecovery
+--- PASS: TestMonitorMTLSRecovery (0.01s)
+=== RUN   TestNotificationTransitions
+--- PASS: TestNotificationTransitions (0.00s)
+=== RUN   TestNotificationFull
+--- PASS: TestNotificationFull (0.00s)
+=== RUN   TestNotificationReceiverRestrictions
+--- PASS: TestNotificationReceiverRestrictions (0.00s)
+=== RUN   TestNotificationRetryAndRestart
+--- PASS: TestNotificationRetryAndRestart (0.00s)
+=== RUN   TestNotificationTerminalFailureAndRedirect
+=== RUN   TestNotificationTerminalFailureAndRedirect/Bad_Request
+=== RUN   TestNotificationTerminalFailureAndRedirect/Found
+=== RUN   TestNotificationTerminalFailureAndRedirect/Service_Unavailable
+--- PASS: TestNotificationTerminalFailureAndRedirect (0.01s)
+    --- PASS: TestNotificationTerminalFailureAndRedirect/Bad_Request (0.00s)
+    --- PASS: TestNotificationTerminalFailureAndRedirect/Found (0.00s)
+    --- PASS: TestNotificationTerminalFailureAndRedirect/Service_Unavailable (0.01s)
+=== RUN   TestNotificationIngestAndAdmin
+--- PASS: TestNotificationIngestAndAdmin (0.01s)
+=== RUN   TestNotificationFullAtomicIngest
+--- PASS: TestNotificationFullAtomicIngest (0.01s)
+=== RUN   TestPerformanceCounters
+--- PASS: TestPerformanceCounters (0.00s)
+=== RUN   TestPerformanceStrictSample
+--- PASS: TestPerformanceStrictSample (0.00s)
+=== RUN   TestPerformanceValidation
+--- PASS: TestPerformanceValidation (0.00s)
+=== RUN   TestPerformanceLocalHistory
+--- PASS: TestPerformanceLocalHistory (0.00s)
+=== RUN   TestPerformancePreBootEvidence
+--- PASS: TestPerformancePreBootEvidence (0.00s)
+=== RUN   TestPerformanceAuthenticationPersistence
+--- PASS: TestPerformanceAuthenticationPersistence (0.01s)
+=== RUN   TestReliabilityXMLAndPrivacy
+--- PASS: TestReliabilityXMLAndPrivacy (0.00s)
+=== RUN   TestReliabilityMalformedXML
+--- PASS: TestReliabilityMalformedXML (0.00s)
+=== RUN   TestReliabilitySnapshotAuthenticationPersistence
+--- PASS: TestReliabilitySnapshotAuthenticationPersistence (0.01s)
+=== RUN   TestReliabilityInvalidSnapshots
+--- PASS: TestReliabilityInvalidSnapshots (0.01s)
+=== RUN   TestReportNoEvidenceAndStale
+--- PASS: TestReportNoEvidenceAndStale (0.00s)
+=== RUN   TestReliabilityReportAdminAndHTML
+--- PASS: TestReliabilityReportAdminAndHTML (0.01s)
+=== RUN   TestReliabilityNestedFields
+--- PASS: TestReliabilityNestedFields (0.00s)
+PASS
+ok  	eop.local/s1lab/cmd/eop	0.873s
