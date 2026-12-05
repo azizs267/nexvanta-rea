@@ -265,3 +265,11 @@ Full cumulative CI passed on 727c126f101ce0ec4c8751047cb021b6fc204591 (Actions 4
 ## S5.8 security remediation knowledge (candidate)
 
 Admin GET /lab/security-incidents/{id}/knowledge returns deterministic review recommendations, current operator-asserted references and retained same-incident reassessment outcomes. No verified vendor instruction, success score, AI model, automated remediation or closure. See docs/S5_8_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S5.8 validation update
+
+Full cumulative CI passed on 40aa7b26dede2cb79cd5e5f7e633c51aed11d799 (Actions 47582550787); main was fast-forwarded.
+
+## S5.9 security SLA and escalation (candidate)
+
+Admin GET /lab/security-sla and /lab/security-sla-report expose elapsed-time workflow targets and overdue milestones. Loopback server scans once per minute and queues bounded SEC-002 escalations with persistent incident deduplication. No verified exposure, real recipient routing or closure. See docs/S5_9_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
