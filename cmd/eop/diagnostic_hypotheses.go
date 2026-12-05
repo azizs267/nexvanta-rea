@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-type DiagnosticHypothesis struct {
+type UnifiedDiagnosticHypothesis struct {
 	Code string `json:"code"`
 	SourceClass string `json:"source_class"`
 	ReviewPriority string `json:"review_priority"`
@@ -25,14 +25,14 @@ type DiagnosticHypothesisReport struct {
 	RootCause string `json:"root_cause"`
 	Coverage []UnifiedDiagnosticCoverage `json:"coverage"`
 	Findings []UnifiedDiagnosticFinding `json:"findings"`
-	Hypotheses []DiagnosticHypothesis `json:"hypotheses"`
+	Hypotheses []UnifiedDiagnosticHypothesis `json:"hypotheses"`
 	Limitation string `json:"limitation"`
 }
 
 // The ordering prioritizes investigation, not a probability of causation.
 // Finding indices are zero-based and refer only to this report.
 func diagnosticHypothesesFromReport(u UnifiedDiagnosticReport) DiagnosticHypothesisReport {
-	r:=DiagnosticHypothesisReport{AsOf:u.AsOf,DeviceID:u.DeviceID,Status:"no_supported_review_hypothesis",RootCause:"unknown",Coverage:u.Coverage,Findings:u.Findings,Hypotheses:[]DiagnosticHypothesis{},Limitation:"Deterministic investigation candidates, not diagnoses, calibrated confidence, likelihood of cause or verified health. Evidence strength describes marker versus contextual support only. Counterevidence limits a specific interpretation, not every possible cause. Sources are separate client assertions; findings are bounded observations, not independent failures. No LLM or automated remediation."}
+	r:=DiagnosticHypothesisReport{AsOf:u.AsOf,DeviceID:u.DeviceID,Status:"no_supported_review_hypothesis",RootCause:"unknown",Coverage:u.Coverage,Findings:u.Findings,Hypotheses:[]UnifiedDiagnosticHypothesis{},Limitation:"Deterministic investigation candidates, not diagnoses, calibrated confidence, likelihood of cause or verified health. Evidence strength describes marker versus contextual support only. Counterevidence limits a specific interpretation, not every possible cause. Sources are separate client assertions; findings are bounded observations, not independent failures. No LLM or automated remediation."}
 	if u.Status=="device_disabled" || u.Status=="evidence_unavailable" { r.Status=u.Status;return r }
 	for _,source:=range []string{"native","synthetic"} {
 		indices:=func(codes ...string) []int {
@@ -45,7 +45,7 @@ func diagnosticHypothesesFromReport(u UnifiedDiagnosticReport) DiagnosticHypothe
 		}
 		add:=func(code,priority,strength string,support,counter []int,limits,missing []string,next string) {
 			if len(support)==0 { return }
-			r.Hypotheses=append(r.Hypotheses,DiagnosticHypothesis{Code:code,SourceClass:source,ReviewPriority:priority,EvidenceStrength:strength,Supporting:support,CounterEvidence:counter,Limitations:limits,MissingEvidence:missing,NextCheck:next})
+			r.Hypotheses=append(r.Hypotheses,UnifiedDiagnosticHypothesis{Code:code,SourceClass:source,ReviewPriority:priority,EvidenceStrength:strength,Supporting:support,CounterEvidence:counter,Limitations:limits,MissingEvidence:missing,NextCheck:next})
 		}
 		none:=[]int{}
 		bug:=indices("bugcheck_markers")
