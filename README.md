@@ -155,3 +155,12 @@ Full cumulative CI passed on commit `1a9525bdbd8dfb09b8122758da259b67391cfeda` (
 ## S4.10 driver inventory and change evidence (candidate)
 
 `collect-drivers AGENT` and six-hour Windows monitor job query local PnP INF names and reported driver versions only. mTLS `POST /lab/agent/drivers`, admin-only `GET /lab/drivers/{id}`. Compare latest two consecutive complete same-source snapshots; suppress differences on incomplete, stale, or excessive-gap evidence. Local INF aliases are not stable driver identity; differences do not prove installs, upgrades, removals, regression, or root cause. No remediation. See `docs/S4_10_IMPLEMENTATION_STATUS.md`. Full cumulative CI is required before promotion.
+
+
+## S4.10 validation update
+
+Full cumulative CI passed on commit `e8efa1034e41f3487109f2a18ee722d7699ce97d` (Actions run 47452957494). Main was fast-forwarded. Native Windows execution remains pending.
+
+## S4.11 machine-wide software registration inventory (candidate)
+
+`collect-software AGENT` and six-hour Windows monitor job read only selected machine-wide uninstall registration name, publisher and version fields in applicable registry views. mTLS `POST /lab/agent/software`, admin-only `GET /lab/software/{id}`. Compare latest two consecutive complete same-source snapshots; suppress differences on incomplete, stale or excessive-gap evidence. This is not a complete software inventory, canonical product identity or vulnerability assessment. No per-user hives, install paths or uninstall commands collected. See `docs/S4_11_IMPLEMENTATION_STATUS.md`. Full cumulative CI required before promotion.

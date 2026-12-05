@@ -110,6 +110,7 @@ func monitorAgent(dir string) error {
 		defer stop()
 		jobs := []monitorJob{
 			{"heartbeat", 30 * time.Second, func() error { var p Presence; return post(cl, origin+"/agent/v1/heartbeat", "", h, &p, 200) }},
+			{"software", 6 * time.Hour, func() error { return submitSoftware(dir) }},
 			{"drivers", 6 * time.Hour, func() error { return submitDrivers(dir) }},
 			{"inventory", 6 * time.Hour, func() error { return submitInventory(dir) }},
 			{"performance", 60 * time.Second, func() error { return submitPerformance(dir, "") }},
