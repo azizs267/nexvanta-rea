@@ -281,3 +281,11 @@ Full cumulative CI passed on 460125ee15b5e82ce003bf8755bd210da3180a35 (Actions 4
 ## S5.10 unified security intelligence dashboard (candidate)
 
 Admin GET /lab/security-dashboard and /lab/security-dashboard-report aggregate source-separated current assessment, CVE queues, historical incident and workflow counts, reassessment evidence, SLA milestones and retained security delivery records. No verified security posture or automated remediation. See docs/S5_10_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S5.10 validation update
+
+Full cumulative CI passed on 9ee4fc345d960c3362fce9a62a767150648946bc (Actions 47583786787); main was fast-forwarded.
+
+## S6.1 unified endpoint diagnostics (candidate)
+
+Admin GET /lab/unified-diagnostics/{id} and /lab/unified-diagnostics-report/{id} combine eligible reliability, application, performance and change evidence into source-separated review findings and next checks. No verified cause, risk score or automatic remediation. See docs/S6_1_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
