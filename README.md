@@ -205,3 +205,12 @@ Full cumulative CI passed on c383f793dc7b82bd754a0ea19fff34b966093cfc (Actions r
 ## S5.1 normalized advisory catalog (candidate)
 
 Admin POST/GET /lab/advisories accepts bounded, source-separated offline CVE metadata imports with revision checks, timestamps and normalized record digest. Operator assertions only; no live feed fetch, product identity, vulnerability exposure or remediation. See docs/S5_1_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
+
+
+## S5.1 validation update
+
+Full cumulative CI passed on 7ba84450e442e0810b254851fa07dc80e69f85ba (Actions run 47563181073); main was fast-forwarded.
+
+## S5.2 reviewed exact advisory matching (candidate)
+
+Admin POST/GET /lab/advisory-mappings stores reviewed exact software registration tuples bound to current source/catalog revision. GET /lab/advisory-matches/{id} reports potential matches on fresh complete device snapshots, never confirmed vulnerabilities or safety. Catalog refresh invalidates prior review. No fuzzy matching, network fetch or remediation. See docs/S5_2_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
