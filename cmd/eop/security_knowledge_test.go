@@ -50,11 +50,14 @@ func TestSecurityKnowledgeHistoricalOutcome(t *testing.T) {
 func TestSecurityKnowledgeSourceAndLegacy(t *testing.T) {
 	n:=time.Now().UTC()
 	s,id:=reassessmentFixture(t,n)
-	other:=securityWorkflowFixture(t,n)
-	s.AdvisoryMappings[advisoryCurated]=other.AdvisoryMappings[sourceFixture]
+	other:=exposureFixture(t,n,advisoryCurated)
+	s.AdvisoryCatalogs[advisoryCurated]=other.AdvisoryCatalogs[advisoryCurated]
+	m:=other.AdvisoryMappings[advisoryCurated]
+	m.Mappings[0].EvidenceURL="https://example.invalid/other-source"
+	s.AdvisoryMappings[advisoryCurated]=m
 	v:=s.SecurityIncidents[0]
 	r:=makeSecurityKnowledge(s,v,n)
-	for _,ref:=range r.References { if ref.URL=="" { t.Fatal(ref) } }
+	for _,ref:=range r.References { if ref.URL=="" || strings.Contains(ref.URL,"other-source") { t.Fatal(ref) } }
 	s,_,code:=applySecurityWorkflow(s,id,SecurityWorkflowRequest{4,"resume_investigation","",""},n.Add(time.Second))
 	if code!=200 { t.Fatal(code) }
 	v=s.SecurityIncidents[0]
@@ -71,7 +74,7 @@ func TestSecurityKnowledgeAuthenticatedPersistence(t *testing.T) {
 	dir,a,server,c,_:=lab(t)
 	n:=time.Now().UTC()
 	s,id:=reassessmentFixture(t,n)
-	s,_,code:=applySecurityWorkflow(s,id,SecurityWorkflowRequest{4,"resume_investigation","",""},n.Add(time.Second))
+	s,_,code:=applySecurityWorkflow(s,id,SecurityWorkflowRequest{4,"resume_investigation","",""},n)
 	if code!=200 { t.Fatal(code) }
 	a.s.mu.Lock()
 	next:=clone(a.s.s)
@@ -97,7 +100,7 @@ func TestSecurityKnowledgeAuthenticatedPersistence(t *testing.T) {
 	if e!=nil { t.Fatal(e) }
 	defer resp.Body.Close()
 	var r SecurityKnowledgeReport
-	if resp.StatusCode!=200 || json.NewDecoder(resp.Body).Decode(&r)!=nil || r.IncidentID!=id || resp.Header.Get("Cache-Control")!="no-store" { t.Fatal(resp.StatusCode,r) }
+	if resp.StatusCode!=200 || json.NewDecoder(resp.Body).Decode(&r)!=nil || r.IncidentID!=id || len(r.PreviousAttempts)!=1 || resp.Header.Get("Cache-Control")!="no-store" { t.Fatal(resp.StatusCode,r) }
 	b,e:=json.Marshal(r)
 	if e!=nil || strings.Contains(string(b),"device_ids") { t.Fatal(string(b),e) }
 	st,e:=loadStore(dir)
