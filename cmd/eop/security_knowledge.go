@@ -74,9 +74,11 @@ func makeSecurityKnowledge(s State,v SecurityIncident,now time.Time) SecurityKno
 		}
 	}
 	if r.RiskStatus=="ready" {
+		found:=false
 		for _,m:=range s.AdvisoryRisk[v.Source].Records {
-			if m.CVE==v.CVE { ref("risk_review_assertion",m.EvidenceURL) }
+			if m.CVE==v.CVE { found=true;ref("risk_review_assertion",m.EvidenceURL) }
 		}
+		if !found { r.RiskStatus="record_missing" }
 	}
 	sort.Slice(r.References,func(i,j int)bool {
 		a,b:=r.References[i],r.References[j]
