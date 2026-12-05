@@ -214,3 +214,12 @@ Full cumulative CI passed on 7ba84450e442e0810b254851fa07dc80e69f85ba (Actions r
 ## S5.2 reviewed exact advisory matching (candidate)
 
 Admin POST/GET /lab/advisory-mappings stores reviewed exact software registration tuples bound to current source/catalog revision. GET /lab/advisory-matches/{id} reports potential matches on fresh complete device snapshots, never confirmed vulnerabilities or safety. Catalog refresh invalidates prior review. No fuzzy matching, network fetch or remediation. See docs/S5_2_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
+
+
+## S5.2 validation update
+
+Full cumulative CI passed on babea88bfe93229f42cf757a3d7fcf246b9dcee5 (Actions run 47571150136); main was fast-forwarded.
+
+## S5.3 fleet potential advisory exposure (candidate)
+
+Admin GET /lab/advisory-exposure and /lab/advisory-exposure-report provide distinct-device CVE/product match counts and assessment coverage, separated by source. Empty/stale/invalid rules or missing inventory are not assessed. No confirmed vulnerability, safety, risk score or remediation. See docs/S5_3_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.

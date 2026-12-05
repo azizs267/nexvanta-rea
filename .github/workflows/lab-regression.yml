@@ -1,7 +1,7 @@
 name: Lab regression
 on:
   push:
-    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab, s4.10-drivers-lab, s4.11-software-lab, s4.12-cohorts-lab, s4.13-update-lab, s4.14-fleet-incidents-lab, s4.15-management-lab, s5.1-advisories-lab, s5.2-matching-lab]
+    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab, s4.10-drivers-lab, s4.11-software-lab, s4.12-cohorts-lab, s4.13-update-lab, s4.14-fleet-incidents-lab, s4.15-management-lab, s5.1-advisories-lab, s5.2-matching-lab, s5.3-exposure-lab]
   pull_request:
     branches: [main]
 permissions:
