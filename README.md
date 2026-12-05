@@ -232,3 +232,12 @@ Full cumulative CI passed on d70d4f744b107d5fc492df392b9e2c5c4e5f4175 (Actions r
 ## S5.4 security review prioritization (candidate)
 
 Admin POST/GET /lab/advisory-risk imports reviewed reported severity/exploitation assertions bound to current catalog revision. GET /lab/security-priorities separates urgent, elevated, missing-evidence and standard review queues per source using positive distinct-device matches. No verified risk score, live exploitation feed, patching or remediation. See docs/S5_4_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
+
+
+## S5.4 validation update
+
+Full cumulative CI passed (run 47573195526); main advanced to 7435fee2fd0336b7d2e6e90b24a86250de9e9e2c.
+
+## S5.5 security review incidents (candidate)
+
+Accepted software and advisory mutations evaluate positive urgent/elevated groups; persistent source/CVE incidents and atomic outbox. GET /lab/security-incidents. No verified vulnerability or automatic resolution. See docs/S5_5_IMPLEMENTATION_STATUS.md.

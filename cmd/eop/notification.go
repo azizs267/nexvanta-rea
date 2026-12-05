@@ -16,6 +16,8 @@ const notificationLimit = 256
 const notificationAttempts = 5
 
 type Notification struct {
+	SecurityCVE string `json:"security_cve,omitempty"`
+	SecurityMatched int `json:"security_matched,omitempty"`
 	FleetAffected  int       `json:"fleet_affected,omitempty"`
 	Rule           string    `json:"rule,omitempty"`
 	ID             string    `json:"id"`
@@ -115,7 +117,9 @@ func sendNotification(ctx context.Context, c *http.Client, target string, n Noti
 		Limitation     string    `json:"limitation"`
 	}{n.ID, n.IncidentID, n.DeviceID, n.Source, n.Kind, n.Severity, n.UsageBP, n.ForecastStatus, n.EvidenceAt, n.CreatedAt, "Lab capacity warning only; warning cleared does not verify a fix."}
 	var body any = payload
-	if n.Rule == fleetIncidentRule {
+	if n.Rule == securityIncidentRule {
+		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "scope": "security_review", "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "cve_id": n.SecurityCVE, "devices_with_potential_match": n.SecurityMatched, "evidence_at": n.EvidenceAt, "created_at": n.CreatedAt, "limitation": "Potential exact advisory match; vulnerability and exploitability not verified."}
+	} else if n.Rule == fleetIncidentRule {
 		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "scope": "fleet", "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "affected_devices": n.FleetAffected, "evidence_at": n.EvidenceAt, "created_at": n.CreatedAt, "limitation": "Common observed crash signature; root cause unknown. Review authorized fleet incident report."}
 	} else if n.Rule != "" {
 		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "device_id": n.DeviceID, "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "evidence_at": n.EvidenceAt, "created_at": n.CreatedAt, "limitation": "Repeated diagnostic markers; root cause unknown. Review authorized diagnostic incident report."}

@@ -159,8 +159,10 @@ func (a *app) importAdvisories(w http.ResponseWriter,r *http.Request) {
 	if !decode(w,r,&in) { return }
 	a.s.mu.Lock()
 	defer a.s.mu.Unlock()
-	n,status:=applyAdvisoryImport(a.s.s,in,time.Now().UTC())
+	now:=time.Now().UTC()
+	n,status:=applyAdvisoryImport(a.s.s,in,now)
 	if status!=200 { fail(w,status,"invalid or conflicting advisory catalog");return }
+	if err:=evaluateSecurityIncidents(&n,now);err!=nil { fail(w,503,"security notification outbox unavailable");return }
 	if a.s.save(n)!=nil { fail(w,503,"advisory state unavailable");return }
 	jsonOut(w,200,n.AdvisoryCatalogs[in.Source])
 }

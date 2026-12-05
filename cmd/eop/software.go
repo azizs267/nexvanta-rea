@@ -190,6 +190,10 @@ func (a *app) ingestSoftware(w http.ResponseWriter, r *http.Request) {
 	d.Software = &StoredSoftware{in, now}
 	next := clone(a.s.s)
 	next.Devices[id] = d
+	if err := evaluateSecurityIncidents(&next, now); err != nil {
+		fail(w, 503, "security notification outbox unavailable")
+		return
+	}
 	if a.s.save(next) != nil {
 		fail(w, 503, "persistence unavailable")
 		return

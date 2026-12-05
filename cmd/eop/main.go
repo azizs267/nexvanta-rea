@@ -34,7 +34,7 @@ import (
 
 const addr = "127.0.0.1:8443"
 const origin = "https://" + addr
-const version = "s5-lab.4-candidate"
+const version = "s5-lab.5-candidate"
 const maxBody = 32768
 const interval = 30 * time.Second
 const staleAfter = 90 * time.Second
@@ -117,6 +117,8 @@ type Device struct {
 	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
 }
 type State struct {
+	SecurityIncidents []SecurityIncident `json:"security_incidents,omitempty"`
+	SecurityEvaluation *SecurityEvaluation `json:"security_evaluation,omitempty"`
 	AdvisoryRisk map[string]AdvisoryRiskSet `json:"advisory_risk,omitempty"`
 	AdvisoryMappings map[string]AdvisoryMappingSet `json:"advisory_mappings,omitempty"`
 	AdvisoryCatalogs map[string]AdvisoryCatalog `json:"advisory_catalogs,omitempty"`
@@ -589,6 +591,7 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("POST /lab/advisory-risk", a.importAdvisoryRisk)
 	m.HandleFunc("GET /lab/advisory-risk", a.getAdvisoryRisk)
 	m.HandleFunc("GET /lab/security-priorities", a.getSecurityPriorities)
+	m.HandleFunc("GET /lab/security-incidents", a.getSecurityIncidents)
 	m.HandleFunc("GET /lab/advisory-exposure-report", a.advisoryExposurePage)
 	m.HandleFunc("GET /lab/management-report", a.managementPage)
 	m.HandleFunc("GET /lab/diagnostic-incidents", a.getDiagnosticIncidents)
