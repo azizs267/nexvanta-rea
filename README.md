@@ -289,3 +289,11 @@ Full cumulative CI passed on 9ee4fc345d960c3362fce9a62a767150648946bc (Actions 4
 ## S6.1 unified endpoint diagnostics (candidate)
 
 Admin GET /lab/unified-diagnostics/{id} and /lab/unified-diagnostics-report/{id} combine eligible reliability, application, performance and change evidence into source-separated review findings and next checks. No verified cause, risk score or automatic remediation. See docs/S6_1_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S6.1 validation update
+
+Full cumulative CI passed on a93a9070abcba40a37b509184ac407261236620d (Actions 47584356747); main was fast-forwarded.
+
+## S6.2 diagnostic hypothesis engine (candidate)
+
+Admin GET /lab/diagnostic-hypotheses/{id} and unified endpoint reports expose source-separated review hypotheses, qualitative evidence strength, supporting and counterevidence findings, missing evidence and next checks. No verified cause or causal probability. See docs/S6_2_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
