@@ -257,3 +257,11 @@ Full cumulative CI passed on b6d876409e6de46547611e928ec5f1a569f4fb07 (Actions 4
 ## S5.7 post-action security reassessment (candidate)
 
 Action recording captures bounded current matched cohort. Admin GET /lab/security-incidents/{id}/reassessment evaluates fresh post-action inventory against unchanged catalog/mapping revisions. No exact match remains unverified; no automatic closure. See docs/S5_7_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S5.7 validation update
+
+Full cumulative CI passed on 727c126f101ce0ec4c8751047cb021b6fc204591 (Actions 47581975298); main was fast-forwarded.
+
+## S5.8 security remediation knowledge (candidate)
+
+Admin GET /lab/security-incidents/{id}/knowledge returns deterministic review recommendations, current operator-asserted references and retained same-incident reassessment outcomes. No verified vendor instruction, success score, AI model, automated remediation or closure. See docs/S5_8_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
