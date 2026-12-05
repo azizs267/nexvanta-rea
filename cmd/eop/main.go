@@ -34,7 +34,7 @@ import (
 
 const addr = "127.0.0.1:8443"
 const origin = "https://" + addr
-const version = "s4-lab.13-candidate"
+const version = "s4-lab.14-candidate"
 const maxBody = 32768
 const interval = 30 * time.Second
 const staleAfter = 90 * time.Second
@@ -117,6 +117,8 @@ type Device struct {
 	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
 }
 type State struct {
+	FleetIncidents []FleetIncident `json:"fleet_incidents,omitempty"`
+	FleetEvaluation *FleetEvaluation `json:"fleet_evaluation,omitempty"`
 	Tenant        string            `json:"tenant"`
 	Site          string            `json:"site"`
 	TokenHash     string            `json:"token_hash"`
@@ -567,6 +569,7 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("POST /lab/agent/software", a.ingestSoftware)
 	m.HandleFunc("GET /lab/software/{id}", a.getSoftware)
 	m.HandleFunc("GET /lab/fleet", a.getFleet)
+	m.HandleFunc("GET /lab/fleet-incidents", a.getFleetIncidents)
 	m.HandleFunc("GET /lab/diagnostic-incidents", a.getDiagnosticIncidents)
 	m.HandleFunc("GET /lab/diagnostic-incidents/{device}/{incident}/knowledge", a.getKnowledge)
 	m.HandleFunc("POST /lab/diagnostic-incidents/{device}/{incident}/lifecycle", a.changeDiagnosticLifecycle)

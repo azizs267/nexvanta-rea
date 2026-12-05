@@ -97,6 +97,10 @@ func (a *app) ingestApplication(w http.ResponseWriter, r *http.Request) {
 	}
 	updateRecovery(&d, "application", now)
 	n.Devices[id] = d
+	if err := evaluateFleetIncidents(&n, now); err != nil {
+		fail(w, 503, "fleet notification outbox unavailable")
+		return
+	}
 	if a.s.save(n) != nil {
 		fail(w, 503, "persistence unavailable")
 		return

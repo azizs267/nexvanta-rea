@@ -50,7 +50,11 @@ type fleetKey struct{ source, app, module, exception string }
 // Counts distinct reporting devices, not events or incident IDs. The denominator
 // is snapshot coverage, never the number of installations or exposed devices.
 func makeFleetReport(devices map[string]Device, now time.Time) FleetReport {
-	r := FleetReport{AsOf: now, WindowSeconds: int(fleetWindow.Seconds()), MinDevices: fleetMinDevices, Status: "no_qualifying_cluster", Coverage: FleetCoverage{Registered: len(devices)}, Groups: []FleetGroup{}, Limitation: "Latest bounded Application snapshots only; source labels are self-reported. Common exact crash signatures are not proof of common cause, regression, or incident rate. Missing or excluded endpoints are not healthy. Denominator is qualifying source snapshots, not application installations. No notification or remediation is triggered."}
+	return scanFleetReport(devices, now, fleetMaxGroups)
+}
+
+func scanFleetReport(devices map[string]Device, now time.Time, limit int) FleetReport {
+	r := FleetReport{AsOf: now, WindowSeconds: int(fleetWindow.Seconds()), MinDevices: fleetMinDevices, Status: "no_qualifying_cluster", Coverage: FleetCoverage{Registered: len(devices)}, Groups: []FleetGroup{}, Limitation: "Latest bounded Application snapshots only; source labels are self-reported. Common exact crash signatures are not proof of common cause, regression, or incident rate. Missing or excluded endpoints are not healthy. Denominator is qualifying source snapshots, not application installations. This report is read-only; fleet incident evaluation is performed on accepted application ingestion. No remediation is triggered."}
 	if len(devices) > fleetMaxDevices {
 		r.Status = "scan_limit_exceeded"
 		return r
@@ -136,8 +140,8 @@ func makeFleetReport(devices map[string]Device, now time.Time) FleetReport {
 		return a.Exception < b.Exception
 	})
 	r.MatchingGroups = len(r.Groups)
-	if len(r.Groups) > fleetMaxGroups {
-		r.Groups = r.Groups[:fleetMaxGroups]
+	if limit > 0 && len(r.Groups) > limit {
+		r.Groups = r.Groups[:limit]
 	}
 	if r.MatchingGroups > 0 {
 		r.Status = "common_signature_observed"

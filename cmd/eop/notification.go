@@ -114,7 +114,9 @@ func sendNotification(ctx context.Context, c *http.Client, target string, n Noti
 		Limitation     string    `json:"limitation"`
 	}{n.ID, n.IncidentID, n.DeviceID, n.Source, n.Kind, n.Severity, n.UsageBP, n.ForecastStatus, n.EvidenceAt, n.CreatedAt, "Lab capacity warning only; warning cleared does not verify a fix."}
 	var body any = payload
-	if n.Rule != "" {
+	if n.Rule == fleetIncidentRule {
+		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "scope": "fleet", "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "affected_devices": n.FleetAffected, "evidence_at": n.EvidenceAt, "created_at": n.CreatedAt, "limitation": "Common observed crash signature; root cause unknown. Review authorized fleet incident report."}
+	} else if n.Rule != "" {
 		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "device_id": n.DeviceID, "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "evidence_at": n.EvidenceAt, "created_at": n.CreatedAt, "limitation": "Repeated diagnostic markers; root cause unknown. Review authorized diagnostic incident report."}
 	}
 	b, e := json.Marshal(body)

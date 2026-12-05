@@ -182,3 +182,12 @@ Full cumulative CI passed on commit cd26b82f87d6abbb372a413567b3ad4c62c23cc5 (Ac
 ## S4.13 observed version-pair association (candidate)
 
 Admin GET /lab/update-associations?name=Demo+ERP&publisher=Demo+Systems&app=demoerp.exe&module=demo.dll&exception=c0000005&from=1&to=2 compares latest observed from-to with from-from pairs within exact capacity/source groups. Both observations precede the one-hour failure window; earlier markers are counted separately. No confirmed upgrade, causal regression, incident rate or notification. See docs/S4_13_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
+
+
+## S4.13 validation update
+
+Full cumulative CI passed on 86fdfb8673b2eacbb6a9a5277b474ec8b103bcec (Actions run 47531460491); main was fast-forwarded.
+
+## S4.14 automatic fleet incidents (candidate)
+
+Accepted application telemetry evaluates common exact signatures across distinct enabled devices. Three qualifying devices open one latched incident per source/signature, ten escalate once to high; atomic outbox notifications. Admin GET /lab/fleet-incidents separates historical peak and last qualifying evidence from current qualifying evidence. No inferred recovery or confirmed common cause. See docs/S4_14_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
