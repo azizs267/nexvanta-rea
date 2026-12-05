@@ -273,3 +273,11 @@ Full cumulative CI passed on 40aa7b26dede2cb79cd5e5f7e633c51aed11d799 (Actions 4
 ## S5.9 security SLA and escalation (candidate)
 
 Admin GET /lab/security-sla and /lab/security-sla-report expose elapsed-time workflow targets and overdue milestones. Loopback server scans once per minute and queues bounded SEC-002 escalations with persistent incident deduplication. No verified exposure, real recipient routing or closure. See docs/S5_9_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S5.9 validation update
+
+Full cumulative CI passed on 460125ee15b5e82ce003bf8755bd210da3180a35 (Actions 47583457404); main was fast-forwarded.
+
+## S5.10 unified security intelligence dashboard (candidate)
+
+Admin GET /lab/security-dashboard and /lab/security-dashboard-report aggregate source-separated current assessment, CVE queues, historical incident and workflow counts, reassessment evidence, SLA milestones and retained security delivery records. No verified security posture or automated remediation. See docs/S5_10_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
