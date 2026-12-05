@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"log"
 	"html/template"
 	"net/http"
 	"sort"
@@ -151,6 +153,21 @@ func runSecuritySLAScan(s *store,now time.Time)(int,bool,error) {
 	if count==0 { return 0,blocked,nil }
 	if err:=s.save(n);err!=nil { return 0,blocked,err }
 	return count,blocked,nil
+}
+
+// Server-owned periodic work; starts only after a successful loopback bind.
+func runSecuritySLAWorker(ctx context.Context,s *store) {
+	ticker:=time.NewTicker(securitySLAInterval)
+	defer ticker.Stop()
+	for {
+		if ctx.Err()!=nil { return }
+		_,blocked,err:=runSecuritySLAScan(s,time.Now().UTC())
+		if err!=nil { log.Print("security SLA scan: persistence failed; retry on next tick") } else if blocked { log.Print("security SLA scan: outbox full; unqueued milestones retained") }
+		select {
+		case <-ctx.Done(): return
+		case <-ticker.C:
+		}
+	}
 }
 
 func (a *app) getSecuritySLA(w http.ResponseWriter,r *http.Request) {
