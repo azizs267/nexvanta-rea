@@ -620,6 +620,7 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/reliability/{id}", a.getReliability)
 	m.HandleFunc("GET /lab/reports/{id}", a.reportPage)
 	m.HandleFunc("GET /lab/unified-diagnostics/{id}", a.getUnifiedDiagnostics)
+	m.HandleFunc("GET /lab/diagnostic-hypotheses/{id}", a.getDiagnosticHypotheses)
 	m.HandleFunc("GET /lab/unified-diagnostics-report/{id}", a.unifiedDiagnosticsPage)
 	m.HandleFunc("GET /lab/assets", func(w http.ResponseWriter, r *http.Request) {
 		if a.admin(w, r) {
