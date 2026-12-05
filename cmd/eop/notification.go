@@ -16,6 +16,7 @@ const notificationLimit = 256
 const notificationAttempts = 5
 
 type Notification struct {
+	SecuritySLADueAt *time.Time `json:"security_sla_due_at,omitempty"`
 	SecurityCVE string `json:"security_cve,omitempty"`
 	SecurityMatched int `json:"security_matched,omitempty"`
 	FleetAffected  int       `json:"fleet_affected,omitempty"`
@@ -117,7 +118,9 @@ func sendNotification(ctx context.Context, c *http.Client, target string, n Noti
 		Limitation     string    `json:"limitation"`
 	}{n.ID, n.IncidentID, n.DeviceID, n.Source, n.Kind, n.Severity, n.UsageBP, n.ForecastStatus, n.EvidenceAt, n.CreatedAt, "Lab capacity warning only; warning cleared does not verify a fix."}
 	var body any = payload
-	if n.Rule == securityIncidentRule {
+	if n.Rule == securitySLARule {
+		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "scope": "security_sla", "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "cve_id": n.SecurityCVE, "due_at": n.SecuritySLADueAt, "created_at": n.CreatedAt, "limitation": "Historical workflow deadline breach, not a current vulnerability determination. Check current incident status."}
+	} else if n.Rule == securityIncidentRule {
 		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "scope": "security_review", "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "cve_id": n.SecurityCVE, "devices_with_potential_match": n.SecurityMatched, "evidence_at": n.EvidenceAt, "created_at": n.CreatedAt, "limitation": "Potential exact advisory match; vulnerability and exploitability not verified."}
 	} else if n.Rule == fleetIncidentRule {
 		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "scope": "fleet", "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "affected_devices": n.FleetAffected, "evidence_at": n.EvidenceAt, "created_at": n.CreatedAt, "limitation": "Common observed crash signature; root cause unknown. Review authorized fleet incident report."}
