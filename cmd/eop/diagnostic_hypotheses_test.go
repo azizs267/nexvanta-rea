@@ -7,9 +7,9 @@ import (
 	"time"
 )
 
-func findDiagnosticHypothesis(r DiagnosticHypothesisReport,code,source string)(DiagnosticHypothesis,bool) {
+func findDiagnosticHypothesis(r DiagnosticHypothesisReport,code,source string)(UnifiedDiagnosticHypothesis,bool) {
 	for _,h:=range r.Hypotheses { if h.Code==code && h.SourceClass==source { return h,true } }
-	return DiagnosticHypothesis{},false
+	return UnifiedDiagnosticHypothesis{},false
 }
 
 func TestDiagnosticHypothesisCounterEvidence(t *testing.T) {
