@@ -13,6 +13,7 @@ type UnifiedDiagnosticFinding struct {
 	At *time.Time `json:"at,omitempty"`
 	SystemRecords []uint64 `json:"system_record_ids,omitempty"`
 	ApplicationRecords []uint64 `json:"application_record_ids,omitempty"`
+	EarlierApplicationRecords []uint64 `json:"earlier_application_record_ids,omitempty"`
 	CPU int `json:"cpu_bp,omitempty"`
 	RAM int `json:"ram_bp,omitempty"`
 	Disk int `json:"os_volume_used_bp,omitempty"`
@@ -59,7 +60,12 @@ func makeUnifiedDiagnostics(d Device,now time.Time) UnifiedDiagnosticReport {
 		} else if v.Event41Count>=2 {
 			add(UnifiedDiagnosticFinding{Code:"repeated_unclean_markers_unresolved",SourceClass:q[1],Evidence:"Multiple Event 41 markers; distinct unexpected boots are not established.",NextCheck:"Review system record IDs and boot session boundaries in the reliability report."})
 		}
-		if v.BugcheckMarkers>0 { add(UnifiedDiagnosticFinding{Code:"bugcheck_markers",SourceClass:q[1],Evidence:"Bugcheck markers are present; driver, hardware and software cause are not established.",NextCheck:"Collect authorized dump metadata and compare failure signatures."}) }
+		if v.Event41Count>0 || v.State=="restart_or_crash_markers_observed" {
+			ids:=[]uint64{}
+			for _,e:=range v.Evidence { k:=eventKind(e.Provider,e.EventID);if k=="unclean_marker" || k=="unclean_shutdown_marker" { ids=append(ids,e.RecordID) } }
+			if len(ids)>0 { add(UnifiedDiagnosticFinding{Code:"unclean_restart_markers",SourceClass:q[1],SystemRecords:ids,Evidence:"Unclean shutdown or restart markers are present; power loss and crash cannot be distinguished from these markers alone.",NextCheck:"Review independent power and boot evidence."}) }
+		}
+		if v.BugcheckMarkers>0 { ids:=[]uint64{};for _,e:=range v.Evidence { k:=eventKind(e.Provider,e.EventID);if k=="bugcheck_marker" || (k=="unclean_marker" && e.Bugcheck!=nil && *e.Bugcheck!=0) { ids=append(ids,e.RecordID) } };add(UnifiedDiagnosticFinding{Code:"bugcheck_markers",SourceClass:q[1],SystemRecords:ids,Evidence:"Bugcheck markers are present; driver, hardware and software cause are not established.",NextCheck:"Collect authorized dump metadata and compare failure signatures."}) }
 	}
 	if eligible(2) {
 		app=d.Application
@@ -94,7 +100,7 @@ func makeUnifiedDiagnostics(d Device,now time.Time) UnifiedDiagnosticReport {
 			t:=l.At
 			f:=UnifiedDiagnosticFinding{Code:"prior_update_marker_association",SourceClass:q[1],Evidence:"A prior update marker falls in the existing temporal review window; update identity and causal relationship are unverified.",At:&t,SystemRecords:append([]uint64{},l.PriorUpdateRecords...),NextCheck:"Verify update identity, compare earlier failure signatures and unaffected endpoints."}
 			if l.Channel=="System" { f.SystemRecords=append(f.SystemRecords,l.Records...) } else { f.ApplicationRecords=l.Records }
-			if len(l.EarlierMatchingAppRecords)>0 { f.Evidence+=" Matching application records also predate the update marker." }
+			if len(l.EarlierMatchingAppRecords)>0 { f.EarlierApplicationRecords=append([]uint64{},l.EarlierMatchingAppRecords...);f.Evidence+=" Matching application records also predate the update marker." }
 			add(f)
 		}
 	}
@@ -124,7 +130,7 @@ func (a *app) getUnifiedDiagnostics(w http.ResponseWriter,r *http.Request) {
 	if out,ok:=a.readUnifiedDiagnostics(w,r);ok { jsonOut(w,200,out) }
 }
 
-var unifiedDiagnosticTemplate=template.Must(template.New("unified-diagnostics").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Unified endpoint diagnostics</title><style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:1rem;color:#172337}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.5rem;border-bottom:1px solid #ddd}th{background:#e8edf4}p{line-height:1.5}article{border-top:1px solid #ddd;padding:.5rem 0}</style><a href="/">Endpoints</a> · <a href="/lab/unified-diagnostics/{{.DeviceID}}">JSON</a> · <a href="/lab/reports/{{.DeviceID}}">Reliability</a> · <a href="/lab/application-report/{{.DeviceID}}">Application</a> · <a href="/lab/performance-report/{{.DeviceID}}">Performance</a> · <a href="/lab/change-report/{{.DeviceID}}">Change</a><h1>Unified endpoint diagnostics</h1><p>{{.DeviceID}} · {{.AsOf}} · {{.Status}}</p><p>Root cause: {{.RootCause}}. {{.Limitation}}</p><h2>Evidence coverage</h2><table><tr><th>Stream</th><th>Status</th></tr>{{range .Coverage}}<tr><td>{{.Stream}}</td><td>{{.Status}}</td></tr>{{end}}</table><h2>Review findings</h2>{{range .Findings}}<article><h3>{{.Code}}</h3><p>{{.SourceClass}} {{with .At}} · {{.}}{{end}} · {{.Evidence}}</p><p>System record IDs {{.SystemRecords}} · Application record IDs {{.ApplicationRecords}}</p>{{if or (eq .Code "current_resource_pressure") (eq .Code "resource_pressure_before_boot_observation")}}<p>CPU {{.CPU}} bp · RAM {{.RAM}} bp · OS volume {{.Disk}} bp (100 bp = 1%)</p>{{end}}<p><strong>Next check:</strong> {{.NextCheck}}</p></article>{{else}}<p>No supported review finding; not proof of health.</p>{{end}}</html>`))
+var unifiedDiagnosticTemplate=template.Must(template.New("unified-diagnostics").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Unified endpoint diagnostics</title><style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:1rem;color:#172337}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.5rem;border-bottom:1px solid #ddd}th{background:#e8edf4}p{line-height:1.5}article{border-top:1px solid #ddd;padding:.5rem 0}</style><a href="/">Endpoints</a> · <a href="/lab/unified-diagnostics/{{.DeviceID}}">JSON</a> · <a href="/lab/diagnostic-hypotheses/{{.DeviceID}}">Hypotheses JSON</a> · <a href="/lab/reports/{{.DeviceID}}">Reliability</a> · <a href="/lab/application-report/{{.DeviceID}}">Application</a> · <a href="/lab/performance-report/{{.DeviceID}}">Performance</a> · <a href="/lab/change-report/{{.DeviceID}}">Change</a><h1>Unified endpoint diagnostics</h1><p>{{.DeviceID}} · {{.AsOf}} · {{.Status}}</p><p>Root cause: {{.RootCause}}. {{.Limitation}}</p><h2>Evidence coverage</h2><table><tr><th>Stream</th><th>Status</th></tr>{{range .Coverage}}<tr><td>{{.Stream}}</td><td>{{.Status}}</td></tr>{{end}}</table><h2>Review findings</h2>{{range .Findings}}<article><h3>{{.Code}}</h3><p>{{.SourceClass}} {{with .At}} · {{.}}{{end}} · {{.Evidence}}</p><p>System record IDs {{.SystemRecords}} · Application record IDs {{.ApplicationRecords}} · Earlier matching application IDs {{.EarlierApplicationRecords}}</p>{{if or (eq .Code "current_resource_pressure") (eq .Code "resource_pressure_before_boot_observation")}}<p>CPU {{.CPU}} bp · RAM {{.RAM}} bp · OS volume {{.Disk}} bp (100 bp = 1%)</p>{{end}}<p><strong>Next check:</strong> {{.NextCheck}}</p></article>{{else}}<p>No supported review finding; not proof of health.</p>{{end}}</html>`))
 
 func (a *app) unifiedDiagnosticsPage(w http.ResponseWriter,r *http.Request) {
 	if out,ok:=a.readUnifiedDiagnostics(w,r);ok {
