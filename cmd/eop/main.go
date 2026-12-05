@@ -34,7 +34,7 @@ import (
 
 const addr = "127.0.0.1:8443"
 const origin = "https://" + addr
-const version = "s4-lab.9-candidate"
+const version = "s4-lab.10-candidate"
 const maxBody = 32768
 const interval = 30 * time.Second
 const staleAfter = 90 * time.Second
@@ -98,6 +98,8 @@ func leaf(ca *x509.Certificate, key ed25519.PrivateKey, pub ed25519.PublicKey, c
 }
 
 type Device struct {
+	Drivers                 *StoredDrivers       `json:"drivers,omitempty"`
+	PreviousDrivers         *StoredDrivers       `json:"previous_drivers,omitempty"`
 	Inventory               *StoredInventory     `json:"inventory,omitempty"`
 	DiagnosticIncidents     []DiagnosticIncident `json:"diagnostic_incidents,omitempty"`
 	ID                      string               `json:"id"`
@@ -315,6 +317,8 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"csr_pem", "proof"}
 	case *ReliabilitySnapshot, *ApplicationSnapshot:
 		fields = []string{"device_id", "source", "collected_at", "events", "truncated"}
+	case *DriverSnapshot:
+		fields = []string{"device_id", "source", "collected_at", "complete", "drivers"}
 	case *InventorySnapshot:
 		fields = []string{"device_id", "source", "collected_at", "process_visible_logical_cpus", "os_visible_ram_bytes", "os_volume_caller_total_bytes"}
 	case *PerformanceSnapshot:
@@ -552,6 +556,8 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/incidents", a.getIncidents)
 	m.HandleFunc("POST /lab/agent/inventory", a.ingestInventory)
 	m.HandleFunc("GET /lab/inventory/{id}", a.getInventory)
+	m.HandleFunc("POST /lab/agent/drivers", a.ingestDrivers)
+	m.HandleFunc("GET /lab/drivers/{id}", a.getDrivers)
 	m.HandleFunc("GET /lab/fleet", a.getFleet)
 	m.HandleFunc("GET /lab/diagnostic-incidents", a.getDiagnosticIncidents)
 	m.HandleFunc("GET /lab/diagnostic-incidents/{device}/{incident}/knowledge", a.getKnowledge)
@@ -719,7 +725,7 @@ func main() {
 	log.SetFlags(0)
 	args := os.Args[1:]
 	if len(args) < 2 {
-		log.Fatal("usage: eop init LAB | serve LAB | serve-notify LAB RECEIVER | enroll LAB AGENT | heartbeat AGENT | run AGENT | monitor AGENT | collect-reliability AGENT | import-reliability-fixture AGENT XML | collect-application AGENT | import-application-fixture AGENT XML | collect-inventory AGENT | collect-performance AGENT | import-performance-fixture AGENT JSON")
+		log.Fatal("usage: eop init LAB | serve LAB | serve-notify LAB RECEIVER | enroll LAB AGENT | heartbeat AGENT | run AGENT | monitor AGENT | collect-reliability AGENT | import-reliability-fixture AGENT XML | collect-application AGENT | import-application-fixture AGENT XML | collect-drivers AGENT | collect-inventory AGENT | collect-performance AGENT | import-performance-fixture AGENT JSON")
 	}
 	switch args[0] {
 	case "init":
@@ -765,6 +771,11 @@ func main() {
 			log.Fatal("monitor AGENT")
 		}
 		must(monitorAgent(args[1]))
+	case "collect-drivers":
+		if len(args) != 2 {
+			log.Fatal("collect-drivers AGENT")
+		}
+		must(withCollectionLock(args[1], func() error { return submitDrivers(args[1]) }))
 	case "collect-inventory":
 		if len(args) != 2 {
 			log.Fatal("collect-inventory AGENT")

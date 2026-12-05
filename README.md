@@ -146,3 +146,12 @@ Full regression on commit `cee5b4a6b3d44f04063e645fae576f98f14853ea` passed in G
 ## S4.9 read-only capacity inventory (candidate)
 
 `collect-inventory AGENT` and the existing Windows monitor collect process-visible logical CPU count, OS-visible physical RAM bytes and caller-visible OS volume total bytes (quota may apply). `POST /lab/agent/inventory` is mTLS authenticated; `GET /lab/inventory/{id}` is admin-only. No serial numbers, hardware model, GPU, physical disk health, or change attribution. See `docs/S4_9_IMPLEMENTATION_STATUS.md` for validation scope and limits. Full cumulative CI required before promotion.
+
+
+## S4.9 validation update
+
+Full cumulative CI passed on commit `1a9525bdbd8dfb09b8122758da259b67391cfeda` (Actions run 47451560768). Main was fast-forwarded. Native Windows execution remains pending.
+
+## S4.10 driver inventory and change evidence (candidate)
+
+`collect-drivers AGENT` and six-hour Windows monitor job query local PnP INF names and reported driver versions only. mTLS `POST /lab/agent/drivers`, admin-only `GET /lab/drivers/{id}`. Compare latest two consecutive complete same-source snapshots; suppress differences on incomplete, stale, or excessive-gap evidence. Local INF aliases are not stable driver identity; differences do not prove installs, upgrades, removals, regression, or root cause. No remediation. See `docs/S4_10_IMPLEMENTATION_STATUS.md`. Full cumulative CI is required before promotion.
