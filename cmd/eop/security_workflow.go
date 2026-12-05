@@ -19,6 +19,7 @@ type SecurityWorkflowRequest struct {
 }
 
 type SecurityWorkflowEvent struct {
+	Outcome *SecurityActionOutcome `json:"reassessment_outcome,omitempty"`
 	Revision int `json:"revision"`
 	At time.Time `json:"at"`
 	Actor string `json:"actor"`
@@ -61,6 +62,7 @@ func applySecurityWorkflow(s State,id string,in SecurityWorkflowRequest,now time
 		if v.Status!="open" || in.ExpectedRevision!=w.Revision || w.Revision<0 || w.Revision!=len(w.History) || len(w.History)>=securityWorkflowLimit || now.Before(v.Opening.At) || (len(w.History)>0 && now.Before(w.History[len(w.History)-1].At)) {
 			return s,SecurityWorkflow{},409
 		}
+		var outcome *SecurityActionOutcome
 		switch in.Action {
 		case "acknowledge":
 			if in.Assignee!="" || in.Disposition!="" { return s,SecurityWorkflow{},422 }
@@ -86,6 +88,7 @@ func applySecurityWorkflow(s State,id string,in SecurityWorkflowRequest,now time
 		case "resume_investigation":
 			if in.Assignee!="" || in.Disposition!="" { return s,SecurityWorkflow{},422 }
 			if w.Stage!="awaiting_reassessment" { return s,SecurityWorkflow{},409 }
+			outcome=captureSecurityActionOutcome(s,v,now)
 			w.Stage="investigating"
 			w.Disposition=""
 			w.Reassessment=nil
@@ -93,7 +96,7 @@ func applySecurityWorkflow(s State,id string,in SecurityWorkflowRequest,now time
 			return s,SecurityWorkflow{},422
 		}
 		w.Revision++
-		w.History=append(append([]SecurityWorkflowEvent{},w.History...),SecurityWorkflowEvent{Revision:w.Revision,At:now.UTC(),Actor:"lab-admin",Action:in.Action,Assignee:w.Assignee,Disposition:in.Disposition})
+		w.History=append(append([]SecurityWorkflowEvent{},w.History...),SecurityWorkflowEvent{Outcome:outcome,Revision:w.Revision,At:now.UTC(),Actor:"lab-admin",Action:in.Action,Assignee:w.Assignee,Disposition:in.Disposition})
 		n:=s
 		n.SecurityIncidents=append([]SecurityIncident(nil),s.SecurityIncidents...)
 		v.Workflow=&w
@@ -116,7 +119,7 @@ func (a *app) changeSecurityWorkflow(w http.ResponseWriter,r *http.Request) {
 	jsonOut(w,200,out)
 }
 
-var securityWorkflowTemplate=template.Must(template.New("security-workflow").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Security review workbench</title><style>body{font:16px system-ui;max-width:1200px;margin:2rem auto;padding:1rem;color:#172337}table{border-collapse:collapse;width:100%;margin:1rem 0}td,th{text-align:left;padding:.55rem;border-bottom:1px solid #ddd;overflow-wrap:anywhere}th{background:#e8edf4}.scroll{overflow:auto}p{line-height:1.5}details{margin:.5rem 0}</style><a href="/lab/management-report">Operational summary</a> · <a href="/lab/security-incidents">JSON</a> · <a href="/lab/security-priorities">Priority queues</a><h1>Security review workbench</h1><p>{{.AsOf}} · {{.AssessmentStatus}}</p><p>{{.Limitation}} Operator workflow is separate from incident evidence. Recorded actions and no current matches do not prove remediation. Read-only lab dashboard.</p><h2>Review coverage</h2>{{range .Sources}}<p>{{.Source}} · {{.MappingStatus}} · {{.RiskStatus}} · Assessed {{.Assessed}} · Eligible unassessed {{.EligibleUnassessed}}</p>{{end}}<h2>Security review incidents</h2><div class="scroll"><table><tr><th>CVE / incident</th><th>Catalog source</th><th>Historical severity / peak matches</th><th>Current evidence</th><th>Operator workflow</th></tr>{{range .Incidents}}<tr><td>{{.CVE}}<br><small>{{.ID}}</small><br><a href="/lab/security-incidents/{{.ID}}/reassessment">Reassessment JSON</a></td><td>{{.Source}}</td><td>{{.Severity}} / {{.PeakMatched}}</td><td>{{.EvidenceState}}{{with .Current}}<br>{{.Priority.MatchingDevices}} potential matches · {{.Priority.Queue}}{{end}}</td><td>{{with .WorkflowState}}{{.Stage}} · Revision {{.Revision}}<br>{{.Assignee}} {{.Disposition}}<details><summary>Recorded history</summary>{{range .History}}<p>{{.At}} · {{.Actor}} · {{.Action}} · {{.Assignee}} {{.Disposition}}</p>{{else}}<p>No operator action recorded.</p>{{end}}</details>{{end}}</td></tr>{{else}}<tr><td colspan="5">No recorded incidents; not proof of safety.</td></tr>{{end}}</table></div><h2>Review guidance</h2><p>Validate the exact software registration and vendor affected-version guidance against authorized evidence. Review applicability and asset context with the assigned team. Use approved change controls for any patch or mitigation. Collect fresh evidence and reassess; never treat a missing match as a verified fix.</p></html>`))
+var securityWorkflowTemplate=template.Must(template.New("security-workflow").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Security review workbench</title><style>body{font:16px system-ui;max-width:1200px;margin:2rem auto;padding:1rem;color:#172337}table{border-collapse:collapse;width:100%;margin:1rem 0}td,th{text-align:left;padding:.55rem;border-bottom:1px solid #ddd;overflow-wrap:anywhere}th{background:#e8edf4}.scroll{overflow:auto}p{line-height:1.5}details{margin:.5rem 0}</style><a href="/lab/management-report">Operational summary</a> · <a href="/lab/security-incidents">JSON</a> · <a href="/lab/security-priorities">Priority queues</a><h1>Security review workbench</h1><p>{{.AsOf}} · {{.AssessmentStatus}}</p><p>{{.Limitation}} Operator workflow is separate from incident evidence. Recorded actions and no current matches do not prove remediation. Read-only lab dashboard.</p><h2>Review coverage</h2>{{range .Sources}}<p>{{.Source}} · {{.MappingStatus}} · {{.RiskStatus}} · Assessed {{.Assessed}} · Eligible unassessed {{.EligibleUnassessed}}</p>{{end}}<h2>Security review incidents</h2><div class="scroll"><table><tr><th>CVE / incident</th><th>Catalog source</th><th>Historical severity / peak matches</th><th>Current evidence</th><th>Operator workflow</th></tr>{{range .Incidents}}<tr><td>{{.CVE}}<br><small>{{.ID}}</small><br><a href="/lab/security-incidents/{{.ID}}/reassessment">Reassessment JSON</a><br><a href="/lab/security-incidents/{{.ID}}/knowledge">Review recommendations</a></td><td>{{.Source}}</td><td>{{.Severity}} / {{.PeakMatched}}</td><td>{{.EvidenceState}}{{with .Current}}<br>{{.Priority.MatchingDevices}} potential matches · {{.Priority.Queue}}{{end}}</td><td>{{with .WorkflowState}}{{.Stage}} · Revision {{.Revision}}<br>{{.Assignee}} {{.Disposition}}<details><summary>Recorded history</summary>{{range .History}}<p>{{.At}} · {{.Actor}} · {{.Action}} · {{.Assignee}} {{.Disposition}}{{with .Outcome}} · Historical reassessment: {{.Status}} ({{.Reassessed}}/{{.Baseline}} reassessed; unverified){{end}}</p>{{else}}<p>No operator action recorded.</p>{{end}}</details>{{end}}</td></tr>{{else}}<tr><td colspan="5">No recorded incidents; not proof of safety.</td></tr>{{end}}</table></div><h2>Review guidance</h2><p>Validate the exact software registration and vendor affected-version guidance against authorized evidence. Review applicability and asset context with the assigned team. Use approved change controls for any patch or mitigation. Collect fresh evidence and reassess; never treat a missing match as a verified fix.</p></html>`))
 
 func (a *app) securityWorkflowPage(w http.ResponseWriter,r *http.Request) {
 	if !a.admin(w,r) { return }
