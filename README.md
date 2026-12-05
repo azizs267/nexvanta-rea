@@ -241,3 +241,11 @@ Full cumulative CI passed (run 47573195526); main advanced to 7435fee2fd0336b7d2
 ## S5.5 security review incidents (candidate)
 
 Accepted software and advisory mutations evaluate positive urgent/elevated groups; persistent source/CVE incidents and atomic outbox. GET /lab/security-incidents. No verified vulnerability or automatic resolution. See docs/S5_5_IMPLEMENTATION_STATUS.md.
+
+## S5.5 validation update
+
+Full cumulative CI passed on 542512d1bcaf5e5ebb7d9568a7b174bc01803b15 (Actions 47576620538); main was fast-forwarded.
+
+## S5.6 security review workbench (candidate)
+
+Admin GET /lab/security-incidents-report and POST /lab/security-incidents/{id}/workflow provide read-only manager HTML, acknowledgement, assignment label, investigation, reported action and reassessment stage with revision-checked bounded history. Incident stays open; no verified remediation or individual technician RBAC. See docs/S5_6_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
