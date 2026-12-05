@@ -223,3 +223,12 @@ Full cumulative CI passed on babea88bfe93229f42cf757a3d7fcf246b9dcee5 (Actions r
 ## S5.3 fleet potential advisory exposure (candidate)
 
 Admin GET /lab/advisory-exposure and /lab/advisory-exposure-report provide distinct-device CVE/product match counts and assessment coverage, separated by source. Empty/stale/invalid rules or missing inventory are not assessed. No confirmed vulnerability, safety, risk score or remediation. See docs/S5_3_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
+
+
+## S5.3 validation update
+
+Full cumulative CI passed on d70d4f744b107d5fc492df392b9e2c5c4e5f4175 (Actions run 47572480637); main was fast-forwarded.
+
+## S5.4 security review prioritization (candidate)
+
+Admin POST/GET /lab/advisory-risk imports reviewed reported severity/exploitation assertions bound to current catalog revision. GET /lab/security-priorities separates urgent, elevated, missing-evidence and standard review queues per source using positive distinct-device matches. No verified risk score, live exploitation feed, patching or remediation. See docs/S5_4_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.

@@ -34,7 +34,7 @@ import (
 
 const addr = "127.0.0.1:8443"
 const origin = "https://" + addr
-const version = "s5-lab.3-candidate"
+const version = "s5-lab.4-candidate"
 const maxBody = 32768
 const interval = 30 * time.Second
 const staleAfter = 90 * time.Second
@@ -117,6 +117,7 @@ type Device struct {
 	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
 }
 type State struct {
+	AdvisoryRisk map[string]AdvisoryRiskSet `json:"advisory_risk,omitempty"`
 	AdvisoryMappings map[string]AdvisoryMappingSet `json:"advisory_mappings,omitempty"`
 	AdvisoryCatalogs map[string]AdvisoryCatalog `json:"advisory_catalogs,omitempty"`
 	FleetIncidents []FleetIncident `json:"fleet_incidents,omitempty"`
@@ -331,6 +332,8 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"device_id", "source", "collected_at", "process_visible_logical_cpus", "os_visible_ram_bytes", "os_volume_caller_total_bytes"}
 	case *PerformanceSnapshot:
 		fields = []string{"device_id", "source", "collected_at", "samples"}
+	case *AdvisoryRiskImport:
+		fields = []string{"expected_revision", "source", "catalog_revision", "records"}
 	case *AdvisoryMappingImport:
 		fields = []string{"expected_revision", "source", "catalog_revision", "mappings"}
 	case *AdvisoryImport:
@@ -583,6 +586,9 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/advisory-mappings", a.getAdvisoryMappings)
 	m.HandleFunc("GET /lab/advisory-matches/{id}", a.getAdvisoryMatches)
 	m.HandleFunc("GET /lab/advisory-exposure", a.getAdvisoryExposure)
+	m.HandleFunc("POST /lab/advisory-risk", a.importAdvisoryRisk)
+	m.HandleFunc("GET /lab/advisory-risk", a.getAdvisoryRisk)
+	m.HandleFunc("GET /lab/security-priorities", a.getSecurityPriorities)
 	m.HandleFunc("GET /lab/advisory-exposure-report", a.advisoryExposurePage)
 	m.HandleFunc("GET /lab/management-report", a.managementPage)
 	m.HandleFunc("GET /lab/diagnostic-incidents", a.getDiagnosticIncidents)
