@@ -595,6 +595,8 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/security-priorities", a.getSecurityPriorities)
 	m.HandleFunc("GET /lab/security-incidents", a.getSecurityIncidents)
 	m.HandleFunc("GET /lab/security-incidents-report", a.securityWorkflowPage)
+	m.HandleFunc("GET /lab/security-dashboard", a.getSecurityDashboard)
+	m.HandleFunc("GET /lab/security-dashboard-report", a.securityDashboardPage)
 	m.HandleFunc("GET /lab/security-sla", a.getSecuritySLA)
 	m.HandleFunc("GET /lab/security-sla-report", a.securitySLAPage)
 	m.HandleFunc("GET /lab/security-incidents/{id}/reassessment", a.getSecurityReassessment)
