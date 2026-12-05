@@ -75,9 +75,10 @@ func TestSecurityIncidentSoftwareIngestionAndAdmin(t *testing.T) {
 	e:=a.s.save(next)
 	a.s.mu.Unlock()
 	if e!=nil { t.Fatal(e) }
-	d:=exposureDevice(n,"synthetic","1.2.4")
-	in:=d.Software.Snapshot
-	in.DeviceID=out.DeviceID
+	// Cohort fixtures intentionally predate the observation window; live
+	// ingestion requires a fresh collection timestamp and enrolled identity.
+	in:=SoftwareSnapshot{DeviceID:out.DeviceID,Source:sourceFixture,CollectedAt:time.Now().UTC(),Complete:true,Software:[]SoftwareTuple{{"Demo ERP","Demo Systems","1.2.4"}}}
+	if e:=validateSoftware(in,time.Now().UTC());e!=nil { t.Fatal(e) }
 	status(t,dc,server.URL+"/lab/agent/software","",j(t,in),200)
 	s,e:=loadStore(dir)
 	if e!=nil || len(s.s.SecurityIncidents)!=1 || len(s.s.Notifications)!=1 { t.Fatal(e) }
