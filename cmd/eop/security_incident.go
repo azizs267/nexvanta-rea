@@ -17,6 +17,7 @@ type SecurityObservation struct {
 	Priority SecurityPriority `json:"priority"`
 }
 type SecurityIncident struct {
+	SLAEvents []SecuritySLAEvent `json:"sla_events,omitempty"`
 	Workflow *SecurityWorkflow `json:"workflow,omitempty"`
 	ID string `json:"id"`
 	Rule string `json:"rule"`
