@@ -249,3 +249,11 @@ Full cumulative CI passed on 542512d1bcaf5e5ebb7d9568a7b174bc01803b15 (Actions 4
 ## S5.6 security review workbench (candidate)
 
 Admin GET /lab/security-incidents-report and POST /lab/security-incidents/{id}/workflow provide read-only manager HTML, acknowledgement, assignment label, investigation, reported action and reassessment stage with revision-checked bounded history. Incident stays open; no verified remediation or individual technician RBAC. See docs/S5_6_IMPLEMENTATION_STATUS.md. Full cumulative CI required before promotion.
+
+## S5.6 validation update
+
+Full cumulative CI passed on b6d876409e6de46547611e928ec5f1a569f4fb07 (Actions 47577887941); main was fast-forwarded.
+
+## S5.7 post-action security reassessment (candidate)
+
+Action recording captures bounded current matched cohort. Admin GET /lab/security-incidents/{id}/reassessment evaluates fresh post-action inventory against unchanged catalog/mapping revisions. No exact match remains unverified; no automatic closure. See docs/S5_7_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
