@@ -16,6 +16,7 @@ const notificationLimit = 256
 const notificationAttempts = 5
 
 type Notification struct {
+	FleetAffected  int       `json:"fleet_affected,omitempty"`
 	Rule           string    `json:"rule,omitempty"`
 	ID             string    `json:"id"`
 	IncidentID     string    `json:"incident_id"`
