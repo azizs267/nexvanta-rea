@@ -112,7 +112,10 @@ type SecurityIncidentReport struct {
 	Limitation string `json:"limitation"`
 }
 func makeSecurityIncidentReport(s State,now time.Time) SecurityIncidentReport {
-	r:=makeSecurityPriorities(s,now)
+	return securityIncidentReportFromPriorities(s,makeSecurityPriorities(s,now),now)
+}
+
+func securityIncidentReportFromPriorities(s State,r SecurityPriorityReport,now time.Time) SecurityIncidentReport {
 	out:=SecurityIncidentReport{AsOf:now,AssessmentStatus:r.Status,Coverage:r.Coverage,Sources:[]SecurityIncidentSource{},LastEvaluation:s.SecurityEvaluation,Incidents:[]SecurityIncidentView{},Limitation:"Latched review incidents, not confirmed vulnerabilities or active exploitation. Opening, last qualifying and peak counts are historical. No match, lower priority or unavailable evidence does not prove patching or resolution. No automatic downgrade, closure, recurrence or remediation."}
 	sources:=map[string]SecurityPrioritySource{}
 	current:=map[securityIncidentKey]SecurityObservation{}
