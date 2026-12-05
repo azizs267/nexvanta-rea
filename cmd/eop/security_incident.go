@@ -17,6 +17,7 @@ type SecurityObservation struct {
 	Priority SecurityPriority `json:"priority"`
 }
 type SecurityIncident struct {
+	Workflow *SecurityWorkflow `json:"workflow,omitempty"`
 	ID string `json:"id"`
 	Rule string `json:"rule"`
 	Source string `json:"catalog_source"`
