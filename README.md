@@ -164,3 +164,12 @@ Full cumulative CI passed on commit `e8efa1034e41f3487109f2a18ee722d7699ce97d` (
 ## S4.11 machine-wide software registration inventory (candidate)
 
 `collect-software AGENT` and six-hour Windows monitor job read only selected machine-wide uninstall registration name, publisher and version fields in applicable registry views. mTLS `POST /lab/agent/software`, admin-only `GET /lab/software/{id}`. Compare latest two consecutive complete same-source snapshots; suppress differences on incomplete, stale or excessive-gap evidence. This is not a complete software inventory, canonical product identity or vulnerability assessment. No per-user hives, install paths or uninstall commands collected. See `docs/S4_11_IMPLEMENTATION_STATUS.md`. Full cumulative CI required before promotion.
+
+
+## S4.11 validation update
+
+Full cumulative CI passed on commit `560a43422b3cbe62b2a9f9a447f0615e2bb78452` (Actions run 47456185388); main was fast-forwarded. Native Windows execution remains pending.
+
+## S4.12 configuration cohort comparison (candidate)
+
+Admin GET `/lab/cohorts?name=Demo+ERP&publisher=Demo+Systems&app=demoerp.exe&module=demo.dll&exception=c0000005` compares exact selected registration versions and CPU/RAM/OS-volume capacity groups using eligible same-source snapshots. Reports matching-marker device share, comparator share and bounded descriptive concentration flags. No verified product mapping, incidence rate, causal inference, regression, vulnerability, notification or remediation. Inventory and registration must predate the marker window; continuity is unknown. See `docs/S4_12_IMPLEMENTATION_STATUS.md`. Full cumulative CI required before promotion.
