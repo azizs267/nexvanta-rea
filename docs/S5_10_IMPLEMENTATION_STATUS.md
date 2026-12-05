@@ -1,0 +1,9 @@
+# S5.10 — Unified security intelligence dashboard (candidate)
+
+Parent validated S5.9 460125ee15b5e82ce003bf8755bd210da3180a35 (Actions 47583457404). Canonical Source of Truth unchanged. No additional agent.
+
+Admin GET /lab/security-dashboard and /lab/security-dashboard-report expose a read-only management view linked from operational summary and security workbench. Single fleet exposure scan shared with priority and current incident evidence calculations. One server time and locked state used for aggregation; per-incident bounded reassessment still evaluated separately. No new persistence, mutation or scheduler. Existing 10,000-device scan guard and incident/cohort limits remain. No enterprise scale benchmark.
+
+Separate operator-curated native-reported and synthetic fixture sources. Show distinct matching devices within source, positive CVE queues, inventory assessment availability and missing/stale/incomplete/invalid counts; do not sum CVE counts into device totals. Historical open/high counts separate from currently supported evidence. Workflow stages, incident reassessment categories, SLA overdue/invalid/unqueued counts, recorded escalation markers and retained security notification status. Unexpected source labels are kept in an unknown bucket. Deterministic management review actions link to existing detailed workbenches. No new identity or raw software data exposed in summary. Scan guard leaves historical counts visible but current assessment unavailable; zero counts never prove safety.
+
+No verified security posture, patch compliance percentage, success prediction, composite risk score, autonomous remediation or verified closure. Receiver acceptance not human delivery. Four new tests authored; cumulative CI required before promotion. Native Windows runtime, production RBAC, external routing and scale validation pending.
