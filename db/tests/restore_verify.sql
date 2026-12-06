@@ -2,7 +2,7 @@
 -- Run only in restored synthetic CI cluster after explicit role reconciliation.
 DO $$
 BEGIN
-    IF (SELECT max(version) FROM nexvanta.schema_version)<>12 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
+    IF (SELECT max(version) FROM nexvanta.schema_version)<>13 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_inbox i LEFT JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id) WHERE j.receipt_id IS NULL) THEN RAISE EXCEPTION 'lost job'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_job WHERE status IN ('pending','leased')) THEN RAISE EXCEPTION 'unexpected outstanding fixture job'; END IF;
     IF (SELECT count(*) FROM nexvanta.telemetry_inbox WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>256 THEN RAISE EXCEPTION 'load receipts missing'; END IF;
@@ -178,7 +178,7 @@ END $$;
 RESET SESSION AUTHORIZATION;
 
 DO $$ BEGIN
- IF (SELECT count(*) FROM nexvanta.advisory_bundle_revision)<>2 OR (SELECT max(revision) FROM nexvanta.advisory_bundle_revision)<>2 THEN RAISE EXCEPTION 'restored advisory ledger mismatch'; END IF;
+ IF (SELECT count(*) FROM nexvanta.advisory_bundle_revision)<>3 OR (SELECT max(revision) FROM nexvanta.advisory_bundle_revision)<>2 THEN RAISE EXCEPTION 'restored advisory ledger mismatch'; END IF;
 END $$;
 SET SESSION AUTHORIZATION nx_test_advisory_publisher;
 DO $$ BEGIN
@@ -192,5 +192,16 @@ RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION nx_test_diagnostics;
 DO $$ BEGIN
  IF has_function_privilege(session_user,'nexvanta.publish_advisory_bundle(uuid,text,int,text,bytea)','EXECUTE') THEN RAISE EXCEPTION 'diagnostics gained publication grant'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+
+SET SESSION AUTHORIZATION nx_test_diagnostics;
+DO $$ BEGIN
+ IF (SELECT count(*) FROM nexvanta.advisory_cohort_evidence(NULL,'synthetic') WHERE kind='empty_or_unknown' AND payload IS NULL)<>1 THEN RAISE EXCEPTION 'restored cohort boundary mismatch'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_advisory_publisher;
+DO $$ BEGIN
+ IF has_function_privilege(session_user,'nexvanta.advisory_cohort_evidence(uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'publisher gained cohort access'; END IF;
 END $$;
 RESET SESSION AUTHORIZATION;
