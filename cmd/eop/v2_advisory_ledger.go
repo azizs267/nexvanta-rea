@@ -35,7 +35,7 @@ func advisoryPublisherAllowed(ctx context.Context,db *sql.DB)error{
  FROM pg_catalog.pg_roles r WHERE r.rolname=session_user`).Scan(&ok)
  if e!=nil || !ok{return errors.New("dedicated advisory publisher login required")}
  var version int
- if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=13{return errors.New("expected schema version 13")}
+ if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=14{return errors.New("expected schema version 14")}
  return nil
 }
 func validateV2Publication(next V2AdvisoryBundle,prior storedAdvisoryBundle,now time.Time)error{
