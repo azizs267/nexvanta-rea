@@ -1,0 +1,13 @@
+# S8.5b — Management queue live PostgreSQL integration candidate
+
+Independent branch based on validated schema 18 main bb1f25876d3fb9cc1ab803420919bcca0499ed00. S8.4 schema 19 PR #1 remains open draft, unmerged; run 47653360590 passed Linux and Windows but failed PostgreSQL readiness because migration 0019 was not wired. No attempt to work around the blocked workflow change.
+
+## Integration test
+
+The existing TestPostgresV2ManagerLifecycle now includes a management_queue subtest. The existing schema 18 workflow already invokes this test; no workflow modifications, migration changes or new permissions are necessary. The test runs only in the existing disposable loopback nexvanta_test database with the owner fixture. It creates two temporary tenants, four independent test-only PostgreSQL login roles, 26 endpoints in one tenant and one shared UUID in the other tenant, and both reliability and security work queues. No production data, telemetry, report, AI provider, or endpoint commands. Role names and passwords are randomly generated per run; no real credentials in source. The test closes connections and explicitly removes the committed fixture and roles before the existing backup/restore drill. Cleanup is part of the test and failures block success.
+
+Coverage: 52 distinct source scopes (50+2 pages) in each queue for the manager, same endpoint UUID with generation 9 in the other tenant for technician, strict source ordering, disabled state and missing-catalog state, terminal page, cursor boundaries, viewer/unbound/owner denied, caller GUC ignored, SET ROLE denied, mixed grant denied, and revoked tenant binding denied. These are test fixture states, not live endpoint findings. The adapter is unchanged and remains read-only; no HTTP routes or production authentication.
+
+## Validation gate
+
+Existing S8.5a standalone tests passed previously; this turn adds real PostgreSQL integration test source but has not yet executed it. Local environment has Go 1.23.2, but no PostgreSQL server or full repository checkout. Review independent candidate through a draft PR; the pre-existing pull_request workflow can run on schema 18 without editing workflow permissions. Keep draft and do not merge until exact candidate Linux regression, native Windows, PostgreSQL lifecycle including management_queue, and the existing 29-table restore all pass. Confirm exact commit and fixture cleanup from logs. No schema 19 gate clearance or production authorization. Source of Truth v1.0-rc1 unchanged.
