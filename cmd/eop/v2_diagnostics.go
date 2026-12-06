@@ -25,6 +25,7 @@ type V2EvidenceReference struct {
 type V2DiagnosticReport struct {
  TenantID string `json:"tenant_id"`
  SourceClass string `json:"source_class"`
+ PerformanceHistory V2PerformanceHistory `json:"performance_history"`
  Evidence []V2EvidenceReference `json:"evidence"`
  Diagnostics UnifiedDiagnosticReport `json:"diagnostics"`
  EarlyWarnings EarlyWarningReport `json:"early_warnings"`
@@ -43,7 +44,7 @@ func diagnosticDBAllowed(ctx context.Context,db *sql.DB) error {
  FROM pg_catalog.pg_roles r WHERE r.rolname=session_user`).Scan(&allowed)
  if e!=nil || !allowed{return errors.New("dedicated diagnostic service login required")}
  var version int
- if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=6{return errors.New("expected schema version 6")}
+ if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=7{return errors.New("expected schema version 7")}
  return nil
 }
 
@@ -98,7 +99,8 @@ func readV2Diagnostics(ctx context.Context,db *sql.DB,tenant,device,class string
  var out V2DiagnosticReport
  if !uuidRE.MatchString(tenant)||!uuidRE.MatchString(device)||(class!="native"&&class!="synthetic"){return out,errors.New("invalid diagnostic scope")}
  if e:=diagnosticDBAllowed(ctx,db);e!=nil{return out,e}
- rows,e:=db.QueryContext(ctx,`SELECT enabled,as_of,stream,source,coverage,receipt_id::text,collected_at,accepted_at,payload FROM nexvanta.diagnostic_evidence($1::uuid,$2::uuid,$3::text)`,tenant,device,class)
+ tx,e:=db.BeginTx(ctx,&sql.TxOptions{Isolation:sql.LevelRepeatableRead,ReadOnly:true});if e!=nil{return out,errors.New("diagnostic snapshot unavailable")};defer tx.Rollback()
+ rows,e:=tx.QueryContext(ctx,`SELECT enabled,as_of,stream,source,coverage,receipt_id::text,collected_at,accepted_at,payload FROM nexvanta.diagnostic_evidence($1::uuid,$2::uuid,$3::text)`,tenant,device,class)
  if e!=nil{return out,errors.New("diagnostic evidence unavailable")}
  defer rows.Close()
  d:=Device{ID:device}
@@ -125,7 +127,10 @@ func readV2Diagnostics(ctx context.Context,db *sql.DB,tenant,device,class string
  }
  if rows.Err()!=nil{return out,errors.New("diagnostic read failed")}
  if n==0{return out,errors.New("endpoint unavailable")}
- out=V2DiagnosticReport{TenantID:tenant,SourceClass:class,Evidence:refs,Diagnostics:makeUnifiedDiagnostics(d,now),EarlyWarnings:makeEarlyWarningReport(d,now),Limitation:"Read-only latest validated snapshot per stream and asserted source. Original collection/acceptance times preserved. No persisted warning history, cross-receipt performance merge, historical capacity forecast, inventory diff, incident or notification writes. Single sample cannot establish sustained pressure. Root cause remains unknown; missing or incomplete evidence is not health."}
+ if e=rows.Close();e!=nil{return out,errors.New("diagnostic read failed")}
+ history,e:=readV2History(ctx,tx,tenant,&d,now);if e!=nil{return out,e}
+ if e=tx.Commit();e!=nil{return out,errors.New("diagnostic snapshot unavailable")}
+ out=V2DiagnosticReport{TenantID:tenant,SourceClass:class,PerformanceHistory:history,Evidence:refs,Diagnostics:makeUnifiedDiagnostics(d,now),EarlyWarnings:makeEarlyWarningReport(d,now),Limitation:"Read-only latest validated snapshot per stream and asserted source. Original collection/acceptance times preserved. Bounded same-source performance history supports conditional trend estimates; conflict or uncertain precision suppresses performance review. No persisted warning history, inventory diff, incident or notification writes. Root cause remains unknown; missing or incomplete evidence is not health."}
  return out,nil
 }
 
