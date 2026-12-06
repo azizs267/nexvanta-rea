@@ -8,9 +8,10 @@ import (
 	"errors"
 	"regexp"
 	"time"
+	"eop.local/s1lab/internal/telemetry"
 )
 
-const MaxPayload = 32768
+const MaxPayload = telemetry.MaxPayload
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
