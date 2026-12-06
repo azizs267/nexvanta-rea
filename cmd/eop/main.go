@@ -850,6 +850,9 @@ func main() {
 		}
 		must(enrollAgent(args[1], args[2]))
 		fmt.Println("Device enrolled")
+	case "v2-notify":
+		if len(args)!=2 {log.Fatal("v2-notify once|loop")}
+		must(notifierV2Lab(args[1]))
 	case "v2-evaluate":
 		if len(args)!=2 {log.Fatal("v2-evaluate once|loop")}
 		must(evaluatorV2Lab(args[1]))
