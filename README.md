@@ -1,3 +1,9 @@
+# Current milestone — S8.4.3c security notification integration (candidate)
+
+S8.4.3b 4e60d0afc08f27266200fdf4f2f798b8181c3ec1 passed cumulative CI (Actions 47641465111); main fast-forwarded. Schema 17 adds security opening outbox, freshness-gated delivery and bounded reminders with stable retry keys. No external delivery or deployment. See `docs/S8_4_3C_SECURITY_NOTIFICATION.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.4.3b reliability maintenance (candidate)
 
 Corrected S8.4.3a 532f5efc90b6ecffe49cf3ddc38dcc95c5c05b2c passed cumulative CI (Actions 47641065995); main fast-forwarded. Schema 16 adds warning action receipt baseline and S6 full-window maintenance reassessment, including 48h recurrence and ten-minute pressure coverage gates. No automatic resolution or deployment. See `docs/S8_4_3B_RELIABILITY_MAINTENANCE.md`. Exact CI pending; production NO-GO remains.
