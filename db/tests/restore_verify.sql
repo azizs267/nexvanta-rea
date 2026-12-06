@@ -2,7 +2,7 @@
 -- Run only in restored synthetic CI cluster after explicit role reconciliation.
 DO $$
 BEGIN
-    IF (SELECT max(version) FROM nexvanta.schema_version)<>15 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
+    IF (SELECT max(version) FROM nexvanta.schema_version)<>16 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_inbox i LEFT JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id) WHERE j.receipt_id IS NULL) THEN RAISE EXCEPTION 'lost job'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_job WHERE status IN ('pending','leased')) THEN RAISE EXCEPTION 'unexpected outstanding fixture job'; END IF;
     IF (SELECT count(*) FROM nexvanta.telemetry_inbox WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>256 THEN RAISE EXCEPTION 'load receipts missing'; END IF;
@@ -247,5 +247,20 @@ RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION nx_test_evaluator;
 DO $$ BEGIN
  IF NOT has_function_privilege(session_user,'nexvanta.refresh_security_reviews()','EXECUTE') THEN RAISE EXCEPTION 'security refresh grant missing'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+
+DO $$ BEGIN
+ IF (SELECT count(*) FROM nexvanta.warning_workflow_audit WHERE action='record_action' AND baseline_receipt IS NOT NULL AND baseline_generation IS NOT NULL)<>1
+ OR (SELECT count(*) FROM nexvanta.warning_incident WHERE stage='awaiting_reassessment' AND action_receipt IS NOT NULL)<>1 THEN RAISE EXCEPTION 'restored reliability maintenance baseline mismatch'; END IF;
+END $$;
+SET SESSION AUTHORIZATION nx_test_diagnostics;
+DO $$ BEGIN
+ IF NOT has_function_privilege(session_user,'nexvanta.warning_action_baselines(uuid,uuid,text)','EXECUTE') OR EXISTS(SELECT 1 FROM nexvanta.warning_action_baselines(NULL,NULL,'synthetic')) THEN RAISE EXCEPTION 'maintenance baseline reader mismatch'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_manager;
+DO $$ BEGIN
+ IF has_function_privilege(session_user,'nexvanta.warning_action_baselines(uuid,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'manager gained internal baseline reader'; END IF;
 END $$;
 RESET SESSION AUTHORIZATION;
