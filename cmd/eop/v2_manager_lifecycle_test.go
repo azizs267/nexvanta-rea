@@ -77,6 +77,26 @@ func TestPostgresV2ManagerLifecycle(t *testing.T){
  evaluate()
  incident("awaiting_reassessment","awaiting_post_action_window")
  as("manager",func(tx *sql.Tx){
+  var outcome string;var count int
+  if e:=tx.QueryRowContext(ctx,"SELECT outcome FROM nexvanta.review_incident_knowledge($1,'reliability','synthetic','EW-RESTART')",id).Scan(&outcome);e!=nil || outcome!="no_recorded_eligible_observation"{t.Fatal("premature knowledge outcome",outcome,e)}
+  if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.review_incident_knowledge($1,'reliability','native','EW-RESTART')",id).Scan(&count);e!=nil || count!=0{t.Fatal("history source mixed",e)}
+ })
+ // Exercise the positive persistence gate using a rollback-only simulated
+ // elapsed-time fixture, not an actual 48-hour observation or operator action.
+ func(){
+  tx,e:=owner.BeginTx(ctx,nil);if e!=nil{t.Fatal(e)};defer tx.Rollback()
+  var oldAction time.Time
+  if e=tx.QueryRowContext(ctx,"UPDATE nexvanta.warning_incident SET action_at=action_at-interval '49 hours' WHERE tenant_id=$1 AND rule='EW-RESTART' RETURNING action_at",tenant).Scan(&oldAction);e!=nil{t.Fatal(e)}
+  if _,e=tx.ExecContext(ctx,"UPDATE nexvanta.warning_workflow_audit SET changed_at=$2 WHERE tenant_id=$1 AND rule='EW-RESTART' AND action='record_action'",tenant,oldAction);e!=nil{t.Fatal(e)}
+  // Simulate the already-computed S6 full-window outcome in the trusted
+  // report. The real evaluator's full-window semantics are unit tested.
+  patch:="UPDATE nexvanta.diagnostic_report SET report=jsonb_set(jsonb_set(report,'{maintenance_reassessment,0,action_at}',to_jsonb($2::timestamptz)),'{maintenance_reassessment,0,outcome}',to_jsonb('no_current_signal_unverified'::text)) WHERE tenant_id=$1"
+  for i:=0;i<2;i++{if _,e=tx.ExecContext(ctx,patch,tenant,oldAction);e!=nil{t.Fatal(e)}}
+  var count int
+  if e=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.warning_action_observation WHERE tenant_id=$1 AND outcome='no_current_signal_unverified'",tenant).Scan(&count);e!=nil || count!=1{t.Fatal("simulated historical capture",count,e)}
+ }()
+ t.Log("V2_WARNING_KNOWLEDGE premature_blocked=true simulated_capture=true deduplicated=true rollback=true")
+ as("manager",func(tx *sql.Tx){
   var count int
   if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.warning_workflow_audit").Scan(&count);e!=nil || count!=4{t.Fatal("audit mismatch",e)}
   if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.warning_workflow_audit WHERE action=\x27record_action\x27 AND baseline_receipt IS NOT NULL AND baseline_generation IS NOT NULL").Scan(&count);e!=nil || count!=1{t.Fatal("action baseline missing",e)}
