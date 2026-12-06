@@ -1,3 +1,9 @@
+# Current milestone — S8.3.4a notification delivery (candidate)
+
+S8.3.3b eee32f50de4e3f766c2ecb50ffa0bf724ad55ae8 passed cumulative CI (Actions 47635358016); main fast-forwarded. Schema 11 adds durable delivery attempts, stable idempotency keys, bounded reminders, manager delivery metadata and explicit loopback notifier. No external delivery or production receiver. See `docs/S8_3_4_NOTIFICATION_DELIVERY.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.3.3b manager incident lifecycle (candidate)
 
 S8.3.3a 55df38f97222c1970da995495713ec11f1a162de passed cumulative CI (Actions 47634557749); main fast-forwarded. Schema 10 adds tenant-bound manager/technician incident transitions, audited revisions, bounded review queries, periodic freshness refresh and unverified post-action reassessment. No manager web UI, external delivery or automatic resolution. See `docs/S8_3_3B_MANAGER_LIFECYCLE.md`. Exact CI pending, production NO-GO remains.
