@@ -1,8 +1,7 @@
 package main
 
 import (
-	"bytes"
-	"crypto/tls"
+		"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,61 +11,16 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+	"eop.local/s1lab/internal/telemetry"
 )
 
-const performanceWindows = "windows_performance_snapshot"
-const performanceLimit = 60
-const performanceWindow = 30 * time.Minute
+const performanceWindows = telemetry.PerformanceWindows
+const performanceLimit = telemetry.PerformanceLimit
+const performanceWindow = telemetry.PerformanceWindow
 
 // Percentages in basis points (10000 = 100%). Disk is Windows OS-volume capacity,
 // not I/O utilization, physical device health, or a failure predictor.
-type PerformanceSample struct {
-	At   time.Time `json:"at"`
-	CPU  int       `json:"cpu_bp"`
-	RAM  int       `json:"ram_bp"`
-	Disk int       `json:"os_volume_used_bp"`
-}
-
-func (s *PerformanceSample) UnmarshalJSON(b []byte) error {
-	d := json.NewDecoder(bytes.NewReader(b))
-	start, e := d.Token()
-	if e != nil || start != json.Delim('{') {
-		return errors.New("sample object required")
-	}
-	seen := map[string]bool{}
-	for d.More() {
-		k, e := d.Token()
-		key, ok := k.(string)
-		if e != nil || !ok || seen[key] {
-			return errors.New("invalid sample field")
-		}
-		seen[key] = true
-		var raw json.RawMessage
-		if d.Decode(&raw) != nil || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
-			return errors.New("invalid sample value")
-		}
-		var dst any
-		switch key {
-		case "at":
-			dst = &s.At
-		case "cpu_bp":
-			dst = &s.CPU
-		case "ram_bp":
-			dst = &s.RAM
-		case "os_volume_used_bp":
-			dst = &s.Disk
-		default:
-			return errors.New("unknown sample field")
-		}
-		if json.Unmarshal(raw, dst) != nil {
-			return errors.New("invalid sample value")
-		}
-	}
-	if _, e = d.Token(); e != nil || len(seen) != 4 || d.Decode(new(any)) != io.EOF {
-		return errors.New("incomplete sample")
-	}
-	return nil
-}
+type PerformanceSample = telemetry.PerformanceSample
 
 type PerformanceSnapshot struct {
 	DeviceID    string              `json:"device_id"`
@@ -80,17 +34,10 @@ type StoredPerformance struct {
 }
 
 func validatePerformance(s PerformanceSnapshot, now time.Time) error {
-	if !uuidRE.MatchString(s.DeviceID) || (s.Source != sourceFixture && s.Source != performanceWindows) || s.CollectedAt.IsZero() || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) || len(s.Samples) == 0 || len(s.Samples) > performanceLimit {
+	if !uuidRE.MatchString(s.DeviceID) || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) {
 		return errors.New("invalid performance envelope")
 	}
-	var last time.Time
-	for _, p := range s.Samples {
-		if p.At.IsZero() || p.At.After(s.CollectedAt) || p.At.Before(s.CollectedAt.Add(-performanceWindow)) || !p.At.After(last) || p.CPU < 0 || p.CPU > 10000 || p.RAM < 0 || p.RAM > 10000 || p.Disk < 0 || p.Disk > 10000 {
-			return errors.New("invalid sample")
-		}
-		last = p.At
-	}
-	return nil
+	return telemetry.ValidatePerformance(telemetry.Performance{Source:s.Source,Samples:s.Samples},s.CollectedAt)
 }
 func (a *app) ingestPerformance(w http.ResponseWriter, r *http.Request) {
 	if r.TLS == nil || len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
