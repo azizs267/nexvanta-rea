@@ -2,7 +2,7 @@
 -- Run only in restored synthetic CI cluster after explicit role reconciliation.
 DO $$
 BEGIN
-    IF (SELECT max(version) FROM nexvanta.schema_version)<>16 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
+    IF (SELECT max(version) FROM nexvanta.schema_version)<>17 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_inbox i LEFT JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id) WHERE j.receipt_id IS NULL) THEN RAISE EXCEPTION 'lost job'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_job WHERE status IN ('pending','leased')) THEN RAISE EXCEPTION 'unexpected outstanding fixture job'; END IF;
     IF (SELECT count(*) FROM nexvanta.telemetry_inbox WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>256 THEN RAISE EXCEPTION 'load receipts missing'; END IF;
@@ -178,7 +178,7 @@ END $$;
 RESET SESSION AUTHORIZATION;
 
 DO $$ BEGIN
- IF (SELECT count(*) FROM nexvanta.advisory_bundle_revision)<>6 OR (SELECT max(revision) FROM nexvanta.advisory_bundle_revision)<>3 THEN RAISE EXCEPTION 'restored advisory ledger mismatch'; END IF;
+ IF (SELECT count(*) FROM nexvanta.advisory_bundle_revision)<>7 OR (SELECT max(revision) FROM nexvanta.advisory_bundle_revision)<>3 THEN RAISE EXCEPTION 'restored advisory ledger mismatch'; END IF;
 END $$;
 SET SESSION AUTHORIZATION nx_test_advisory_publisher;
 DO $$ BEGIN
@@ -207,9 +207,9 @@ END $$;
 RESET SESSION AUTHORIZATION;
 
 DO $$ BEGIN
- IF (SELECT count(*) FROM nexvanta.security_incident)<>1 OR
+ IF (SELECT count(*) FROM nexvanta.security_incident)<>2 OR
  (SELECT count(*) FROM nexvanta.security_report WHERE report->>'status'='device_disabled')<>1 OR
- (SELECT count(*) FROM nexvanta.security_catalog_head)<>3 THEN RAISE EXCEPTION 'restored security assessment mismatch'; END IF;
+ (SELECT count(*) FROM nexvanta.security_catalog_head)<>4 THEN RAISE EXCEPTION 'restored security assessment mismatch'; END IF;
 END $$;
 SET SESSION AUTHORIZATION nx_test_diagnostics;
 DO $$ BEGIN
@@ -227,7 +227,7 @@ END $$;
 RESET SESSION AUTHORIZATION;
 
 DO $$ BEGIN
- IF (SELECT count(*) FROM nexvanta.security_maintenance_audit)<>4 OR
+ IF (SELECT count(*) FROM nexvanta.security_maintenance_audit)<>5 OR
  (SELECT count(*) FROM nexvanta.security_maintenance_audit WHERE action='record_action' AND baseline_receipt IS NOT NULL AND baseline_catalog_revision=2)<>1 OR
  (SELECT count(*) FROM nexvanta.security_incident WHERE stage='awaiting_reassessment' AND revision=4)<>1 THEN RAISE EXCEPTION 'restored security maintenance mismatch'; END IF;
 END $$;
@@ -262,5 +262,26 @@ RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION nx_test_manager;
 DO $$ BEGIN
  IF has_function_privilege(session_user,'nexvanta.warning_action_baselines(uuid,uuid,text)','EXECUTE') THEN RAISE EXCEPTION 'manager gained internal baseline reader'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+
+DO $$ BEGIN
+ IF (SELECT count(*) FROM nexvanta.security_outbox)<>2 OR
+ (SELECT count(*) FROM nexvanta.security_delivery WHERE status='delivered')<>2 OR
+ (SELECT count(*) FROM nexvanta.security_delivery WHERE status='suppressed')<>2 OR
+ (SELECT count(*) FROM nexvanta.security_delivery_attempt)<>3 THEN RAISE EXCEPTION 'restored security delivery mismatch'; END IF;
+END $$;
+SET SESSION AUTHORIZATION nx_test_notifier;
+DO $$ BEGIN
+ IF NOT has_function_privilege(session_user,'nexvanta.claim_security_delivery()','EXECUTE') THEN RAISE EXCEPTION 'security delivery grant missing'; END IF;
+ BEGIN
+  PERFORM delivery_id FROM nexvanta.security_delivery;
+  RAISE EXCEPTION 'notifier direct security delivery access';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_evaluator;
+DO $$ BEGIN
+ IF has_function_privilege(session_user,'nexvanta.claim_security_delivery()','EXECUTE') THEN RAISE EXCEPTION 'evaluator gained notification grant'; END IF;
 END $$;
 RESET SESSION AUTHORIZATION;
