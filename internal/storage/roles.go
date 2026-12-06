@@ -15,6 +15,7 @@ func RequireServiceRole(ctx context.Context,db *sql.DB,role string) error {
 	current_user=session_user AND NOT (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication OR r.rolbypassrls)
 	AND pg_has_role(session_user,$1::name,'MEMBER')
 	AND NOT pg_has_role(session_user,'nexvanta_executor','MEMBER')
+ AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles d WHERE d.rolname='nexvanta_notifier' AND pg_has_role(session_user,d.oid,'MEMBER'))
 	AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles d WHERE d.rolname='nexvanta_diagnostics' AND pg_has_role(session_user,d.oid,'MEMBER'))
 	AND NOT pg_has_role(session_user,'nexvanta_manager','MEMBER')
 	AND NOT pg_has_role(session_user,'nexvanta_technician','MEMBER')
