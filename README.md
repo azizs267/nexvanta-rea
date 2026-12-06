@@ -1,3 +1,9 @@
+# Current milestone — S7.9 operations and recovery foundation (candidate)
+
+S7.8 66ac99a3dd9db2cdce4fcac9a6d4afcd4d543594 passed all CI including native Windows (Actions 47627142421); main fast-forwarded. Optional authenticated loopback operations endpoints, nonroot lab container packaging and isolated PostgreSQL cross-cluster restore drill added. See `docs/S7_9_OPERATIONS_RECOVERY.md`. Exact cumulative CI pending; no production deployment or DR SLA approval.
+
+---
+
 # Current milestone — S7.8 native Windows runtime gate (candidate)
 
 S7.7 2baa719f14b02fd74ae12050b75d90ddaea15458 passed cumulative CI (Actions 47626693782); main was fast-forwarded. Dedicated Windows runner executes native counter, monitor and spool tests plus built agent executable enrollment, six native collectors and persisted server restart. Actual Windows results pending. See `docs/S7_8_NATIVE_WINDOWS_VALIDATION.md` for measured load baseline and runtime gates. No production deployment or Windows service installation.
