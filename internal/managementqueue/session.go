@@ -18,6 +18,8 @@ const sessionLimit=128
 const sessionIdle=15*time.Minute
 const sessionLifetime=8*time.Hour
 const sessionParallel=4
+const principalParallel=4
+const brokerParallel=32
 
 var loginPattern=regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
 var errSession=errors.New("session unavailable")
@@ -39,12 +41,15 @@ type sessionRecord struct{principal Principal;created,seen time.Time;active int}
 type SessionBroker struct{
  mu sync.Mutex
  records map[[32]byte]*sessionRecord
+ // Reservations survive expiry/revocation until the lease is released.
+ activeByOID map[int64]int
+ activeTotal int
  acquire PrincipalPool
  now func()time.Time
 }
 func NewSessionBroker(acquire PrincipalPool)(*SessionBroker,error){
  if acquire==nil{return nil,errSession}
- return &SessionBroker{records:make(map[[32]byte]*sessionRecord),acquire:acquire,now:time.Now},nil
+ return &SessionBroker{records:make(map[[32]byte]*sessionRecord),activeByOID:make(map[int64]int),acquire:acquire,now:time.Now},nil
 }
 func sessionDigest(token string)([32]byte,bool){
  var zero [32]byte
@@ -100,15 +105,19 @@ func(b *SessionBroker)Resolve(ctx context.Context,r *http.Request)(*sql.DB,func(
  b.mu.Lock()
  now:=b.now().UTC();b.prune(now)
  s:=b.records[digest]
- if s==nil||s.active>=sessionParallel{b.mu.Unlock();return nil,nil,errSession}
+ if s==nil||s.active>=sessionParallel||b.activeTotal>=brokerParallel||b.activeByOID[s.principal.OID]>=principalParallel{b.mu.Unlock();return nil,nil,errSession}
  s.active++
  p:=s.principal
+ b.activeTotal++
+ b.activeByOID[p.OID]++
  b.mu.Unlock()
  var once sync.Once
  var releasePool func()
  release:=func(){once.Do(func(){
   if releasePool!=nil{releasePool()}
-  b.mu.Lock();s.active--;b.mu.Unlock()
+  b.mu.Lock();s.active--;b.activeTotal--;b.activeByOID[p.OID]--
+  if b.activeByOID[p.OID]==0{delete(b.activeByOID,p.OID)}
+  b.mu.Unlock()
  })}
  db,done,e:=b.acquire(ctx,p);releasePool=done
  if e!=nil||db==nil||done==nil||verifyPrincipal(ctx,db,p)!=nil||ctx.Err()!=nil{release();return nil,nil,errSession}
