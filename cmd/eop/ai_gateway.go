@@ -43,6 +43,7 @@ type AIGatewayStats struct {
 	CallLimit int `json:"process_call_limit"`
 }
 type AIGateway struct {
+	governance sync.Mutex
 	target,model string
 	client *http.Client
 	mu sync.Mutex
@@ -111,13 +112,18 @@ func parseAIPlan(b []byte,nf,nc int)(AIPlan,bool) {
 	return p,valid(p.Facts,nf)&&valid(p.Checks,nc)
 }
 
+func aiPlanEligible(r DiagnosticAssistantAnswer) bool {
+	if r.Status!="answered" || len(r.Facts)==0 || len(r.Facts)>aiGatewayFactLimit || len(r.NextChecks)>aiGatewayCheckLimit {return false}
+	switch r.Intent {case "restart","endpoint_summary","history","fleet":default:return false}
+	for _,f:=range r.Facts {if f.SourceClass!="" && f.SourceClass!="native" && f.SourceClass!="synthetic" {return false}}
+	return true
+}
+
 // Local authoritative answer is never overwritten. Only evidence/check
 // highlights can be proposed. No user question, device ID or raw event is sent.
 func (g *AIGateway) plan(ctx context.Context,r DiagnosticAssistantAnswer) (*AIPlan,string) {
 	if g==nil {return nil,"disabled"}
-	if r.Status!="answered" || len(r.Facts)==0 || len(r.Facts)>aiGatewayFactLimit || len(r.NextChecks)>aiGatewayCheckLimit {g.skip();return nil,"not_eligible"}
-	switch r.Intent {case "restart","endpoint_summary","history","fleet":default:g.skip();return nil,"not_eligible"}
-	for _,f:=range r.Facts {if f.SourceClass!="" && f.SourceClass!="native" && f.SourceClass!="synthetic" {g.skip();return nil,"not_eligible"}}
+	if !aiPlanEligible(r) {g.skip();return nil,"not_eligible"}
 	body,e:=json.Marshal(AIPlanRequest{Version:"diagnostic-plan-v1",Model:g.model,Intent:r.Intent,Facts:r.Facts,Checks:r.NextChecks})
 	if e!=nil || len(body)>aiGatewayRequestLimit {g.skip();return nil,"not_eligible"}
 	if !g.reserve() {return nil,"budget_or_busy"}
