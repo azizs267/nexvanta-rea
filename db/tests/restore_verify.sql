@@ -2,7 +2,7 @@
 -- Run only in restored synthetic CI cluster after explicit role reconciliation.
 DO $$
 BEGIN
-    IF (SELECT max(version) FROM nexvanta.schema_version)<>9 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
+    IF (SELECT max(version) FROM nexvanta.schema_version)<>10 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_inbox i LEFT JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id) WHERE j.receipt_id IS NULL) THEN RAISE EXCEPTION 'lost job'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_job WHERE status IN ('pending','leased')) THEN RAISE EXCEPTION 'unexpected outstanding fixture job'; END IF;
     IF (SELECT count(*) FROM nexvanta.telemetry_inbox WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>256 THEN RAISE EXCEPTION 'load receipts missing'; END IF;
@@ -127,5 +127,31 @@ RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION nx_test_evaluator;
 DO $$ BEGIN
  IF NOT pg_has_role(session_user,'nexvanta_diagnostics','MEMBER') OR NOT has_function_privilege(session_user,'nexvanta.claim_diagnostic()','EXECUTE') THEN RAISE EXCEPTION 'restored evaluator grants missing'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+
+DO $$
+BEGIN
+ IF (SELECT count(*) FROM nexvanta.warning_workflow_audit)<>4 OR
+ (SELECT count(*) FROM nexvanta.warning_incident WHERE stage='awaiting_reassessment' AND revision=4)<>1 THEN
+  RAISE EXCEPTION 'restored warning workflow mismatch';
+ END IF;
+END $$;
+SET SESSION AUTHORIZATION nx_test_manager;
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM nexvanta.review_diagnostic_queue(NULL,NULL)) OR EXISTS(SELECT 1 FROM nexvanta.warning_workflow_audit) THEN RAISE EXCEPTION 'revoked manager gained access'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_viewer;
+DO $$ BEGIN
+ BEGIN
+  PERFORM nexvanta.review_diagnostic_queue(NULL,NULL);
+  RAISE EXCEPTION 'viewer gained incident queue access';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_evaluator;
+DO $$ BEGIN
+ IF NOT has_function_privilege(session_user,'nexvanta.refresh_diagnostics()','EXECUTE') THEN RAISE EXCEPTION 'refresh grant missing'; END IF;
 END $$;
 RESET SESSION AUTHORIZATION;
