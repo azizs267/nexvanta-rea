@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"eop.local/s1lab/internal/telemetry"
 	"unicode/utf16"
 )
 
@@ -121,17 +122,10 @@ func eventKind(p string, id int) string {
 	return ""
 }
 func validateSnapshot(s ReliabilitySnapshot, now time.Time) error {
-	if !uuidRE.MatchString(s.DeviceID) || (s.Source != sourceWindows && s.Source != sourceFixture) || s.CollectedAt.IsZero() || s.CollectedAt.After(now.Add(2*time.Minute)) || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.Events == nil || len(s.Events) > eventLimit {
+	if !uuidRE.MatchString(s.DeviceID) || s.CollectedAt.IsZero() || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) {
 		return errors.New("invalid snapshot envelope")
 	}
-	seen := map[uint64]bool{}
-	for _, e := range s.Events {
-		if e.App != "" || e.Module != "" || e.Exception != "" || eventKind(e.Provider, e.EventID) == "" || e.RecordID == 0 || seen[e.RecordID] || e.At.IsZero() || e.At.After(s.CollectedAt.Add(2*time.Minute)) || e.At.Before(s.CollectedAt.Add(-48*time.Hour)) || (e.Bugcheck != nil && eventKind(e.Provider, e.EventID) != "unclean_marker") {
-			return errors.New("invalid event metadata")
-		}
-		seen[e.RecordID] = true
-	}
-	return nil
+	return telemetry.ValidateSystem(sharedEvents(s.Source,s.Events,s.Truncated),s.CollectedAt)
 }
 func (a *app) ingestReliability(w http.ResponseWriter, r *http.Request) {
 	if r.TLS == nil || len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
