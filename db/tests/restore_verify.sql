@@ -2,7 +2,7 @@
 -- Run only in restored synthetic CI cluster after explicit role reconciliation.
 DO $$
 BEGIN
-    IF (SELECT max(version) FROM nexvanta.schema_version)<>14 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
+    IF (SELECT max(version) FROM nexvanta.schema_version)<>15 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_inbox i LEFT JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id) WHERE j.receipt_id IS NULL) THEN RAISE EXCEPTION 'lost job'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_job WHERE status IN ('pending','leased')) THEN RAISE EXCEPTION 'unexpected outstanding fixture job'; END IF;
     IF (SELECT count(*) FROM nexvanta.telemetry_inbox WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>256 THEN RAISE EXCEPTION 'load receipts missing'; END IF;
@@ -178,7 +178,7 @@ END $$;
 RESET SESSION AUTHORIZATION;
 
 DO $$ BEGIN
- IF (SELECT count(*) FROM nexvanta.advisory_bundle_revision)<>5 OR (SELECT max(revision) FROM nexvanta.advisory_bundle_revision)<>2 THEN RAISE EXCEPTION 'restored advisory ledger mismatch'; END IF;
+ IF (SELECT count(*) FROM nexvanta.advisory_bundle_revision)<>6 OR (SELECT max(revision) FROM nexvanta.advisory_bundle_revision)<>3 THEN RAISE EXCEPTION 'restored advisory ledger mismatch'; END IF;
 END $$;
 SET SESSION AUTHORIZATION nx_test_advisory_publisher;
 DO $$ BEGIN
@@ -223,5 +223,29 @@ DO $$ BEGIN
   PERFORM cve FROM nexvanta.security_incident;
   RAISE EXCEPTION 'evaluator direct incident access allowed';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
+
+DO $$ BEGIN
+ IF (SELECT count(*) FROM nexvanta.security_maintenance_audit)<>4 OR
+ (SELECT count(*) FROM nexvanta.security_maintenance_audit WHERE action='record_action' AND baseline_receipt IS NOT NULL AND baseline_catalog_revision=2)<>1 OR
+ (SELECT count(*) FROM nexvanta.security_incident WHERE stage='awaiting_reassessment' AND revision=4)<>1 THEN RAISE EXCEPTION 'restored security maintenance mismatch'; END IF;
+END $$;
+SET SESSION AUTHORIZATION nx_test_manager;
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM nexvanta.review_security_queue(NULL,NULL)) OR EXISTS(SELECT 1 FROM nexvanta.security_maintenance_audit) THEN RAISE EXCEPTION 'revoked manager security access'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_viewer;
+DO $$ BEGIN
+ BEGIN
+  PERFORM nexvanta.review_security_queue(NULL,NULL);
+  RAISE EXCEPTION 'viewer security access';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_evaluator;
+DO $$ BEGIN
+ IF NOT has_function_privilege(session_user,'nexvanta.refresh_security_reviews()','EXECUTE') THEN RAISE EXCEPTION 'security refresh grant missing'; END IF;
 END $$;
 RESET SESSION AUTHORIZATION;
