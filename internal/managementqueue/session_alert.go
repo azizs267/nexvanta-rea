@@ -18,6 +18,7 @@ type SessionAlertReport struct{
  AsOf time.Time
  Open []SessionAlert
  Transitions []SessionAlertTransition
+ QueueBlocked bool
  Limitation string
 }
 func alertRank(stage string)int{
@@ -48,10 +49,10 @@ func alertRecovery(s SessionAuditSnapshot,h SessionHistoryReport,now time.Time,a
 
 // PollSessionAlerts atomically evaluates and updates fixed-size lifecycle state.
 // Only a trusted platform operator/scheduler may call this. It consumes
-// transitions (at most once per process), not a durable notification queue.
+// transitions into a bounded in-memory notification queue, not durable storage.
 // Calling repeatedly with unchanged evidence returns no duplicate transition.
 func(b *SessionBroker)PollSessionAlerts() SessionAlertReport{
- r:=SessionAlertReport{Limitation:"Process-local poll-driven lifecycle; transitions are not durable or delivered. Recovery evidence is not proof of resolution."}
+ r:=SessionAlertReport{Limitation:"Process-local poll-driven lifecycle and queue; transitions are not durable or delivered. Recovery evidence is not proof of resolution."}
  if b==nil{return r}
  a:=&b.audit
  a.mu.Lock();defer a.mu.Unlock()
@@ -60,6 +61,7 @@ func(b *SessionBroker)PollSessionAlerts() SessionAlertReport{
  r.AsOf=now
  s,h:=a.snapshotLocked(),a.historyLocked(now)
  risk:=evaluateSessionRisk(s,h,now)
+ previous:=a.alerts
  seen:=[sessionAlertKinds]bool{}
  for _,w:=range risk.Warnings{
   for i,code:=range sessionAlertCodes{
@@ -89,6 +91,13 @@ func(b *SessionBroker)PollSessionAlerts() SessionAlertReport{
    continue
   }
   r.Open=append(r.Open,*old)
+ }
+ if !a.enqueueNotices(r.Transitions,a.last){
+  a.alerts=previous
+  r.QueueBlocked=true
+  r.Transitions=nil
+  r.Open=nil
+  for _,old:=range previous{if old.Code!=""{r.Open=append(r.Open,old)}}
  }
  return r
 }
