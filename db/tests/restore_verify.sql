@@ -1,0 +1,52 @@
+\set ON_ERROR_STOP on
+-- Run only in restored synthetic CI cluster after explicit role reconciliation.
+DO $$
+BEGIN
+    IF (SELECT max(version) FROM nexvanta.schema_version)<>4 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
+    IF EXISTS(SELECT 1 FROM nexvanta.telemetry_inbox i LEFT JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id) WHERE j.receipt_id IS NULL) THEN RAISE EXCEPTION 'lost job'; END IF;
+    IF EXISTS(SELECT 1 FROM nexvanta.telemetry_job WHERE status IN ('pending','leased')) THEN RAISE EXCEPTION 'unexpected outstanding fixture job'; END IF;
+    IF (SELECT count(*) FROM nexvanta.telemetry_inbox WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>256 THEN RAISE EXCEPTION 'load receipts missing'; END IF;
+    IF (SELECT count(*) FROM nexvanta.telemetry_projection WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>32 THEN RAISE EXCEPTION 'projections missing'; END IF;
+END $$;
+SELECT encode(c.fingerprint,'hex') AS fp,i.stream AS stream,i.submission_id AS sid,i.collected_at AS collected,encode(i.payload,'hex') AS payload,i.receipt_id AS rid
+FROM nexvanta.telemetry_inbox i JOIN nexvanta.endpoint_certificate c USING(tenant_id,device_id)
+WHERE i.tenant_id='00000000-0000-0000-0000-000000000701' AND c.enabled
+ORDER BY i.receipt_id LIMIT 1 \gset
+SET SESSION AUTHORIZATION nx_test_ingest;
+SELECT (duplicate AND receipt_id=:'rid'::uuid) AS replay_ok
+FROM nexvanta.accept_authenticated_telemetry(decode(:'fp','hex'),:'stream',:'sid'::uuid,:'collected'::timestamptz,decode(:'payload','hex')) \gset
+\if :replay_ok
+\else
+  \echo Restored receipt replay failed
+  SELECT 1/0;
+\endif
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_worker;
+DO $$
+BEGIN
+    IF EXISTS(SELECT 1 FROM nexvanta.claim_telemetry()) THEN RAISE EXCEPTION 'duplicate replay enqueued job'; END IF;
+    IF (SELECT pending+leased FROM nexvanta.worker_stats())<>0 THEN RAISE EXCEPTION 'outstanding queue'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_manager;
+DO $$
+BEGIN
+    IF nexvanta.session_tenant() IS NOT NULL OR EXISTS(SELECT 1 FROM nexvanta.endpoint) THEN RAISE EXCEPTION 'revoked manager regained access'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_technician;
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM nexvanta.endpoint)<>2 OR EXISTS(SELECT 1 FROM nexvanta.telemetry_projection) THEN RAISE EXCEPTION 'tenant isolation failed after restore'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_viewer;
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM nexvanta.endpoint)<>1 OR (SELECT count(*) FROM nexvanta.telemetry_projection)<>1 THEN RAISE EXCEPTION 'viewer binding lost'; END IF;
+    BEGIN
+        PERFORM payload FROM nexvanta.telemetry_inbox;
+        RAISE EXCEPTION 'raw payload read allowed';
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
