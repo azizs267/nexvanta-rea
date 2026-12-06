@@ -401,6 +401,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 }
 
 type app struct {
+	aiGateway *AIGateway
 	s   *store
 	ca  *x509.Certificate
 	key ed25519.PrivateKey
@@ -423,7 +424,7 @@ func newApp(dir string) (*app, *tls.Config, error) {
 	if e != nil {
 		return nil, nil, e
 	}
-	return &app{s, ca, k}, &tls.Config{MinVersion: tls.VersionTLS13, ClientAuth: tls.VerifyClientCertIfGiven, ClientCAs: p, Certificates: []tls.Certificate{c}}, nil
+	return &app{s:s, ca:ca, key:k}, &tls.Config{MinVersion: tls.VersionTLS13, ClientAuth: tls.VerifyClientCertIfGiven, ClientCAs: p, Certificates: []tls.Certificate{c}}, nil
 }
 func (a *app) enroll(w http.ResponseWriter, r *http.Request) {
 	auth := r.Header.Get("Authorization")
@@ -627,6 +628,7 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/reports/{id}", a.reportPage)
 	m.HandleFunc("GET /lab/unified-diagnostics/{id}", a.getUnifiedDiagnostics)
 	m.HandleFunc("GET /lab/diagnostic-hypotheses/{id}", a.getDiagnosticHypotheses)
+	m.HandleFunc("GET /lab/ai-gateway-status", a.getAIGatewayStatus)
 	m.HandleFunc("POST /lab/diagnostic-assistant", a.askDiagnosticAssistant)
 	m.HandleFunc("GET /lab/diagnostic-assistant", a.diagnosticAssistantPage)
 	m.HandleFunc("GET /lab/endpoint-knowledge/{id}", a.getEndpointKnowledge)
@@ -792,18 +794,21 @@ func main() {
 	log.SetFlags(0)
 	args := os.Args[1:]
 	if len(args) < 2 {
-		log.Fatal("usage: eop init LAB | serve LAB | serve-notify LAB RECEIVER | enroll LAB AGENT | heartbeat AGENT | run AGENT | monitor AGENT | collect-reliability AGENT | import-reliability-fixture AGENT XML | collect-application AGENT | import-application-fixture AGENT XML | collect-software AGENT | collect-drivers AGENT | collect-inventory AGENT | collect-performance AGENT | import-performance-fixture AGENT JSON")
+		log.Fatal("usage: eop init LAB | serve LAB | serve-notify LAB RECEIVER | serve-ai LAB PLANNER MODEL | enroll LAB AGENT | heartbeat AGENT | run AGENT | monitor AGENT | collect-reliability AGENT | import-reliability-fixture AGENT XML | collect-application AGENT | import-application-fixture AGENT XML | collect-software AGENT | collect-drivers AGENT | collect-inventory AGENT | collect-performance AGENT | import-performance-fixture AGENT JSON")
 	}
 	switch args[0] {
 	case "init":
 		must(initLab(args[1]))
 		fmt.Println("Disposable lab initialized. Read admin-password locally; do not share credentials.")
-	case "serve", "serve-notify":
-		if (args[0] == "serve" && len(args) != 2) || (args[0] == "serve-notify" && len(args) != 3) {
-			log.Fatal("serve LAB | serve-notify LAB http://127.0.0.1:PORT/notifications")
+	case "serve", "serve-notify", "serve-ai":
+		if (args[0] == "serve" && len(args) != 2) || (args[0] == "serve-notify" && len(args) != 3) || (args[0] == "serve-ai" && len(args) != 4) {
+			log.Fatal("serve LAB | serve-notify LAB http://127.0.0.1:PORT/notifications | serve-ai LAB http://127.0.0.1:PORT/diagnostic-plan MODEL")
 		}
 		a, t, e := newApp(args[1])
 		must(e)
+		if args[0]=="serve-ai" {
+			a.aiGateway,e=newAIGateway(args[2],args[3]);must(e)
+		}
 		s := &http.Server{Addr: addr, Handler: a.routes(), TLSConfig: t, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
 		if args[0] == "serve-notify" {
 			c, err := notificationClient(args[2])
