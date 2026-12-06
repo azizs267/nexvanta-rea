@@ -41,12 +41,14 @@ dst <<'SQL'
 CREATE ROLE nx_restore_oid_padding_1 NOLOGIN;
 CREATE ROLE nx_restore_oid_padding_2 NOLOGIN;
 CREATE ROLE nexvanta_executor NOLOGIN;
+CREATE ROLE nexvanta_diagnostics NOLOGIN;
 CREATE ROLE nexvanta_viewer NOLOGIN;
 CREATE ROLE nexvanta_technician NOLOGIN;
 CREATE ROLE nexvanta_manager NOLOGIN;
 CREATE ROLE nexvanta_worker NOLOGIN;
 CREATE ROLE nexvanta_ingest NOLOGIN;
 CREATE ROLE nx_test_worker LOGIN;
+CREATE ROLE nx_test_diagnostics LOGIN;
 CREATE ROLE nx_test_ingest LOGIN;
 CREATE ROLE nx_test_unbound LOGIN;
 CREATE ROLE nx_test_viewer LOGIN;
@@ -57,6 +59,7 @@ GRANT nexvanta_technician TO nx_test_technician;
 GRANT nexvanta_viewer TO nx_test_viewer;
 GRANT nexvanta_ingest TO nx_test_ingest;
 GRANT nexvanta_worker TO nx_test_worker;
+GRANT nexvanta_diagnostics TO nx_test_diagnostics;
 SQL
 docker exec -i "$dest" pg_restore -U nexvanta_test -d nexvanta_test --exit-on-error --single-transaction < "$tmp/backup.dump" > /dev/null
 # No public access or login during restore; first verify fixture map, then rebind
