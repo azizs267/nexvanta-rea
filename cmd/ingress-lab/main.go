@@ -53,7 +53,7 @@ func run() error {
 	var version int
 	ctx,cancel=context.WithTimeout(context.Background(),3*time.Second)
 	e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);cancel()
-	if e!=nil || version!=9 {return errors.New("expected schema version 9")}
+	if e!=nil || version!=10 {return errors.New("expected schema version 10")}
 	ctx,cancel=context.WithTimeout(context.Background(),3*time.Second)
 	e=storage.RequireServiceRole(ctx,db,"nexvanta_ingest");cancel()
 	if e!=nil{return e}
