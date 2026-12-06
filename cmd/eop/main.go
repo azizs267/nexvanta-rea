@@ -856,6 +856,9 @@ func main() {
 	case "v2-evaluate":
 		if len(args)!=2 {log.Fatal("v2-evaluate once|loop")}
 		must(evaluatorV2Lab(args[1]))
+	case "v2-advisory-fleet":
+		if len(args)!=3 {log.Fatal("v2-advisory-fleet TENANT native|synthetic")}
+		must(fleetV2AdvisoryLab(args[1],args[2]))
 	case "v2-advisory-publish":
 		if len(args)!=4 {log.Fatal("v2-advisory-publish TENANT EXPECTED_REVISION BUNDLE_JSON")}
 		must(publishV2AdvisoryLab(args[1],args[2],args[3]))
