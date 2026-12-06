@@ -80,7 +80,7 @@ func maintenanceSignal(t MaintenanceTask,signals []EarlyWarningSignal) bool {
 // observation time plus at least six samples spanning five minutes, no gaps.
 func maintenanceReassessment(d Device,t MaintenanceTask,signals []EarlyWarningSignal,coverage []UnifiedDiagnosticCoverage,now time.Time) string {
 	if t.Stage!="awaiting_reassessment" {return "not_awaiting"}
-	if d.Disabled || t.ActionAt==nil || t.ActionAt.IsZero() || t.ActionAt.After(now) || len(coverage)<3 {return "evidence_unavailable"}
+	if (t.Opening.SourceClass!="native" && t.Opening.SourceClass!="synthetic") || d.Disabled || t.ActionAt==nil || t.ActionAt.IsZero() || t.ActionAt.After(now) || len(coverage)<3 {return "evidence_unavailable"}
 	at:=*t.ActionAt
 	switch t.Opening.Rule {
 	case "EW-CPU","EW-RAM":
