@@ -56,7 +56,7 @@ BEGIN
         SELECT i.* INTO STRICT obs FROM nexvanta.telemetry_inbox i
         WHERE i.tenant_id=p_tenant AND i.receipt_id=p_receipt;
         IF p_outcome <> ('validated_' || obs.stream) THEN RETURN false; END IF;
-        body:=convert_from(obs.payload,'UTF8')::jsonb;
+        IF obs.stream<>'heartbeat' THEN body:=convert_from(obs.payload,'UTF8')::jsonb; END IF;
         src:=CASE WHEN obs.stream='heartbeat' THEN 'not_applicable' ELSE body->>'source' END;
         cov:=CASE WHEN obs.stream IN ('system','application') THEN
             CASE body->>'truncated' WHEN 'true' THEN 'truncated' WHEN 'false' THEN 'bounded' END
