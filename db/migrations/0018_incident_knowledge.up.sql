@@ -40,7 +40,7 @@ BEGIN
  CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(NEW.report->'maintenance_reassessment')='array' THEN NEW.report->'maintenance_reassessment' ELSE '[]'::jsonb END) v
  JOIN nexvanta.telemetry_inbox b ON b.tenant_id=i.tenant_id AND b.device_id=i.device_id AND b.receipt_id=(v->>'current_receipt')::uuid
  JOIN nexvanta.telemetry_projection p ON (p.tenant_id,p.device_id,p.stream,p.receipt_id)=(b.tenant_id,b.device_id,b.stream,b.receipt_id)
- JOIN nexvanta.telemetry_job j ON j.tenant_id=b.tenant_id AND j.receipt_id=b.receipt_id
+ JOIN nexvanta.telemetry_job j ON j.tenant_id=b.tenant_id AND j.receipt_id=b.receipt_id AND p.collected_at=b.collected_at AND p.accepted_at=b.accepted_at
  WHERE (i.tenant_id,i.device_id,i.source_class)=(NEW.tenant_id,NEW.device_id,NEW.source_class)
  AND e.enabled AND i.stage='awaiting_reassessment' AND a.action='record_action'
  AND a.baseline_receipt=i.action_receipt AND a.baseline_generation=i.action_generation AND a.changed_at=i.action_at
@@ -70,7 +70,7 @@ BEGIN
  JOIN nexvanta.endpoint e ON (e.tenant_id,e.device_id)=(i.tenant_id,i.device_id)
  JOIN nexvanta.telemetry_inbox b ON b.tenant_id=i.tenant_id AND b.device_id=i.device_id AND b.receipt_id=NEW.inventory_receipt AND b.stream='software'
  JOIN nexvanta.telemetry_projection p ON (p.tenant_id,p.device_id,p.stream,p.receipt_id)=(b.tenant_id,b.device_id,b.stream,b.receipt_id)
- JOIN nexvanta.telemetry_job j ON j.tenant_id=b.tenant_id AND j.receipt_id=b.receipt_id
+ JOIN nexvanta.telemetry_job j ON j.tenant_id=b.tenant_id AND j.receipt_id=b.receipt_id AND p.collected_at=b.collected_at AND p.accepted_at=b.accepted_at
  WHERE (i.tenant_id,i.device_id,i.source_class)=(NEW.tenant_id,NEW.device_id,NEW.source_class)
  AND e.enabled AND i.stage='awaiting_reassessment' AND a.action='record_action'
  AND a.baseline_receipt=i.action_receipt AND a.baseline_generation=i.action_generation AND a.baseline_catalog_revision=i.action_catalog_revision AND a.changed_at=i.action_at
