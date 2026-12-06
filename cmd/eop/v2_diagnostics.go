@@ -38,6 +38,7 @@ func diagnosticDBAllowed(ctx context.Context,db *sql.DB) error {
  AND pg_has_role(session_user,'nexvanta_diagnostics','MEMBER')
  AND NOT pg_has_role(session_user,'nexvanta_executor','MEMBER')
  AND NOT pg_has_role(session_user,'nexvanta_notifier','MEMBER')
+ AND NOT pg_has_role(session_user,'nexvanta_advisory_publisher','MEMBER')
  AND NOT pg_has_role(session_user,'nexvanta_ingest','MEMBER')
  AND NOT pg_has_role(session_user,'nexvanta_worker','MEMBER')
  AND NOT pg_has_role(session_user,'nexvanta_manager','MEMBER')
@@ -46,7 +47,7 @@ func diagnosticDBAllowed(ctx context.Context,db *sql.DB) error {
  FROM pg_catalog.pg_roles r WHERE r.rolname=session_user`).Scan(&allowed)
  if e!=nil || !allowed{return errors.New("dedicated diagnostic service login required")}
  var version int
- if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=11{return errors.New("expected schema version 11")}
+ if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=12{return errors.New("expected schema version 12")}
  return nil
 }
 
