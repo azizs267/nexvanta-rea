@@ -57,7 +57,7 @@ func TestAIGatewayMinimizedPayloadAndFallback(t *testing.T) {
 	if st.Attempted!=2 || st.Accepted!=1 || st.Fallback!=1 || st.Busy {t.Fatal(st)}
 }
 func TestAIGatewayBudgetAndTimeout(t *testing.T) {
-	srv:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){<-r.Context().Done()}))
+	srv:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){_,_=io.Copy(io.Discard,r.Body);select {case <-r.Context().Done():case <-time.After(200*time.Millisecond):}}))
 	defer srv.Close()
 	g,e:=newAIGateway(srv.URL+"/diagnostic-plan","lab-model")
 	if e!=nil {t.Fatal(e)}
