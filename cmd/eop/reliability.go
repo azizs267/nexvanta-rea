@@ -171,6 +171,7 @@ func (a *app) ingestReliability(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	updateRecovery(&d, "restart", now)
+	d = retainEarlyWarnings(d, "restart", now)
 	n.Devices[id] = d
 	if a.s.save(n) != nil {
 		fail(w, 503, "persistence unavailable")
