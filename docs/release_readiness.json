@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "assessment": "S7.10",
+  "baseline": {
+    "commit": "c6495dc02077c000c4234d60c718901c50f5209a",
+    "run_id": 47627855160,
+    "scope": "disposable_lab",
+    "conclusion": "success"
+  },
+  "gates": [
+    {
+      "id": "G01",
+      "title": "Agent-to-v2 integration",
+      "status": "partial_lab",
+      "reference": "docs/S7_6_AGENT_LIFECYCLE.md",
+      "gap": "Native monitor still posts v1; manual v2 spool only.",
+      "required_evidence": "Connect all native streams to v2 with durable identity, replay, bounded retry, explicit spool policy and parity tests.",
+      "depends_on": [],
+      "owner_role": "Agent engineering"
+    },
+    {
+      "id": "G02",
+      "title": "All-stream semantic processing",
+      "status": "partial_lab",
+      "reference": "docs/S7_4_DURABLE_WORKERS.md",
+      "gap": "Only heartbeat/performance worker validation; five streams quarantined as unsupported.",
+      "required_evidence": "Versioned schemas and native/synthetic validation for all seven streams, late/duplicate ordering, invalid data quarantine and recovery tests.",
+      "depends_on": [
+        "G01"
+      ],
+      "owner_role": "Backend engineering"
+    },
+    {
+      "id": "G03",
+      "title": "Intelligence and management migration",
+      "status": "partial_lab",
+      "reference": "docs/S7_4_DURABLE_WORKERS.md",
+      "gap": "S6 intelligence, maintenance, incident workflows and console remain in JSON runtime; v2 has receipt metadata projections.",
+      "required_evidence": "Tenant-scoped diagnostic projections, parity against S6 fixtures, current/stale evidence semantics, atomic incidents and outbox, manager UI/API.",
+      "depends_on": [
+        "G02",
+        "G04"
+      ],
+      "owner_role": "Intelligence engineering"
+    },
+    {
+      "id": "G04",
+      "title": "Production identity and authorization",
+      "status": "partial_lab",
+      "reference": "docs/S7_5_TENANT_RBAC.md",
+      "gap": "Database RLS tested; no production web SSO/API identity or full lifecycle.",
+      "required_evidence": "Approved IdP, authenticated tenant context, least privilege API roles, cross-tenant negative tests, provisioning/revocation and audit.",
+      "depends_on": [],
+      "owner_role": "Security and identity"
+    },
+    {
+      "id": "G05",
+      "title": "Windows service and update lifecycle",
+      "status": "partial_lab",
+      "reference": "docs/S7_6_AGENT_LIFECYCLE.md",
+      "gap": "Signature verifier and manual spool only; no durable anti-rollback or certificate rotation.",
+      "required_evidence": "Signed installer/service, persistent release revision, authorized staged update/rollback, ACLs, renewal and recovery tests.",
+      "depends_on": [
+        "G01",
+        "G04"
+      ],
+      "owner_role": "Agent engineering"
+    },
+    {
+      "id": "G06",
+      "title": "Native endpoint OS support",
+      "status": "partial_lab",
+      "reference": "docs/S7_8_NATIVE_WINDOWS_VALIDATION.md",
+      "gap": "One Windows Server 2022 hosted runtime; driver and software coverage incomplete.",
+      "required_evidence": "Approved supported Windows client/server matrix, least-privilege runtime, service and offline recovery, long-duration CPU/RAM/IO measurement.",
+      "depends_on": [
+        "G05"
+      ],
+      "owner_role": "Endpoint QA"
+    },
+    {
+      "id": "G07",
+      "title": "Sustained capacity and workload",
+      "status": "partial_lab",
+      "reference": "docs/S7_7_LOAD_VALIDATION.md",
+      "gap": "16 identities, short paced/burst workload and separate backlog drain only.",
+      "required_evidence": "Approve fleet and workload tiers, test all streams with concurrent ingestion/worker/query, sustained latency and resource bounds, failure/recovery and tenant fairness.",
+      "depends_on": [
+        "G02",
+        "G03"
+      ],
+      "owner_role": "Performance engineering"
+    },
+    {
+      "id": "G08",
+      "title": "Data lifecycle and privacy",
+      "status": "open",
+      "reference": "docs/S7_2_STORAGE_FOUNDATION.md",
+      "gap": "Unbounded retained inbox; no approved retention, tombstone, deletion or privacy policy.",
+      "required_evidence": "Approved data classification, minimization, retention, deletion and idempotency horizon; partition/index and lifecycle tests.",
+      "depends_on": [
+        "G02"
+      ],
+      "owner_role": "Data governance"
+    },
+    {
+      "id": "G09",
+      "title": "Production notifications and AI governance",
+      "status": "partial_lab",
+      "reference": "docs/S7_4_DURABLE_WORKERS.md",
+      "gap": "Internal processing outbox only in v2; v1 planner is loopback and not a production model.",
+      "required_evidence": "Approved delivery adapter, idempotent delivery and escalation tests; AI disabled unless provider, consent, minimization, budgets and review approved.",
+      "depends_on": [
+        "G03",
+        "G08"
+      ],
+      "owner_role": "Intelligence and security"
+    },
+    {
+      "id": "G10",
+      "title": "Production deployment and disaster recovery",
+      "status": "partial_lab",
+      "reference": "docs/S7_9_OPERATIONS_RECOVERY.md",
+      "gap": "Loopback packaging and synthetic restore only; no live HA/PITR or approved RPO/RTO.",
+      "required_evidence": "Approved topology, TLS/secrets, image provenance, backup encryption and retention, restore under fault, failover, alerts, rollback and RPO/RTO evidence.",
+      "depends_on": [
+        "G07",
+        "G08"
+      ],
+      "owner_role": "Platform operations"
+    },
+    {
+      "id": "G11",
+      "title": "Independent security assurance",
+      "status": "open",
+      "reference": "docs/S7_5_TENANT_RBAC.md",
+      "gap": "Lab role tests are not independent security review; dependency/toolchain approval pending.",
+      "required_evidence": "Threat model, dependency and image scanning, secret handling review, independent penetration test and documented remediation.",
+      "depends_on": [
+        "G03",
+        "G04",
+        "G05",
+        "G10"
+      ],
+      "owner_role": "Independent security reviewer"
+    },
+    {
+      "id": "G12",
+      "title": "Authorized pilot and release decision",
+      "status": "open",
+      "reference": "docs/S7_9_OPERATIONS_RECOVERY.md",
+      "gap": "No authorized customer pilot, support model or formal release approval.",
+      "required_evidence": "All required gates reviewed on exact release candidate; approved pilot scope, success/abort criteria, rollback, incident response, named sign-offs.",
+      "depends_on": [
+        "G06",
+        "G07",
+        "G09",
+        "G10",
+        "G11"
+      ],
+      "owner_role": "Release authority"
+    }
+  ],
+  "release_decision": "blocked",
+  "deployment_authorized": false
+}
