@@ -1,3 +1,9 @@
+# Current milestone — S7.5 tenant isolation and RBAC foundation (candidate)
+
+S7.4 a73644478e195f3182ad8e4f884d7217bf5ca390 passed cumulative CI (Actions 47624022384); main was fast-forwarded. Migration 0004 adds tenant-bound RLS, isolated service roles and audited manager endpoint authorization changes. Separate lab ingress/worker require dedicated database login and schema version 4. Existing EOP runtime unchanged. See `docs/S7_5_TENANT_RBAC.md`. Full cumulative CI required; no production deployment approval.
+
+---
+
 # Current milestone — S7.4 durable worker foundation (candidate)
 
 Corrected S7.3 f343ad825e42b0ea05b8ceb10cf3fb59753e1cb6 passed full CI including real mTLS/PostgreSQL (Actions 47623706930); main was fast-forwarded. New migration 0003 and separate lab worker implement atomic job enqueue, lease fencing, bounded attempts, heartbeat/performance validation, metadata projection and quarantine/exhaustion outbox. Other streams unsupported; existing EOP runtime unchanged. See `docs/S7_4_DURABLE_WORKERS.md`. Full cumulative CI required; no deployment approval.
