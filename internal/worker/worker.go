@@ -99,6 +99,6 @@ type Stats struct {Pending,Leased,Processed,Quarantined,Exhausted int64;OldestOu
 func (q Queue) Stats(ctx context.Context)(Stats,error) {
 	var s Stats
 	if q.DB==nil{return s,errors.New("database unavailable")}
-	e:=q.DB.QueryRowContext(ctx,`SELECT count(*) FILTER (WHERE status='pending'),count(*) FILTER (WHERE status='leased'),count(*) FILTER (WHERE status='processed'),count(*) FILTER (WHERE status='quarantined'),count(*) FILTER (WHERE status='exhausted'),COALESCE(GREATEST(0,extract(epoch FROM clock_timestamp()-min(enqueued_at) FILTER (WHERE status IN ('pending','leased')))),0)::double precision FROM nexvanta.telemetry_job`).Scan(&s.Pending,&s.Leased,&s.Processed,&s.Quarantined,&s.Exhausted,&s.OldestOutstandingSeconds)
+	e:=q.DB.QueryRowContext(ctx,`SELECT pending,leased,processed,quarantined,exhausted,oldest_seconds FROM nexvanta.worker_stats()`).Scan(&s.Pending,&s.Leased,&s.Processed,&s.Quarantined,&s.Exhausted,&s.OldestOutstandingSeconds)
 	return s,e
 }
