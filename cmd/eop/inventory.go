@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"time"
+	"eop.local/s1lab/internal/telemetry"
 )
 
 const inventoryWindows = "windows_inventory_snapshot"
@@ -31,10 +32,10 @@ type InventoryReport struct {
 }
 
 func validateInventory(s InventorySnapshot, now time.Time) error {
-	if !uuidRE.MatchString(s.DeviceID) || (s.Source != inventoryWindows && s.Source != sourceFixture) || s.CollectedAt.IsZero() || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) || s.VisibleLogicalCPUs < 1 || s.VisibleLogicalCPUs > 65536 || s.OSVisibleRAMBytes == 0 || s.OSVolumeCallerTotalBytes == 0 {
-		return errors.New("invalid inventory snapshot")
+	if !uuidRE.MatchString(s.DeviceID) || s.CollectedAt.IsZero() || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) {
+		return errors.New("invalid snapshot envelope")
 	}
-	return nil
+	return telemetry.ValidateInventory(sharedInventory(s),s.CollectedAt)
 }
 
 func (a *app) ingestInventory(w http.ResponseWriter, r *http.Request) {
