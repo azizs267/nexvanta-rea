@@ -47,7 +47,7 @@ func diagnosticDBAllowed(ctx context.Context,db *sql.DB) error {
  FROM pg_catalog.pg_roles r WHERE r.rolname=session_user`).Scan(&allowed)
  if e!=nil || !allowed{return errors.New("dedicated diagnostic service login required")}
  var version int
- if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=12{return errors.New("expected schema version 12")}
+ if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=13{return errors.New("expected schema version 13")}
  return nil
 }
 
