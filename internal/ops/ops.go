@@ -52,10 +52,11 @@ type Handler struct{
 	c *Counters
 	db *sql.DB
 	probe Probe
+	slots chan struct{}
 }
 func New(token,service string,c *Counters,db *sql.DB,probe Probe)(*Handler,error){
 	if !tokenRE.MatchString(token) || (service!="ingress" && service!="worker") || c==nil || db==nil || probe==nil{return nil,errors.New("invalid operations configuration")}
-	return &Handler{token,service,c,db,probe},nil
+	return &Handler{token:token,service:service,c:c,db:db,probe:probe,slots:make(chan struct{},2)},nil
 }
 func SchemaProbe(db *sql.DB)error{
 	ctx,cancel:=context.WithTimeout(context.Background(),2*time.Second);defer cancel()
@@ -82,6 +83,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter,r *http.Request){
 	case "/ready","/metrics":
 	default:emit(w,404,map[string]string{"status":"not_found"});return
 	}
+	select {case h.slots<-struct{}{}:defer func(){<-h.slots}();default:emit(w,503,map[string]string{"status":"probe_busy"});return}
 	ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second);defer cancel()
 	if checkSchema(ctx,h.db)!=nil{emit(w,503,map[string]string{"status":"not_ready"});return}
 	if r.URL.Path=="/ready"{emit(w,200,map[string]string{"status":"ready","service":h.service});return}
