@@ -1,3 +1,9 @@
+# Current milestone — S8.4.3a security maintenance workflow (candidate)
+
+S8.4.2c dc5acc6118dc89ae72c4ca57bfc7b17967db6d34 passed cumulative CI (Actions 47639550674); main fast-forwarded. Schema 15 adds scoped security review, audited manager/technician transitions, same-catalog post-action inventory reassessment and periodic refresh. No automatic closure, patch deployment, manager web UI or external notification. See `docs/S8_4_3A_SECURITY_MAINTENANCE.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.4.2c durable security evaluation (candidate)
 
 S8.4.2b 8e698e39a09c18d895f91f221b750550ea6c9346 passed cumulative CI (Actions 47638200021); main fast-forwarded. Schema 14 adds catalog-head and inventory-generation fencing, opt-in security evaluator, latest report and latched potential-match incidents. No manager security workflow, notification, live feed or deployment. See `docs/S8_4_2C_SECURITY_EVALUATION.md`. Exact CI pending; production NO-GO remains.
