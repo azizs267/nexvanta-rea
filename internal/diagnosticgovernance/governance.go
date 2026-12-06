@@ -50,9 +50,16 @@ func Validate(s State, now time.Time) error {
   if p.Approved || p.Fingerprint!="" || !p.ChangedAt.IsZero() || len(s.Audit)!=0 {return errors.New("invalid initial policy")}
  } else if p.ChangedAt.IsZero() || p.ChangedAt.After(now) || (p.Approved && !digestPattern.MatchString(p.Fingerprint)) || (!p.Approved && p.Fingerprint!="") {return errors.New("invalid policy")}
  ids:=map[string]bool{}; var prior time.Time; priorRevision:=0; dayCounts:=map[string]int{}
+ var revisionFingerprint string; var revisionFirstStart,lastFailure time.Time; failures:=0
  for i,a:=range s.Audit {
   if !uuidPattern.MatchString(a.ID) || ids[a.ID] || a.PolicyRevision<1 || a.PolicyRevision<priorRevision || a.PolicyRevision>p.Revision || !digestPattern.MatchString(a.Fingerprint) || !digestPattern.MatchString(a.RequestDigest) || a.StartedAt.IsZero() || a.StartedAt.Before(prior) || a.StartedAt.After(now) {return errors.New("invalid audit")}
   if a.PolicyRevision==p.Revision && (!p.Approved || a.Fingerprint!=p.Fingerprint || a.StartedAt.Before(p.ChangedAt) || !a.StartedAt.Before(p.ChangedAt.Add(ApprovalLifetime))) {return errors.New("invalid current policy audit")}
+  // Replay the admission constraints for all retained revisions, not just
+  // the latest policy. Without prior policy rows these are necessary, not
+  // sufficient, conditions for a historically authorized request.
+  if a.PolicyRevision!=priorRevision {revisionFingerprint=a.Fingerprint;revisionFirstStart=a.StartedAt}
+  if a.Fingerprint!=revisionFingerprint || !a.StartedAt.Before(revisionFirstStart.Add(ApprovalLifetime)) {return errors.New("inconsistent historical policy audit")}
+  if failures>=3 && a.StartedAt.Before(lastFailure.Add(Cooldown)){return errors.New("invalid historical circuit admission")}
   ids[a.ID]=true; priorRevision=a.PolicyRevision; day:=a.StartedAt.UTC().Format("2006-01-02");dayCounts[day]++;if dayCounts[day]>DailyLimit{return errors.New("invalid audit budget")}
   if a.Outcome=="reserved" {
    if i!=len(s.Audit)-1 || !a.FinishedAt.IsZero() || a.PolicyRevision!=p.Revision {return errors.New("invalid reservation")}
@@ -62,6 +69,7 @@ func Validate(s State, now time.Time) error {
    if a.FinishedAt.IsZero() || a.FinishedAt.Before(a.StartedAt) || a.FinishedAt.After(now) {return errors.New("invalid completion")}
    if a.Outcome=="abandoned" && a.FinishedAt.Before(a.StartedAt.Add(ReservationLifetime)) {return errors.New("early abandonment")}
    if a.Outcome!="abandoned" && !a.FinishedAt.Before(a.StartedAt.Add(ReservationLifetime)) {return errors.New("late completion")}
+   if a.Outcome=="accepted"{failures=0}else{failures++;lastFailure=a.FinishedAt}
    prior=a.FinishedAt
   }
  }
