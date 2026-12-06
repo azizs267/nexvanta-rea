@@ -14,6 +14,8 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"syscall"
+	"eop.local/s1lab/internal/ops"
 	"time"
 
 	"eop.local/s1lab/internal/ingestion"
@@ -55,11 +57,20 @@ func run() error {
 	ctx,cancel=context.WithTimeout(context.Background(),3*time.Second)
 	e=storage.RequireServiceRole(ctx,db,"nexvanta_ingest");cancel()
 	if e!=nil{return e}
-	s:=&http.Server{Addr:"127.0.0.1:8444",Handler:ingestion.New(storage.PostgresInbox{DB:db}),TLSConfig:&tls.Config{MinVersion:tls.VersionTLS13,ClientAuth:tls.RequireAndVerifyClientCert,ClientCAs:roots},ReadHeaderTimeout:3*time.Second,ReadTimeout:8*time.Second,WriteTimeout:12*time.Second,IdleTimeout:15*time.Second,MaxHeaderBytes:8192}
-	ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt);defer stop()
+	counters:=&ops.Counters{}
+	var opsDone <-chan error
+	if token:=os.Getenv("NEXVANTA_LAB_OPS_TOKEN");token!="" {
+		h,e:=ops.New(token,"ingress",counters,db,func(context.Context)(*ops.Queue,error){return nil,nil});if e!=nil{return e}
+		osrv,done,e:=ops.Start("8445",h);if e!=nil{return e};defer osrv.Close();opsDone=done
+	}
+	s:=&http.Server{Addr:"127.0.0.1:8444",Handler:counters.Wrap(ingestion.New(storage.PostgresInbox{DB:db})),TLSConfig:&tls.Config{MinVersion:tls.VersionTLS13,ClientAuth:tls.RequireAndVerifyClientCert,ClientCAs:roots},ReadHeaderTimeout:3*time.Second,ReadTimeout:8*time.Second,WriteTimeout:12*time.Second,IdleTimeout:15*time.Second,MaxHeaderBytes:8192}
+	ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
 	done:=make(chan error,1)
 	go func(){done<-s.ListenAndServeTLS(*cert,*key)}()
+	defer s.Close()
 	select {
+	case <-opsDone:
+		return errors.New("operations listener stopped")
 	case e=<-done:
 		if e!=nil && e!=http.ErrServerClosed {return errors.New("lab TLS listener unavailable")}
 	case <-ctx.Done():
