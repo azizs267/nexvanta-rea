@@ -1,3 +1,9 @@
+# Current milestone — S8.3.2 configuration change intelligence (candidate)
+
+S8.3.1 94b0d33c09a9443819ed8167b45dab2f4dd9ac73 passed cumulative CI (Actions 47632834354); main fast-forwarded. Schema 8 adds bounded same-source adjacent inventory history and driver/software diagnostic correlation. Hardware counter differences are contextual, not root cause. See `docs/S8_3_2_CHANGE_HISTORY.md`. Exact cumulative CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.3.1 historical performance intelligence (candidate)
 
 S8.3 fe18cd2daccaef8e69ded252d016f3ffa8e10f43 passed cumulative CI (Actions 47632189471); main fast-forwarded. Schema 7 candidate retains source-scoped validated samples and connects bounded historical evidence to existing CPU/RAM pressure and conditional disk capacity rules. Conflict/uncertainty suppresses performance review. See `docs/S8_3_1_PERFORMANCE_HISTORY.md`. Exact cumulative CI pending, no production deployment.
