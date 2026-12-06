@@ -98,5 +98,33 @@ func testManagementHistoryPostgres(t *testing.T,owner *sql.DB,u *url.URL,tenant,
  render(url.Values{"view":{"incidents"},"kind":{"security"},"device":{"ffffffff-ffff-ffff-ffff-ffffffffffff"}},503,"Management view unavailable")
  if dashReleases!=4{t.Fatal("dashboard resource release",dashReleases)}
  t.Logf("V2_MANAGEMENT_DASHBOARD enabled=%t queue=true incidents=true history=true missing_generic=true release_count=4",enabled)
+ // Trusted fixture issuer simulates the upstream identity mapping. The
+ // broker itself checks the actual authenticated PostgreSQL principal.
+ var oid int64
+ if e=owner.QueryRowContext(ctx,"SELECT oid::bigint FROM pg_roles WHERE rolname=$1",name).Scan(&oid);e!=nil{t.Fatal(e)}
+ principal:=managementqueue.Principal{Tenant:tenant,Login:name,Role:"manager",OID:oid}
+ brokerReleases:=0
+ broker,e:=managementqueue.NewSessionBroker(func(_ context.Context,_ managementqueue.Principal)(*sql.DB,func(),error){
+  return db,func(){brokerReleases++},nil
+ })
+ if e!=nil{t.Fatal(e)}
+ cookie,e:=broker.Issue(principal);if e!=nil{t.Fatal(e)}
+ sessionDash,e:=managementqueue.NewDashboardHandler(broker.Resolve);if e!=nil{t.Fatal(e)}
+ secureRequest:=func(c *http.Cookie,want int){
+  t.Helper()
+  q:=url.Values{"view":{"history"},"kind":{"security"},"device":{id},"source":{"synthetic"},"issue":{cve}}
+  req:=httptest.NewRequest("GET","https://localhost"+managementqueue.DashboardPath+"?"+q.Encode(),nil);req.AddCookie(c)
+  w:=httptest.NewRecorder();sessionDash.ServeHTTP(w,req)
+  if w.Code!=want||w.Header().Get("Cache-Control")!="no-store"{t.Fatal("session dashboard",w.Code,w.Body.String())}
+  if want==200&&!strings.Contains(w.Body.String(),"potential_match_persists"){t.Fatal("missing session-bound history")}
+ }
+ secureRequest(cookie,200)
+ wrong:=principal;wrong.Tenant="ffffffff-ffff-ffff-ffff-ffffffffffff"
+ bad,e:=broker.Issue(wrong);if e!=nil{t.Fatal(e)}
+ secureRequest(bad,401)
+ if !broker.Revoke(cookie.Value){t.Fatal("session revoke")}
+ secureRequest(cookie,401)
+ if brokerReleases!=2{t.Fatal("session release count",brokerReleases)}
+ t.Logf("V2_MANAGEMENT_SESSION enabled=%t actual_db_binding=true wrong_tenant_denied=true revoked_denied=true release_count=2",enabled)
  t.Logf("V2_MANAGEMENT_HISTORY enabled=%t security_incidents=1 observations=2 action_revisions=1 baseline_catalog=2 source_isolation=true owner_denied=true missing_denied=true",enabled)
 }
