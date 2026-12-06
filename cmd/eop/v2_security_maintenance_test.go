@@ -96,6 +96,7 @@ func TestPostgresV2SecurityMaintenance(t *testing.T){
  evaluate()
  read("evaluated_recently","no_current_match_unverified","catalog_changed_review_required")
  knowledge(2)
+ t.Run("management_history_enabled",func(t *testing.T){testManagementHistoryPostgres(t,owner,u,tenant,id,cve,true)})
  as("manager",func(tx *sql.Tx){var count int
   if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.review_incident_knowledge($1,'security','synthetic',$2) WHERE action_revision=4 AND baseline_catalog_revision=2 AND evidence_receipt<>baseline_receipt AND outcome IN ('potential_match_persists','no_current_match_unverified')",id,cve).Scan(&count);e!=nil || count!=2{t.Fatal("historical knowledge scope",count,e)}
   if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.review_incident_knowledge($1,'security','native',$2)",id,cve).Scan(&count);e!=nil || count!=0{t.Fatal("history source isolation",e)}
@@ -115,6 +116,7 @@ func TestPostgresV2SecurityMaintenance(t *testing.T){
  read("device_disabled","unavailable","evaluation_unavailable")
  transition("technician","resume",4,nil,false)
  evaluate()
+ t.Run("management_history_disabled",func(t *testing.T){testManagementHistoryPostgres(t,owner,u,tenant,id,cve,false)})
  exec("UPDATE nexvanta.tenant_principal SET tenant_id='00000000-0000-0000-0000-000000000081',enabled=false WHERE role_name='nx_test_manager'")
  exec("UPDATE nexvanta.tenant_principal SET tenant_id='00000000-0000-0000-0000-000000000082' WHERE role_name='nx_test_technician'")
  as("technician",func(tx *sql.Tx){var count int;if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.review_security_incidents($1,NULL,NULL)",id).Scan(&count);e!=nil || count!=0{t.Fatal("binding revocation",e)}})
