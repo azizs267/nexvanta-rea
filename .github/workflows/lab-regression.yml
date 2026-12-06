@@ -1,7 +1,7 @@
 name: Lab regression
 on:
   push:
-    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab, s4.10-drivers-lab, s4.11-software-lab, s4.12-cohorts-lab, s4.13-update-lab, s4.14-fleet-incidents-lab, s4.15-management-lab, s5.1-advisories-lab, s5.2-matching-lab, s5.3-exposure-lab, s5.4-risk-lab, s5.5-security-incidents-lab, s5.6-security-workflow-lab, s5.7-reassessment-lab, s5.8-security-knowledge-lab, s5.9-security-sla-lab, s5.10-security-dashboard-lab, s6.1-unified-diagnostics-lab, s6.2-diagnostic-hypotheses-lab, s6.3-early-warning-lab, s6.4-fleet-proactive-lab, s6.5-preventive-maintenance-lab, s6.6-diagnostic-knowledge-lab, s6.7-diagnostic-assistant-lab, s6.8-ai-gateway-lab, s6.9-ai-governance-lab, s6.10-operations-center-lab, s7.1-enterprise-architecture-lab, s7.2-postgres-storage-lab, s7.3-telemetry-ingestion-lab, s7.4-durable-workers-lab, s7.5-tenant-rbac-lab, s7.6-agent-lifecycle-lab, s7.7-enterprise-load-lab, s7.8-native-windows-lab]
+    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab, s4.10-drivers-lab, s4.11-software-lab, s4.12-cohorts-lab, s4.13-update-lab, s4.14-fleet-incidents-lab, s4.15-management-lab, s5.1-advisories-lab, s5.2-matching-lab, s5.3-exposure-lab, s5.4-risk-lab, s5.5-security-incidents-lab, s5.6-security-workflow-lab, s5.7-reassessment-lab, s5.8-security-knowledge-lab, s5.9-security-sla-lab, s5.10-security-dashboard-lab, s6.1-unified-diagnostics-lab, s6.2-diagnostic-hypotheses-lab, s6.3-early-warning-lab, s6.4-fleet-proactive-lab, s6.5-preventive-maintenance-lab, s6.6-diagnostic-knowledge-lab, s6.7-diagnostic-assistant-lab, s6.8-ai-gateway-lab, s6.9-ai-governance-lab, s6.10-operations-center-lab, s7.1-enterprise-architecture-lab, s7.2-postgres-storage-lab, s7.3-telemetry-ingestion-lab, s7.4-durable-workers-lab, s7.5-tenant-rbac-lab, s7.6-agent-lifecycle-lab, s7.7-enterprise-load-lab, s7.8-native-windows-lab, s7.9-operations-recovery-lab]
   pull_request:
     branches: [main]
 permissions:
@@ -35,12 +35,23 @@ jobs:
           python3 tools/notification_smoke.py "${RUNNER_TEMP}/eop"
           python3 tools/diagnostic_incident_smoke.py "${RUNNER_TEMP}/eop"
 
+      - name: Minimal nonroot lab image packaging smoke
+        run: |
+          ctx=$(mktemp -d)
+          trap 'rm -rf "$ctx"' EXIT
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "$ctx/ingress-lab" ./cmd/ingress-lab
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o "$ctx/worker-lab" ./cmd/worker-lab
+          for target in ingress worker; do
+            docker build --network none --target "$target" -f deploy/lab/Dockerfile -t "nexvanta-lab-$target:ci" "$ctx"
+            docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges "nexvanta-lab-$target:ci" -h
+          done
+
       - name: Synthetic architecture baseline (non-SLA sample)
         run: go test ./cmd/eop -run '^$' -bench '^BenchmarkArchitectureBaseline$' -benchtime=1x -count=1 -benchmem
 
   postgres-inbox:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
@@ -108,6 +119,17 @@ jobs:
         run: |
           lscpu | grep -E '^(Architecture|CPU\(s\)|Model name):'
           /usr/bin/time -v go test -count=1 -v ./internal/loadlab -run TestPostgresBoundedLoad
+
+      - name: Live database readiness and operational indicators
+        env:
+          GOTOOLCHAIN: local
+          NEXVANTA_TEST_PG_DSN: postgres://nexvanta_test:disposable-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/nexvanta_test?sslmode=disable&connect_timeout=3
+        run: go test -race -count=1 -v ./internal/ops -run TestPostgresOperationsReadiness
+      - name: Isolated cross-cluster backup and restore drill
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+          NEXVANTA_RESTORE_DRILL: '1'
+        run: bash tools/postgres_restore_drill.sh "$PG_CONTAINER"
 
   native-windows:
     runs-on: windows-2022
