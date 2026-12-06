@@ -1,3 +1,9 @@
+# Current milestone — S8.4.6b offline minimized planner contract (dependent candidate)
+
+Main validated S8.4.4 bb1f258 (schema 18); schema 19 peer/assistant cumulative CI remains blocked. New standalone `internal/diagnosticplan` package builds closed-vocabulary minimized context and validates a complete check-order permutation with deterministic fallback. Two local race-enabled unit tests passed; no transport, provider sharing, runtime adapter or deployment. See `docs/S8_4_6B_MINIMIZED_PLANNER_CONTRACT.md`. Full integration unvalidated, production NO-GO.
+
+---
+
 # Current milestone — S8.4.6a local issue assistant (dependent candidate)
 
 Main validated S8.4.4 bb1f258 (schema 18). S8.4.5 schema 19 peer candidate remains unvalidated: CI workflow edit blocked, no run registered. S8.4.6a adds a read-only tenant-bound deterministic issue assistant, peer coverage and retained observations, fixed investigation checks. No new schema, no LLM/provider or deployment. See `docs/S8_4_6A_ISSUE_ASSISTANT.md`. Tests committed but not run; production NO-GO remains.
