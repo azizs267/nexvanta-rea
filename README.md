@@ -353,3 +353,11 @@ Full cumulative CI passed on 6aedbcc1e2056aa3b32694015ff6dfc51a4a1d64 (Actions 4
 ## S6.9 AI governance (candidate)
 
 Explicit configuration-bound lab approval at POST /lab/ai-policy, durable pre-dispatch reservation, daily and retained-audit budgets, circuit breaker and read-only manager report at /lab/ai-governance-report. No cloud provider or actual model integration. See docs/S6_9_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S6.9 validation update
+
+Full cumulative CI passed on e11bf927534080620158ba0ffdb3b4c784ec939c (Actions 47589456208); main was fast-forwarded.
+
+## S6.10 integrated operations center (candidate)
+
+Admin GET /lab/operations-center and /lab/operations-center-report combine existing reliability, security, proactive warning, maintenance and AI governance summaries, with independent review lanes and drill-down navigation. No composite health score or cross-domain impact total. See docs/S6_10_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
