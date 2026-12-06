@@ -1,3 +1,9 @@
+# Current milestone — S8.4.6c offline AI governance contract (dependent candidate)
+
+Main validated S8.4.4 bb1f258 (schema 18). Schema 19 cumulative CI remains blocked. New `internal/diagnosticgovernance` package defines pure approval, reservation, budget, circuit and completion transitions. Two local race-enabled unit tests passed; no durable storage, authorization integration, transport or actual provider approval. See `docs/S8_4_6C_AI_GOVERNANCE_CONTRACT.md`. Production NO-GO.
+
+---
+
 # Current milestone — S8.4.6b offline minimized planner contract (dependent candidate)
 
 Main validated S8.4.4 bb1f258 (schema 18); schema 19 peer/assistant cumulative CI remains blocked. New standalone `internal/diagnosticplan` package builds closed-vocabulary minimized context and validates a complete check-order permutation with deterministic fallback. Two local race-enabled unit tests passed; no transport, provider sharing, runtime adapter or deployment. See `docs/S8_4_6B_MINIMIZED_PLANNER_CONTRACT.md`. Full integration unvalidated, production NO-GO.
