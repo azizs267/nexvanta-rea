@@ -33,11 +33,11 @@ func notifierDBAllowed(ctx context.Context,db *sql.DB)error{
  var allowed bool
  e:=db.QueryRowContext(ctx,`SELECT current_user=session_user AND NOT(r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication OR r.rolbypassrls)
  AND pg_has_role(session_user,'nexvanta_notifier','MEMBER')
- AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_roles g WHERE g.rolname IN ('nexvanta_executor','nexvanta_ingest','nexvanta_worker','nexvanta_diagnostics','nexvanta_evaluator','nexvanta_manager','nexvanta_technician','nexvanta_viewer') AND pg_has_role(session_user,g.oid,'MEMBER'))
+ AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_roles g WHERE g.rolname IN ('nexvanta_executor','nexvanta_ingest','nexvanta_worker','nexvanta_diagnostics','nexvanta_evaluator','nexvanta_manager','nexvanta_technician','nexvanta_viewer','nexvanta_advisory_publisher') AND pg_has_role(session_user,g.oid,'MEMBER'))
  FROM pg_catalog.pg_roles r WHERE r.rolname=session_user`).Scan(&allowed)
  if e!=nil || !allowed{return errors.New("dedicated notification login required")}
  var version int
- if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=11{return errors.New("expected schema version 11")}
+ if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=12{return errors.New("expected schema version 12")}
  return nil
 }
 func claimWarningDelivery(ctx context.Context,db *sql.DB)(warningDelivery,bool,error){
