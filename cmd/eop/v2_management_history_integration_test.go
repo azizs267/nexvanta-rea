@@ -80,5 +80,23 @@ func testManagementHistoryPostgres(t *testing.T,owner *sql.DB,u *url.URL,tenant,
  w=request(managementqueue.HistoryPath,q)
  if w.Code!=503||strings.Contains(w.Body.String(),"endpoint unavailable")||releases!=3{t.Fatal("HTTP missing scope or release",w.Code,w.Body.String(),releases)}
  t.Logf("V2_MANAGEMENT_INVESTIGATION_HTTP enabled=%t incident_rows=1 history_rows=2 no_store=true missing_generic=true release_count=3",enabled)
+ // Render authorized HTML from actual retained DB rows; no public server.
+ dashReleases:=0
+ dash,e:=managementqueue.NewDashboardHandler(func(context.Context,*http.Request)(*sql.DB,func(),error){
+  return db,func(){dashReleases++},nil
+ })
+ if e!=nil{t.Fatal(e)}
+ render:=func(q url.Values,status int,contains ...string){
+  t.Helper();w:=httptest.NewRecorder();dash.ServeHTTP(w,httptest.NewRequest("GET",managementqueue.DashboardPath+"?"+q.Encode(),nil))
+  if w.Code!=status||w.Header().Get("Cache-Control")!="no-store"||w.Header().Get("X-Frame-Options")!="DENY"{t.Fatal("dashboard response",w.Code,w.Body.String())}
+  for _,s:=range contains{if !strings.Contains(w.Body.String(),s){t.Fatal("dashboard missing",s)}}
+  for _,s:=range []string{"baseline_receipt","evidence_receipt","<script","tenant_id"}{if strings.Contains(w.Body.String(),s){t.Fatal("dashboard disclosed",s)}}
+ }
+ render(url.Values{"view":{"queue"},"kind":{"security"}},200,id,"review scopes")
+ render(url.Values{"view":{"incidents"},"kind":{"security"},"device":{id}},200,cve,state,observation)
+ render(url.Values{"view":{"history"},"kind":{"security"},"device":{id},"source":{"synthetic"},"issue":{cve}},200,"potential_match_persists","no_current_match_unverified","Historical evidence is not current endpoint health")
+ render(url.Values{"view":{"incidents"},"kind":{"security"},"device":{"ffffffff-ffff-ffff-ffff-ffffffffffff"}},503,"Management view unavailable")
+ if dashReleases!=4{t.Fatal("dashboard resource release",dashReleases)}
+ t.Logf("V2_MANAGEMENT_DASHBOARD enabled=%t queue=true incidents=true history=true missing_generic=true release_count=4",enabled)
  t.Logf("V2_MANAGEMENT_HISTORY enabled=%t security_incidents=1 observations=2 action_revisions=1 baseline_catalog=2 source_isolation=true owner_denied=true missing_denied=true",enabled)
 }
