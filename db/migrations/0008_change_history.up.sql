@@ -24,13 +24,17 @@ BEGIN
   RETURN QUERY SELECT 'overflow'::text,NULL::uuid,NULL::timestamptz,NULL::timestamptz,NULL::bytea; RETURN;
  END IF;
  RETURN QUERY
+ WITH bounded AS MATERIALIZED (
+  SELECT i.* FROM nexvanta.telemetry_inbox i WHERE i.tenant_id=p_tenant AND i.device_id=p_device AND i.stream=p_stream
+   AND i.stream IN ('drivers','software','inventory') AND i.collected_at BETWEEN latest-interval '24 hours' AND latest
+  ORDER BY i.collected_at DESC,i.accepted_at DESC,i.receipt_id DESC LIMIT 64
+ ), validated AS MATERIALIZED (
+  SELECT i.* FROM bounded i JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id)
+  WHERE j.status='processed' AND j.outcome=('validated_'||p_stream)
+ )
  SELECT 'snapshot'::text,i.receipt_id,i.collected_at,i.accepted_at,i.payload
- FROM nexvanta.telemetry_inbox i JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id)
- WHERE i.tenant_id=p_tenant AND i.device_id=p_device AND i.stream=p_stream
- AND i.stream IN ('drivers','software','inventory') AND i.collected_at BETWEEN latest-interval '24 hours' AND latest
- AND j.status='processed' AND j.outcome=('validated_'||p_stream)
- AND (convert_from(i.payload,'UTF8')::jsonb->>'source')=p_source
- ORDER BY i.collected_at DESC,i.accepted_at DESC,i.receipt_id DESC LIMIT 64;
+ FROM validated i WHERE (convert_from(i.payload,'UTF8')::jsonb->>'source')=p_source
+ ORDER BY i.collected_at DESC,i.accepted_at DESC,i.receipt_id DESC;
 END $$;
 GRANT CREATE ON SCHEMA nexvanta TO nexvanta_executor;
 ALTER FUNCTION nexvanta.diagnostic_change_history(uuid,uuid,text,text,uuid) OWNER TO nexvanta_executor;
