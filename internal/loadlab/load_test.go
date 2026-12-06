@@ -153,7 +153,6 @@ func TestPostgresBoundedLoad(t *testing.T){
 	send:=func(i int)sample{
 		start:=time.Now()
 		s:=sample{index:i}
-		defer func(){}()
 		at:=n.Add(time.Duration(i)*time.Microsecond)
 		body:=fmt.Sprintf(`{"source":"synthetic_fixture","samples":[{"at":%q,"cpu_bp":4500,"ram_bp":6000,"os_volume_used_bp":7000}]}`,at.Format(time.RFC3339Nano))
 		stream:="performance"
@@ -174,18 +173,18 @@ func TestPostgresBoundedLoad(t *testing.T){
 	}
 	var memBefore,memAfter runtime.MemStats
 	runtime.ReadMemStats(&memBefore)
-	reports:=[]waveReport{}
 	receipts:=map[int]string{}
 	record:=func(name string,ids []int,parallel int,interval time.Duration)[]int{
 		t.Helper()
-		r,out:=wave(name,ids,parallel,interval,send);reports=append(reports,r)
+		r,out:=wave(name,ids,parallel,interval,send)
 		b,_:=json.Marshal(r);t.Logf("LOAD_WAVE %s",b)
 		if r.OtherErrors!=0{t.Fatal("unexpected request failures",r)}
 		missing:=[]int{}
 		for _,v:=range out{
 			if v.id==""{missing=append(missing,v.index);continue}
 			if old,ok:=receipts[v.index];ok && (old!=v.id || v.code!=200){t.Fatal("receipt replay invariant")}
-			if _,ok:=receipts[v.index];!ok && v.code!=201{t.Fatal("unexpected duplicate")}
+			// A prior uncertain 503 may have committed. Accept the original duplicate receipt;
+			// final database cardinality and replay identity remain mandatory.
 			receipts[v.index]=v.id
 		}
 		return missing
@@ -195,6 +194,16 @@ func TestPostgresBoundedLoad(t *testing.T){
 		for i:=0;i<3 && len(ids)>0;i++{time.Sleep(time.Second);ids=record(fmt.Sprintf("retry_%d",i+1),ids,8,20*time.Millisecond)}
 		if len(ids)!=0{t.Fatal("recovery did not acknowledge all submissions",len(ids))}
 	}
+	// Deliberate pool starvation: the only connection is held, so admission
+	// must time out without an acknowledgement. Release before the paced wave.
+	in.SetMaxOpenConns(1)
+	held,e:=in.Conn(ctx);if e!=nil{t.Fatal(e)}
+	saturated:=send(0)
+	held.Close()
+	in.SetMaxOpenConns(ingestion.MaxConcurrent)
+	in.SetMaxIdleConns(ingestion.MaxConcurrent)
+	t.Logf("LOAD_POOL_SATURATION code=%d elapsed_ms=%.2f",saturated.code,saturated.ms)
+	if saturated.code!=503 || saturated.id!=""{t.Fatal("expected bounded pool backpressure",saturated)}
 	retry(record("paced_50rps",indices(0,steady),8,20*time.Millisecond))
 	retry(record("duplicate_replay",indices(0,replay),8,20*time.Millisecond))
 	retry(record("burst_48_clients",indices(steady,burst),48,0))
@@ -223,5 +232,4 @@ func TestPostgresBoundedLoad(t *testing.T){
 	runtime.ReadMemStats(&memAfter)
 	is,ws:=in.Stats(),work.Stats()
 	t.Logf("LOAD_RESULT devices=%d unique=%d processed=%d projections=%d drain_seconds=%.3f drain_rps=%.2f queue_age_before_seconds=%.3f acceptance_to_finish_p50_ms=%.2f p95_ms=%.2f p99_ms=%.2f ingest_pool_waits=%d ingest_pool_wait_ms=%.2f worker_pool_waits=%d worker_pool_wait_ms=%.2f test_process_allocated_bytes=%d test_process_heap_end_bytes=%d go=%s logical_cpus=%d gomaxprocs=%d",devices,inbox,processed,projections,elapsed,float64(processed)/elapsed,before.OldestOutstandingSeconds,p50,p95,p99,is.WaitCount,float64(is.WaitDuration)/float64(time.Millisecond),ws.WaitCount,float64(ws.WaitDuration)/float64(time.Millisecond),memAfter.TotalAlloc-memBefore.TotalAlloc,memAfter.HeapAlloc,runtime.Version(),runtime.NumCPU(),runtime.GOMAXPROCS(0))
-	_ = reports
 }
