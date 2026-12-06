@@ -144,6 +144,7 @@ func (a *app) ingestPerformance(w http.ResponseWriter, r *http.Request) {
 	d.Performance = &StoredPerformance{in, now}
 	if newSample {
 		d = evaluateCapacityIncident(d, now)
+		d = retainEarlyWarnings(d, "performance", now)
 	}
 	n := clone(a.s.s)
 	n.Devices[id] = d
