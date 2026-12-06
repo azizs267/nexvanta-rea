@@ -1,0 +1,9 @@
+# S6.10 — Integrated intelligent operations center (candidate)
+
+Parent validated S6.9 e11bf927534080620158ba0ffdb3b4c784ec939c (Actions 47589456208). Canonical Source of Truth unchanged. No additional endpoint agent.
+
+Admin GET /lab/operations-center (JSON) and /lab/operations-center-report (HTML) integrate existing management, fleet proactive, security, maintenance and AI governance reports at one locked state snapshot and UTC reference time. Presence and six telemetry coverage streams; source-separated reliability incident records; distinct current warning endpoints and per-source counts; potential security associations, priority groups and workflow/SLA counts; maintenance stage and reassessment counts; AI approval, circuit, durable reservations and volatile counters. Drill-down links include endpoint diagnostics, knowledge via maintenance, existing incident reports and local assistant. No provider call or state mutation during reads.
+
+Review lanes display independent counts with source, unit and reason; no cross-domain composite score, deduplication, severity ranking or claim of unique affected devices. Current evidence distinct from historical records; source counts may overlap; maintenance totals span sources. Security priority details omitted from overview; detailed reports remain available to authorized lab admin. No raw device identifiers or AI audit rows in overview. Existing fleetMaxDevices guard suppresses device-derived panels entirely; independent AI governance remains visible. Four tests authored; cumulative CI required.
+
+Repeated report computations remain under one existing store lock; no production-scale latency, load, concurrency or RBAC benchmark. Native Windows runtime, external delivery, real AI model integration, verified remediation and production deployment remain pending. No new persistence, agent, scheduler or notification delivery.
