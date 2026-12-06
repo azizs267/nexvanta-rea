@@ -1,3 +1,9 @@
+# Current milestone — S8.4.2a persistent advisory ledger (candidate)
+
+S8.4.1 a7b05b22542c7016eed00c81629b7a9f40e9d7d0 passed cumulative CI (Actions 47636642445); main fast-forwarded. Schema 12 adds immutable tenant/source reviewed advisory revisions, dedicated publisher and consistent stored review. No live feed, automated security evaluation or patching. See `docs/S8_4_2A_ADVISORY_LEDGER.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.4.1 advisory evidence bridge (candidate)
 
 Corrected S8.3.4a 45fe14c77ff35ca3a2be146e6f924bab96edbd65 passed cumulative CI (Actions 47636239522); main fast-forwarded. S8.4.1 adds explicit read-only PostgreSQL software advisory review with locally reviewed bundle and existing exact-match/priority policy. Schema 11 unchanged; no persistent catalog, live feed, patching or security incident migration. See `docs/S8_4_1_ADVISORY_EVIDENCE.md`. Exact CI pending; production NO-GO remains.
