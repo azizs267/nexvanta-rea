@@ -79,6 +79,14 @@ func readV2Advisories(ctx context.Context,db *sql.DB,tenant,device,class string,
  if !uuidRE.MatchString(tenant)||!uuidRE.MatchString(device)||(class!="native"&&class!="synthetic"){return out,errors.New("invalid advisory scope")}
  bundle,e:=decodeV2AdvisoryBundle(raw);if e!=nil{return out,e}
  if e=diagnosticDBAllowed(ctx,db);e!=nil{return out,e}
+ return reviewV2AdvisoryEvidence(ctx,db,tenant,device,class,raw,bundle)
+}
+
+type v2AdvisoryQuery interface {
+ QueryContext(context.Context,string,...any)(*sql.Rows,error)
+}
+func reviewV2AdvisoryEvidence(ctx context.Context,db v2AdvisoryQuery,tenant,device,class string,raw []byte,bundle V2AdvisoryBundle)(V2AdvisoryReview,error){
+ var out V2AdvisoryReview
  // One statement snapshot. Do not retrieve other streams' raw bodies.
  rows,e:=db.QueryContext(ctx,`SELECT enabled,as_of,stream,source,coverage,receipt_id::text,collected_at,accepted_at,CASE WHEN stream='software' THEN payload END FROM nexvanta.diagnostic_evidence($1::uuid,$2::uuid,$3::text)`,tenant,device,class)
  if e!=nil{return out,errors.New("inventory evidence unavailable")};defer rows.Close()
