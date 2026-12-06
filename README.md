@@ -1,3 +1,9 @@
+# Current milestone — S8.4.6e planner matrix validation (dependent candidate)
+
+Main validated S8.4.4 bb1f258 (schema 18). Schema 19 cumulative CI still blocked. Exact standalone planner sources passed three local race-enabled tests: 60 contexts, 1,250 permutations, 3,540 cross-context digest rejections. New matrix regression committed; no production code, schema, transport or deployment changes. See `docs/S8_4_6E_PLANNER_MATRIX_VALIDATION.md`. Production NO-GO.
+
+---
+
 # Current milestone — S8.4.6d historical governance audit replay (dependent candidate)
 
 Main validated S8.4.4 bb1f258 (schema 18). Schema 19 cumulative CI remains blocked. Historical cooldown and policy consistency defects reproduced and corrected; all four standalone governance tests pass with race detector, exact source blobs checked. No database persistence, provider transport, new migration or deployment. See `docs/S8_4_6D_GOVERNANCE_AUDIT_REPLAY.md` for owner CI handoff. Production NO-GO.
