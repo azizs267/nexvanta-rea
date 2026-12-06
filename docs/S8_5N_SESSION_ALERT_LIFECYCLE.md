@@ -1,0 +1,9 @@
+# S8.5n — Intelligent session alert lifecycle (candidate)
+
+Base: S8.5m PR #14 exact head e0dce7768de18d925bda8f501d6fc64187353e23; CI 47695766538 all three jobs and isolated restore passed; merge 1ba301e15accde5ce67e74636365c5c4fed50d30.
+
+PollSessionAlerts is an explicit trusted-operator poll, atomic under the existing audit mutex. Five fixed category slots; one open alert per category. Emit opened once, escalated only on increasing stage rank (emerging < recurring < active/data_quality), no downgrade on weaker signals. Update last observed time on warning, use audit high-water time during rollback. No duplicate transition on unchanged poll, even with concurrent callers. Reopen on a new warning after evidence-based closure.
+
+Recovery requires two most recent contiguous completed observed windows strictly after last warning's window, each with successful admissions and zero relevant failure counts; current category counts must also be zero and clock reliable. Missing/partial/no-activity/unreliable windows or subthreshold failures cannot count as recovery. Clock warning requires two reliable completed windows with admissions. Recovery is an observed review signal, not a proof of remediation or fleet health. No automated corrective actions.
+
+No timers, scheduler, durable outbox, delivery, acknowledgment, reminder, tenant attribution or public endpoint. Polling can miss short-lived warnings; transitions are consumed on poll and may be lost if the consumer crashes. State resets on process restart, cannot be used as a delivery guarantee or compliance audit. Two-window clearance is a provisional conservative lab rule. Tests cover opening, deduplication, escalation, missing data, recovery, reopening, concurrent polls, rollback and subthreshold failure. Require exact cumulative CI, race, Windows and PostgreSQL restore before merge. Schema 18 unchanged, schema 19 independently blocked, production NO-GO.
