@@ -37,7 +37,7 @@ CREATE INDEX endpoint_access_audit_tenant_time ON nexvanta.endpoint_access_audit
 CREATE FUNCTION nexvanta.session_access() RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,nexvanta,pg_temp AS $$
     SELECT p.access_role FROM nexvanta.tenant_principal p
-    WHERE p.role_oid=session_user::regrole::oid AND p.role_name=session_user
+    WHERE p.role_oid=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=session_user) AND p.role_name=session_user
       AND p.enabled
       AND CASE p.access_role
           WHEN 'manager' THEN pg_has_role(session_user,'nexvanta_manager','MEMBER')
@@ -48,7 +48,7 @@ $$;
 CREATE FUNCTION nexvanta.session_tenant() RETURNS uuid
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,nexvanta,pg_temp AS $$
     SELECT p.tenant_id FROM nexvanta.tenant_principal p
-    WHERE p.role_oid=session_user::regrole::oid AND p.role_name=session_user
+    WHERE p.role_oid=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=session_user) AND p.role_name=session_user
       AND p.enabled AND p.access_role=nexvanta.session_access()
 $$;
 
@@ -97,7 +97,7 @@ DECLARE
 BEGIN
     -- Lock the binding so concurrent revocation is ordered with this change.
     SELECT p.tenant_id INTO t FROM nexvanta.tenant_principal p
-    WHERE p.role_oid=session_user::regrole::oid AND p.role_name=session_user
+    WHERE p.role_oid=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=session_user) AND p.role_name=session_user
       AND p.enabled AND p.access_role='manager'
       AND pg_has_role(session_user,'nexvanta_manager','MEMBER') FOR SHARE;
     IF NOT FOUND THEN RAISE EXCEPTION 'manager required' USING ERRCODE='42501'; END IF;
