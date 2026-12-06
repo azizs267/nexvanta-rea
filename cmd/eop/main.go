@@ -851,7 +851,7 @@ func main() {
 		must(enrollAgent(args[1], args[2]))
 		fmt.Println("Device enrolled")
 	case "v2-capture":
-		if len(args)!=3 {log.Fatal("v2-capture AGENT heartbeat|performance")}
+		if len(args)!=3 {log.Fatal("v2-capture AGENT heartbeat|performance|system|application|inventory|drivers|software")}
 		must(captureV2(args[1],args[2],collectPerformance))
 	case "spool-enqueue", "spool-replay":
 		must(spoolLab(args))
