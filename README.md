@@ -1,3 +1,9 @@
+# Current milestone — S8.4.1 advisory evidence bridge (candidate)
+
+Corrected S8.3.4a 45fe14c77ff35ca3a2be146e6f924bab96edbd65 passed cumulative CI (Actions 47636239522); main fast-forwarded. S8.4.1 adds explicit read-only PostgreSQL software advisory review with locally reviewed bundle and existing exact-match/priority policy. Schema 11 unchanged; no persistent catalog, live feed, patching or security incident migration. See `docs/S8_4_1_ADVISORY_EVIDENCE.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.3.4a notification delivery (candidate)
 
 S8.3.3b eee32f50de4e3f766c2ecb50ffa0bf724ad55ae8 passed cumulative CI (Actions 47635358016); main fast-forwarded. Schema 11 adds durable delivery attempts, stable idempotency keys, bounded reminders, manager delivery metadata and explicit loopback notifier. No external delivery or production receiver. See `docs/S8_3_4_NOTIFICATION_DELIVERY.md`. Exact CI pending; production NO-GO remains.
