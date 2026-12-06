@@ -1,3 +1,9 @@
+# Current milestone — S8.4.3b reliability maintenance (candidate)
+
+Corrected S8.4.3a 532f5efc90b6ecffe49cf3ddc38dcc95c5c05b2c passed cumulative CI (Actions 47641065995); main fast-forwarded. Schema 16 adds warning action receipt baseline and S6 full-window maintenance reassessment, including 48h recurrence and ten-minute pressure coverage gates. No automatic resolution or deployment. See `docs/S8_4_3B_RELIABILITY_MAINTENANCE.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.4.3a security maintenance workflow (candidate)
 
 S8.4.2c dc5acc6118dc89ae72c4ca57bfc7b17967db6d34 passed cumulative CI (Actions 47639550674); main fast-forwarded. Schema 15 adds scoped security review, audited manager/technician transitions, same-catalog post-action inventory reassessment and periodic refresh. No automatic closure, patch deployment, manager web UI or external notification. See `docs/S8_4_3A_SECURITY_MAINTENANCE.md`. Exact CI pending; production NO-GO remains.
