@@ -1,7 +1,7 @@
 name: Lab regression
 on:
   push:
-    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab, s4.10-drivers-lab, s4.11-software-lab, s4.12-cohorts-lab, s4.13-update-lab, s4.14-fleet-incidents-lab, s4.15-management-lab, s5.1-advisories-lab, s5.2-matching-lab, s5.3-exposure-lab, s5.4-risk-lab, s5.5-security-incidents-lab, s5.6-security-workflow-lab, s5.7-reassessment-lab, s5.8-security-knowledge-lab, s5.9-security-sla-lab, s5.10-security-dashboard-lab, s6.1-unified-diagnostics-lab, s6.2-diagnostic-hypotheses-lab, s6.3-early-warning-lab, s6.4-fleet-proactive-lab, s6.5-preventive-maintenance-lab, s6.6-diagnostic-knowledge-lab, s6.7-diagnostic-assistant-lab, s6.8-ai-gateway-lab, s6.9-ai-governance-lab, s6.10-operations-center-lab, s7.1-enterprise-architecture-lab, s7.2-postgres-storage-lab]
+    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab, s4.10-drivers-lab, s4.11-software-lab, s4.12-cohorts-lab, s4.13-update-lab, s4.14-fleet-incidents-lab, s4.15-management-lab, s5.1-advisories-lab, s5.2-matching-lab, s5.3-exposure-lab, s5.4-risk-lab, s5.5-security-incidents-lab, s5.6-security-workflow-lab, s5.7-reassessment-lab, s5.8-security-knowledge-lab, s5.9-security-sla-lab, s5.10-security-dashboard-lab, s6.1-unified-diagnostics-lab, s6.2-diagnostic-hypotheses-lab, s6.3-early-warning-lab, s6.4-fleet-proactive-lab, s6.5-preventive-maintenance-lab, s6.6-diagnostic-knowledge-lab, s6.7-diagnostic-assistant-lab, s6.8-ai-gateway-lab, s6.9-ai-governance-lab, s6.10-operations-center-lab, s7.1-enterprise-architecture-lab, s7.2-postgres-storage-lab, s7.3-telemetry-ingestion-lab]
   pull_request:
     branches: [main]
 permissions:
@@ -40,10 +40,12 @@ jobs:
 
   postgres-inbox:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:16
+        ports:
+          - 5432/tcp
         env:
           POSTGRES_USER: nexvanta_test
           POSTGRES_PASSWORD: disposable-ci-only
@@ -61,3 +63,18 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: bash tools/postgres_inbox_smoke.sh "$PG_CONTAINER"
+      - name: Apply authenticated ingestion migration
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test < db/migrations/0002_authenticated_ingestion.up.sql
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Real mTLS and PostgreSQL concurrent receipts
+        env:
+          GOTOOLCHAIN: local
+          NEXVANTA_TEST_PG_DSN: postgres://nexvanta_test:disposable-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/nexvanta_test?sslmode=disable&connect_timeout=3
+        run: go test -race -count=1 -v ./internal/ingestion -run '^TestPostgresMTLSConcurrentReceipts
+
+
