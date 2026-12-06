@@ -42,9 +42,14 @@ type Inbox interface {
 type PostgresInbox struct { DB *sql.DB }
 
 func validate(id Identity, s Submission) error {
-	if !uuidPattern.MatchString(id.TenantID) || !uuidPattern.MatchString(id.DeviceID) || !uuidPattern.MatchString(s.ID) {
+	if !uuidPattern.MatchString(id.TenantID) || !uuidPattern.MatchString(id.DeviceID) {
 		return errors.New("invalid identity")
 	}
+	return validateSubmission(s)
+}
+
+func validateSubmission(s Submission) error {
+	if !uuidPattern.MatchString(s.ID) {return errors.New("invalid submission identity")}
 	switch s.Stream {
 	case "heartbeat","performance","system","application","inventory","drivers","software":
 	default: return errors.New("invalid stream")
