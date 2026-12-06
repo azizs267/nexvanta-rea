@@ -1,7 +1,7 @@
 name: Lab regression
 on:
   push:
-    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab, s4.10-drivers-lab, s4.11-software-lab, s4.12-cohorts-lab, s4.13-update-lab, s4.14-fleet-incidents-lab, s4.15-management-lab, s5.1-advisories-lab, s5.2-matching-lab, s5.3-exposure-lab, s5.4-risk-lab, s5.5-security-incidents-lab, s5.6-security-workflow-lab, s5.7-reassessment-lab, s5.8-security-knowledge-lab, s5.9-security-sla-lab, s5.10-security-dashboard-lab, s6.1-unified-diagnostics-lab, s6.2-diagnostic-hypotheses-lab, s6.3-early-warning-lab, s6.4-fleet-proactive-lab, s6.5-preventive-maintenance-lab, s6.6-diagnostic-knowledge-lab, s6.7-diagnostic-assistant-lab, s6.8-ai-gateway-lab, s6.9-ai-governance-lab, s6.10-operations-center-lab, s7.1-enterprise-architecture-lab, s7.2-postgres-storage-lab, s7.3-telemetry-ingestion-lab, s7.4-durable-workers-lab, s7.5-tenant-rbac-lab, s7.6-agent-lifecycle-lab, s7.7-enterprise-load-lab, s7.8-native-windows-lab, s7.9-operations-recovery-lab]
+    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab, s4.10-drivers-lab, s4.11-software-lab, s4.12-cohorts-lab, s4.13-update-lab, s4.14-fleet-incidents-lab, s4.15-management-lab, s5.1-advisories-lab, s5.2-matching-lab, s5.3-exposure-lab, s5.4-risk-lab, s5.5-security-incidents-lab, s5.6-security-workflow-lab, s5.7-reassessment-lab, s5.8-security-knowledge-lab, s5.9-security-sla-lab, s5.10-security-dashboard-lab, s6.1-unified-diagnostics-lab, s6.2-diagnostic-hypotheses-lab, s6.3-early-warning-lab, s6.4-fleet-proactive-lab, s6.5-preventive-maintenance-lab, s6.6-diagnostic-knowledge-lab, s6.7-diagnostic-assistant-lab, s6.8-ai-gateway-lab, s6.9-ai-governance-lab, s6.10-operations-center-lab, s7.1-enterprise-architecture-lab, s7.2-postgres-storage-lab, s7.3-telemetry-ingestion-lab, s7.4-durable-workers-lab, s7.5-tenant-rbac-lab, s7.6-agent-lifecycle-lab, s7.7-enterprise-load-lab, s7.8-native-windows-lab, s7.9-operations-recovery-lab, s7.10-release-readiness-lab]
   pull_request:
     branches: [main]
 permissions:
@@ -20,6 +20,13 @@ jobs:
         with:
           go-version: '1.23.2'
           cache: false
+      - name: Release readiness consistency and denial tests
+        run: |
+          python3 tools/test_release_readiness.py
+          python3 tools/release_readiness.py
+          rc=0
+          python3 tools/release_readiness.py --require-production || rc=$?
+          test "$rc" -eq 3
       - name: Full unit and integration suite
         run: go test -count=1 -v ./...
       - name: Race detector
