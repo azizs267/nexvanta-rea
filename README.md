@@ -1,3 +1,9 @@
+# Current milestone — S8.1 shared telemetry and explicit v2 capture (candidate)
+
+S7.10 8d54396f5d21799dbfc0e9e61007ab5ccf38f757 passed cumulative CI (Actions 47629205725); main fast-forwarded. Production NO-GO remains. Shared heartbeat/performance validation and explicit existing-agent v2 capture/spool replay, with native Windows capture and Linux real PostgreSQL replay tests. No automatic monitor migration, full intelligence migration or deployment. See `docs/S8_1_SHARED_TELEMETRY.md`. Exact cumulative CI pending.
+
+---
+
 # Current milestone — S7.10 release readiness assessment (candidate)
 
 **PRODUCTION NO-GO.** S7.9 c6495dc02077c000c4234d60c718901c50f5209a passed cumulative CI (Actions 47627855160); main fast-forwarded. S7.10 records 12 unresolved production gates and exact lab evidence. Existing native v1 JSON intelligence and separate v2 PostgreSQL services are not an integrated production product. See `docs/S7_10_RELEASE_READINESS.md` and `docs/release_readiness.json`. `python3 tools/release_readiness.py` reports the blocked assessment; `--require-production` denies release. S7.10 CI pending; no deployment or customer pilot authorized. Earlier README sections are historical.
