@@ -1,3 +1,9 @@
+# Current milestone — S7.4 durable worker foundation (candidate)
+
+Corrected S7.3 f343ad825e42b0ea05b8ceb10cf3fb59753e1cb6 passed full CI including real mTLS/PostgreSQL (Actions 47623706930); main was fast-forwarded. New migration 0003 and separate lab worker implement atomic job enqueue, lease fencing, bounded attempts, heartbeat/performance validation, metadata projection and quarantine/exhaustion outbox. Other streams unsupported; existing EOP runtime unchanged. See `docs/S7_4_DURABLE_WORKERS.md`. Full cumulative CI required; no deployment approval.
+
+---
+
 # Current milestone — S7.3 authenticated ingestion foundation (candidate)
 
 S7.2 full lab and PostgreSQL regression passed on 0fe83692af8875d61b1bfdec2577fab01cee6940 (Actions 47621935926); main was fast-forwarded. Separate loopback mTLS ingress, certificate-bound transactional receipts and bounded admission; existing EOP runtime unchanged. See `docs/S7_3_INGESTION_FOUNDATION.md`. Full cumulative CI required; not approved for deployment.
