@@ -1,3 +1,9 @@
+# Current milestone — S8.3 reliability intelligence bridge (candidate)
+
+S8.2 0f13b4bc7c4c78b46f9b0e4e05b339250c3a6df8 passed cumulative CI (Actions 47631531222); main fast-forwarded. Schema 6 and read-only source-scoped PostgreSQL diagnostics use existing S6 rules, with restricted backend role and parity tests. No durable historical forecasting or warning/incident persistence yet. See `docs/S8_3_RELIABILITY_INTELLIGENCE.md`. Exact cumulative CI pending. Production NO-GO remains.
+
+---
+
 # Current milestone — S8.2 seven-stream processing (candidate)
 
 S8.1 53571f5ca7eab1d083f65fcf4f48aa0cd303bab3 passed cumulative CI (Actions 47630605463); main fast-forwarded. All seven v2 stream contracts, explicit native capture, fenced worker processing and source-specific coverage metadata in schema 5. No diagnostic engine migration, automatic monitor or production deployment. See `docs/S8_2_SEVEN_STREAM_PROCESSING.md`. Exact cumulative CI pending; production NO-GO remains.
