@@ -9,6 +9,7 @@ CREATE TABLE nexvanta.telemetry_job (
     lease_token uuid,
     lease_until timestamptz,
     finished_at timestamptz,
+    outcome text CHECK (outcome IN ('validated_heartbeat','validated_performance','invalid_payload','unsupported_stream','lease_exhausted')),
     PRIMARY KEY (tenant_id,receipt_id),
     FOREIGN KEY (tenant_id,receipt_id) REFERENCES nexvanta.telemetry_inbox(tenant_id,receipt_id),
     CHECK ((status='leased')=(lease_token IS NOT NULL AND lease_until IS NOT NULL)),
@@ -65,7 +66,7 @@ BEGIN
         WHERE j.status='leased' AND j.lease_until<=stamp AND j.attempts>=3
         ORDER BY j.lease_until,j.tenant_id,j.receipt_id LIMIT 16 FOR UPDATE SKIP LOCKED
     ), done AS (
-        UPDATE nexvanta.telemetry_job j SET status='exhausted',lease_token=NULL,lease_until=NULL,finished_at=stamp
+        UPDATE nexvanta.telemetry_job j SET status='exhausted',lease_token=NULL,lease_until=NULL,finished_at=stamp,outcome='lease_exhausted'
         FROM expired e WHERE j.tenant_id=e.tenant_id AND j.receipt_id=e.receipt_id
         RETURNING j.tenant_id,j.receipt_id
     )
@@ -83,23 +84,24 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION nexvanta.finish_telemetry(p_tenant uuid,p_receipt uuid,p_token uuid,p_valid boolean)
+CREATE FUNCTION nexvanta.finish_telemetry(p_tenant uuid,p_receipt uuid,p_token uuid,p_outcome text)
 RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY INVOKER SET search_path=pg_catalog,nexvanta AS $$
 DECLARE
     job nexvanta.telemetry_job%ROWTYPE;
     obs nexvanta.telemetry_inbox%ROWTYPE;
     stamp timestamptz;
 BEGIN
-    IF p_valid IS NULL OR p_token IS NULL THEN RETURN false; END IF;
+    IF p_outcome IS NULL OR p_outcome NOT IN ('validated_heartbeat','validated_performance','invalid_payload','unsupported_stream') OR p_token IS NULL THEN RETURN false; END IF;
     SELECT j.* INTO job FROM nexvanta.telemetry_job j
         WHERE j.tenant_id=p_tenant AND j.receipt_id=p_receipt FOR UPDATE;
     stamp:=clock_timestamp();
     IF NOT FOUND OR job.status<>'leased' OR job.lease_token IS DISTINCT FROM p_token OR job.lease_until<=stamp THEN
         RETURN false;
     END IF;
-    IF p_valid THEN
+    IF p_outcome IN ('validated_heartbeat','validated_performance') THEN
         SELECT i.* INTO STRICT obs FROM nexvanta.telemetry_inbox i
         WHERE i.tenant_id=p_tenant AND i.receipt_id=p_receipt;
+        IF (p_outcome='validated_heartbeat' AND obs.stream<>'heartbeat') OR (p_outcome='validated_performance' AND obs.stream<>'performance') THEN RETURN false; END IF;
         -- Latest validated collection wins; acceptance and receipt break ties.
         INSERT INTO nexvanta.telemetry_projection AS p
         (tenant_id,device_id,stream,receipt_id,collected_at,accepted_at,evaluated_at)
@@ -112,13 +114,13 @@ BEGIN
         INSERT INTO nexvanta.processing_outbox(tenant_id,receipt_id,kind,created_at)
         VALUES(p_tenant,p_receipt,'telemetry_quarantined',stamp);
     END IF;
-    UPDATE nexvanta.telemetry_job j SET status=CASE WHEN p_valid THEN 'processed' ELSE 'quarantined' END,
-        lease_token=NULL,lease_until=NULL,finished_at=stamp WHERE j.tenant_id=p_tenant AND j.receipt_id=p_receipt;
+    UPDATE nexvanta.telemetry_job j SET status=CASE WHEN p_outcome IN ('validated_heartbeat','validated_performance') THEN 'processed' ELSE 'quarantined' END,
+        lease_token=NULL,lease_until=NULL,finished_at=stamp,outcome=p_outcome WHERE j.tenant_id=p_tenant AND j.receipt_id=p_receipt;
     RETURN true;
 END;
 $$;
 REVOKE ALL ON FUNCTION nexvanta.enqueue_telemetry() FROM PUBLIC;
 REVOKE ALL ON FUNCTION nexvanta.claim_telemetry() FROM PUBLIC;
-REVOKE ALL ON FUNCTION nexvanta.finish_telemetry(uuid,uuid,uuid,boolean) FROM PUBLIC;
+REVOKE ALL ON FUNCTION nexvanta.finish_telemetry(uuid,uuid,uuid,text) FROM PUBLIC;
 INSERT INTO nexvanta.schema_version(version) VALUES(3);
 COMMIT;
