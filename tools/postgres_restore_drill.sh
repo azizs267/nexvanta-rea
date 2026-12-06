@@ -30,6 +30,10 @@ SELECT 'warning_workflow_audit',count(*),md5(coalesce(string_agg(to_jsonb(t)::te
 SELECT 'warning_delivery',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY delivery_id),'')) FROM nexvanta.warning_delivery t;
 SELECT 'warning_delivery_attempt',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY delivery_id,attempt),'')) FROM nexvanta.warning_delivery_attempt t;
 SELECT 'advisory_bundle_revision',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,source,revision),'')) FROM nexvanta.advisory_bundle_revision t;
+SELECT 'security_catalog_head',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,source),'')) FROM nexvanta.security_catalog_head t;
+SELECT 'security_work',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class),'')) FROM nexvanta.security_work t;
+SELECT 'security_report',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class),'')) FROM nexvanta.security_report t;
+SELECT 'security_incident',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class,cve),'')) FROM nexvanta.security_incident t;
 SELECT 'audit',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY audit_id),'')) FROM nexvanta.endpoint_access_audit t;
 SQL
 src < "$tmp/digest.sql" > "$tmp/before"
@@ -105,4 +109,4 @@ dst < db/tests/restore_verify.sql > /dev/null
 dst < "$tmp/digest.sql" > "$tmp/after-replay"
 cmp -s "$tmp/before" "$tmp/after-replay" || { echo "replay changed restored data"; exit 1; }
 end="$(date +%s%N)"
-echo "RESTORE_RESULT tables=19 backup_bytes=$(wc -c < "$tmp/backup.dump") dump_ms=$(( (dump_end-start)/1000000 )) drill_ms=$(( (end-start)/1000000 )) receipt_replay=pass tenant_rebind=pass data_comparison=pass"
+echo "RESTORE_RESULT tables=23 backup_bytes=$(wc -c < "$tmp/backup.dump") dump_ms=$(( (dump_end-start)/1000000 )) drill_ms=$(( (end-start)/1000000 )) receipt_replay=pass tenant_rebind=pass data_comparison=pass"
