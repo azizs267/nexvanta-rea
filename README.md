@@ -1,3 +1,9 @@
+# Current milestone — S8.3.3b manager incident lifecycle (candidate)
+
+S8.3.3a 55df38f97222c1970da995495713ec11f1a162de passed cumulative CI (Actions 47634557749); main fast-forwarded. Schema 10 adds tenant-bound manager/technician incident transitions, audited revisions, bounded review queries, periodic freshness refresh and unverified post-action reassessment. No manager web UI, external delivery or automatic resolution. See `docs/S8_3_3B_MANAGER_LIFECYCLE.md`. Exact CI pending, production NO-GO remains.
+
+---
+
 # Current milestone — S8.3.3a durable diagnostic evaluation (candidate)
 
 Corrected S8.3.2 d096c13439113cee1a7891dfc0da1a27010de9ea passed all CI (Actions 47634004366); main fast-forwarded. Schema 9 candidate adds generation-fenced work, opt-in backend evaluator, persisted latest report, latched warning incidents and transactional opening outbox. No delivery, periodic freshness scheduler, manager UI or deployment. See `docs/S8_3_3_DURABLE_EVALUATION.md`. Exact CI pending; production NO-GO remains.
