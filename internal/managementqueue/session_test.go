@@ -74,3 +74,44 @@ func TestSessionCapacityAndPendingRevocation(t *testing.T){
  if e=<-result;e==nil{t.Fatal("revoked acquisition admitted")}
  select{case <-released:default:t.Fatal("pool not released")}
 }
+
+func TestBrokerOutstandingLeaseBound(t *testing.T){
+ p:=Principal{Tenant:dev(1),Login:"nx_test_manager",Role:"manager",OID:42}
+ calls:=0
+ b,e:=NewSessionBroker(func(context.Context,Principal)(*sql.DB,func(),error){
+  calls++
+  db:=sql.OpenDB(bindingConnector{connector{&fixture{}},p,true})
+  return db,func(){db.Close()},nil
+ });if e!=nil{t.Fatal(e)}
+ now:=time.Date(2026,12,6,1,0,0,0,time.UTC)
+ b.now=func()time.Time{return now}
+ var leases []func()
+ for i:=0;i<brokerParallel;i++{
+  c,e:=b.Issue(p);if e!=nil{t.Fatal(e)}
+  _,release,e:=b.Resolve(context.Background(),sessionRequest(c));if e!=nil{t.Fatal(e)}
+  leases=append(leases,release);t.Cleanup(release)
+  if i%2==0&&!b.Revoke(c.Value){t.Fatal("revoke")}
+ }
+ now=now.Add(sessionIdle)
+ c,e:=b.Issue(p);if e!=nil{t.Fatal(e)}
+ if db,release,e:=b.Resolve(context.Background(),sessionRequest(c));e==nil||db!=nil||release!=nil{t.Fatal("expired or revoked leases bypassed broker cap")}
+ if calls!=brokerParallel{t.Fatal("saturated broker called provider")}
+ leases[0]();leases[0]()
+ _,release,e:=b.Resolve(context.Background(),sessionRequest(c));if e!=nil{t.Fatal(e)};t.Cleanup(release)
+ if db,done,e:=b.Resolve(context.Background(),sessionRequest(c));e==nil||db!=nil||done!=nil{t.Fatal("double release opened extra slot")}
+}
+func TestBrokerFailedAcquisitionReturnsSlot(t *testing.T){
+ p:=Principal{Tenant:dev(1),Login:"nx_test_manager",Role:"manager",OID:42}
+ fail:=true
+ b,e:=NewSessionBroker(func(context.Context,Principal)(*sql.DB,func(),error){
+  if fail{return nil,nil,errSession}
+  db:=sql.OpenDB(bindingConnector{connector{&fixture{}},p,true})
+  return db,func(){db.Close()},nil
+ });if e!=nil{t.Fatal(e)}
+ c,e:=b.Issue(p);if e!=nil{t.Fatal(e)}
+ for i:=0;i<brokerParallel*2;i++{
+  if _,_,e:=b.Resolve(context.Background(),sessionRequest(c));e==nil{t.Fatal("failed acquisition admitted")}
+ }
+ fail=false
+ _,release,e:=b.Resolve(context.Background(),sessionRequest(c));if e!=nil{t.Fatal("failed acquisitions leaked capacity",e)};release()
+}
