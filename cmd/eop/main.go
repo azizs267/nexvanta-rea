@@ -119,6 +119,8 @@ type Device struct {
 	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
 }
 type State struct {
+	AIPolicy AIPolicy `json:"ai_policy"`
+	AIAudit []AIAuditRecord `json:"ai_audit,omitempty"`
 	SecurityIncidents []SecurityIncident `json:"security_incidents,omitempty"`
 	SecurityEvaluation *SecurityEvaluation `json:"security_evaluation,omitempty"`
 	AdvisoryRisk map[string]AdvisoryRiskSet `json:"advisory_risk,omitempty"`
@@ -342,6 +344,8 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "source", "catalog_revision", "mappings"}
 	case *AdvisoryImport:
 		fields = []string{"expected_revision", "source", "as_of", "advisories"}
+	case *AIPolicyRequest:
+		fields = []string{"expected_revision", "approve_minimized_sharing"}
 	case *DiagnosticAssistantRequest:
 		fields = []string{"question", "device_id"}
 	case *MaintenanceRequest:
@@ -628,6 +632,9 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/reports/{id}", a.reportPage)
 	m.HandleFunc("GET /lab/unified-diagnostics/{id}", a.getUnifiedDiagnostics)
 	m.HandleFunc("GET /lab/diagnostic-hypotheses/{id}", a.getDiagnosticHypotheses)
+	m.HandleFunc("GET /lab/ai-governance", a.getAIGovernance)
+	m.HandleFunc("GET /lab/ai-governance-report", a.aiGovernancePage)
+	m.HandleFunc("POST /lab/ai-policy", a.changeAIPolicy)
 	m.HandleFunc("GET /lab/ai-gateway-status", a.getAIGatewayStatus)
 	m.HandleFunc("POST /lab/diagnostic-assistant", a.askDiagnosticAssistant)
 	m.HandleFunc("GET /lab/diagnostic-assistant", a.diagnosticAssistantPage)
