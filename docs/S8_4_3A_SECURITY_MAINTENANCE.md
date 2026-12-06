@@ -25,3 +25,7 @@ Existing v2-security-evaluate once/loop invokes refresh_security_reviews at star
 Real PostgreSQL integration reuses synthetic incident from prior test, checks cross-tenant denial, unassigned and stale transition denial, manager assignment, four audit rows and baseline receipt, pending/new inventory gate, match persists, no match unverified, catalog revision changed, stale report refresh/dedup, exhausted and disabled states. Restore fixture role bindings and disabled state before 24-table restore; retain historical assignee identity. Cumulative CI pending. No deployment, production SSO/web UI, external notification, verified maintenance outcome, live advisory feed, retention approval or release gate clearance. No automated patching.
 
 Next: reliability preventive-maintenance parity, security notification integration and historical incident knowledge with evidence and verified-outcome boundaries. Large fleet paging and capacity measurement remain separate gates.
+
+## Regression correction
+
+Initial candidate d875c51f35f018ce80bd1661ef1818425449db13 (CI 47640705497) passed Linux and native Windows but failed schema 15 migration: a catalog-head JOIN ON introduced duplicate tenant_id names before subsequent LEFT JOIN USING. Explicitly qualify security report joins by work tenant/device/source in both review functions. No tenant scope or evidence policy relaxed. Full corrected exact CI required before promotion.
