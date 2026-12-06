@@ -305,3 +305,11 @@ Corrected duplicate Go type name collision in boot correlation versus unified hy
 ## S6.3 early warning review (candidate)
 
 Admin GET /lab/early-warnings/{id} and /lab/early-warnings-report/{id} expose sustained CPU/RAM observations, increasing restart/application record counts, existing conditional capacity forecast and bounded retained review records. No calibrated prediction or new notification delivery. See docs/S6_3_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S6.3 validation update
+
+Full cumulative CI passed on c503338037cf16b7b2bc6845c37a519b1215e338 (Actions 47585600124); main was fast-forwarded.
+
+## S6.4 fleet proactive intelligence (candidate)
+
+Admin GET /lab/fleet-proactive and /lab/fleet-proactive-report expose distinct current early warning endpoints, source-separated rule categories, coverage, historical records and bounded prioritized review queues. No common cause, verified health or new delivery. See docs/S6_4_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
