@@ -1,0 +1,17 @@
+# S7.2 — PostgreSQL telemetry storage foundation (candidate)
+
+Parent S7.1 59fb6f482ca3851831124a5a9beba2b0af8b3f30 passed cumulative CI 47620152456. Canonical Source of Truth v1.0-rc1 unchanged. No new agent, no live deployment.
+
+## Measured S7.1 baseline
+Linux amd64, Go 1.23.2, AMD EPYC 9V74, benchmark suffix -2, one iteration per case. 100/1000/10000 synthetic devices: full heartbeat persistence 7.16/77.76/780.59 ms; fleet scan 0.47/5.11/48.13 ms; operations report 2.28/21.89/231.37 ms. At 10000 devices, persistence allocated 102574096 bytes/op (allocation volume, not peak resident memory). No production throughput inference.
+
+## Storage contract
+Migration db/migrations/0001_telemetry_inbox.up.sql creates schema, version ledger, tenant, endpoint and immutable-by-contract inbox row carrying receipt. Composite tenant/device foreign key; primary key tenant/device/stream/submission; unique tenant/receipt ID; device/stream/collection-time and tenant/acceptance-time indexes. Exact bytes stored as bytea, generated SHA-256; cap 32768 bytes, allowlisted streams, finite collected timestamp. No payload semantic validation yet. Database-generated receipt and acceptance timestamp, no processing guarantee. No partitioning or retention deletion yet: deleting inbox rows without durable tombstones could break retry identity.
+
+Function accept_telemetry checks enrolled enabled endpoint with shared row lock, inserts with conflict handling, returns original receipt for identical timestamp and bytes or rejects conflicting content. Same submission identifier on different tenant/device/stream is independent. Explicit READ COMMITTED transaction in Go database/sql adapter commits before returning receipt; ambiguous commit outcome must retry same identity, not generate a new key. PostgreSQL timestamp precision is microseconds; adapter requires exact microsecond input. Disable rejects even replay; authorization before lookup. Caller must authenticate tenant/device independently; table constraints are not tenant authorization or RLS. No application role grant or production connection configuration. Owner-only disposable DB tests. No driver linked or runtime path changed; existing lab continues using JSON. Do not point migration at existing production data.
+
+## Validation
+Go unit test validates envelope and unavailable database; SQL smoke applies migration to fresh PostgreSQL 16 CI service and tests duplicate receipt, content/timestamp conflict, same device ID across tenants, unknown/disabled endpoint, invalid stream, oversize, rollback, version. Eight concurrent separate psql connections must yield one original receipt and seven duplicates. SQL tests exercise actual function, not the Go adapter with a real driver. Full cumulative lab CI and PostgreSQL smoke must pass before promotion. Service image postgres:16 is a mutable major tag for disposable testing, not a pinned release artifact. No destructive down migration; reset disposable database only; production migration rollback/export/restore design pending.
+
+## Next
+S7.3 authenticate server-derived identity, select and pin driver, wire real integration tests and ingestion API, explicit receipt semantics, stream validation, rate/backpressure and client retry contract. S7.4 durable worker leases/projections/outbox, S7.5 tenant isolation and RBAC. Production database hosting, retention, encryption/backup, RPO/RTO, capacity benchmarks and Windows runtime remain unapproved or unverified.
