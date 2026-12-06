@@ -1,0 +1,9 @@
+# S8.5k — Proactive session health diagnostics (candidate)
+
+Base: S8.5j PR #11 exact candidate 80807ca760621eb61f6b1fd610dfeaf842f523dc; CI 47687484676 all three jobs and isolated cross-cluster restore passed; merge 5698b6e5c53918cb876d63e842ea796870e48326.
+
+EvaluateSessionHealth converts the trusted process-local SessionAuditSnapshot into at most five deterministic, ordered findings with stable code, severity, evidence confidence, observed count(s), possible cause and recommended operator action. Clock flag first, verification/provider failures next, pressure and repeated denials last. Severity and thresholds are provisional lab defaults inherited from S8.5j. Evidence confidence refers to a reported count or flag, never root-cause probability. No AI call, remediation, database query, endpoint or notification integration.
+
+A valid window is aligned to five-minute UTC boundaries, has exact five-minute length and contains the caller-supplied observation time. Invalid, missing, expired or future windows return insufficient evidence, retaining only an explicit clock regression warning when present. Empty/no-admission windows with no findings are insufficient evidence; successful admissions with no thresholds crossed do not prove health. Counts are authoritative rather than mutable derived threshold flags. Counter threshold calculations cannot overflow.
+
+Only trusted platform operators may consume this process-wide report. Not tenant-attributed and must not be published in tenant-scoped dashboards. No persisted history, cross-window trends, delivery, calibration, SSO/MFA or production integration. Tests cover simultaneous findings, priority, evidence counts, saturation, boundary validation, absent admissions, and below-threshold handling. Require exact candidate cumulative regression, race, Windows and PostgreSQL restore before merge. Schema 18 retained, schema 19 independently blocked. Production NO-GO.
