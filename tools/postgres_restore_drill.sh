@@ -27,6 +27,8 @@ SELECT 'diagnostic_report',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,''
 SELECT 'warning_incident',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class,rule),'')) FROM nexvanta.warning_incident t;
 SELECT 'warning_outbox',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class,rule),'')) FROM nexvanta.warning_outbox t;
 SELECT 'warning_workflow_audit',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class,rule,revision),'')) FROM nexvanta.warning_workflow_audit t;
+SELECT 'warning_delivery',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY delivery_id),'')) FROM nexvanta.warning_delivery t;
+SELECT 'warning_delivery_attempt',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY delivery_id,attempt),'')) FROM nexvanta.warning_delivery_attempt t;
 SELECT 'audit',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY audit_id),'')) FROM nexvanta.endpoint_access_audit t;
 SQL
 src < "$tmp/digest.sql" > "$tmp/before"
@@ -49,6 +51,7 @@ CREATE ROLE nx_restore_oid_padding_2 NOLOGIN;
 CREATE ROLE nexvanta_executor NOLOGIN;
 CREATE ROLE nexvanta_diagnostics NOLOGIN;
 CREATE ROLE nexvanta_evaluator NOLOGIN;
+CREATE ROLE nexvanta_notifier NOLOGIN;
 CREATE ROLE nexvanta_viewer NOLOGIN;
 CREATE ROLE nexvanta_technician NOLOGIN;
 CREATE ROLE nexvanta_manager NOLOGIN;
@@ -57,6 +60,7 @@ CREATE ROLE nexvanta_ingest NOLOGIN;
 CREATE ROLE nx_test_worker LOGIN;
 CREATE ROLE nx_test_diagnostics LOGIN;
 CREATE ROLE nx_test_evaluator LOGIN;
+CREATE ROLE nx_test_notifier LOGIN;
 CREATE ROLE nx_test_ingest LOGIN;
 CREATE ROLE nx_test_unbound LOGIN;
 CREATE ROLE nx_test_viewer LOGIN;
@@ -69,6 +73,7 @@ GRANT nexvanta_ingest TO nx_test_ingest;
 GRANT nexvanta_worker TO nx_test_worker;
 GRANT nexvanta_diagnostics TO nx_test_diagnostics,nexvanta_evaluator;
 GRANT nexvanta_evaluator TO nx_test_evaluator;
+GRANT nexvanta_notifier TO nx_test_notifier;
 SQL
 docker exec -i "$dest" pg_restore -U nexvanta_test -d nexvanta_test --exit-on-error --single-transaction < "$tmp/backup.dump" > /dev/null
 # No public access or login during restore; first verify fixture map, then rebind
@@ -96,4 +101,4 @@ dst < db/tests/restore_verify.sql > /dev/null
 dst < "$tmp/digest.sql" > "$tmp/after-replay"
 cmp -s "$tmp/before" "$tmp/after-replay" || { echo "replay changed restored data"; exit 1; }
 end="$(date +%s%N)"
-echo "RESTORE_RESULT tables=16 backup_bytes=$(wc -c < "$tmp/backup.dump") dump_ms=$(( (dump_end-start)/1000000 )) drill_ms=$(( (end-start)/1000000 )) receipt_replay=pass tenant_rebind=pass data_comparison=pass"
+echo "RESTORE_RESULT tables=18 backup_bytes=$(wc -c < "$tmp/backup.dump") dump_ms=$(( (dump_end-start)/1000000 )) drill_ms=$(( (end-start)/1000000 )) receipt_replay=pass tenant_rebind=pass data_comparison=pass"
