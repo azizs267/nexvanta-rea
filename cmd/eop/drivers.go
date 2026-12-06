@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"eop.local/s1lab/internal/telemetry"
 )
 
 const driverWindows = "windows_pnp_driver_snapshot"
@@ -91,17 +92,10 @@ func validDriver(d DriverTuple) bool {
 	return driverINF.MatchString(d.INF) && driverVersion.MatchString(d.Version)
 }
 func validateDrivers(s DriverSnapshot, now time.Time) error {
-	if !uuidRE.MatchString(s.DeviceID) || (s.Source != sourceFixture && s.Source != driverWindows) || s.CollectedAt.IsZero() || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) || s.Drivers == nil || len(s.Drivers) > driverLimit || (s.Complete && len(s.Drivers) == 0) {
-		return errors.New("invalid driver snapshot")
+	if !uuidRE.MatchString(s.DeviceID) || s.CollectedAt.IsZero() || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) {
+		return errors.New("invalid snapshot envelope")
 	}
-	seen := map[DriverTuple]bool{}
-	for _, d := range s.Drivers {
-		if !validDriver(d) || seen[d] {
-			return errors.New("invalid driver tuple")
-		}
-		seen[d] = true
-	}
-	return nil
+	return telemetry.ValidateDrivers(sharedDrivers(s),s.CollectedAt)
 }
 func sortDrivers(v []DriverTuple) {
 	sort.Slice(v, func(i, j int) bool {
