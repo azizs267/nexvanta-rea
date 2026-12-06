@@ -1,0 +1,11 @@
+# S6.5 — Preventive maintenance workflow (candidate)
+
+Parent validated S6.4 e8fd9014b2c112bbfaa22a51f5041eed39dc43bc (Actions 47586099044). Canonical Source of Truth unchanged; no additional agent.
+
+New accepted qualifying EW-CPU, EW-RAM, EW-RESTART or EW-APP observations propose one latched task per device/rule/source in the same atomic telemetry save, including when a historical early-warning record already exists. Maximum eight tasks per device; no startup backfill, new notifications, automatic execution, closure or capacity task duplication. EW-APP represents the rule, not an immutable application signature. Existing capacity workflow remains separate.
+
+Lab admin POST /lab/maintenance-tasks/{id}/{task}/workflow requires strict JSON expected_revision, action, assignee, disposition and rejects browser mutation headers. Actions assign (opaque team label), start, record_action (inspection_reported, maintenance_attempt_reported, investigation_inconclusive), resume. History cap 32, revision conflict protection, copy-on-write persistence. Resume records the contemporaneous unverified reassessment outcome. No actual identity routing or verified maintenance execution.
+
+Reassessment requires eligible same-source collection and receipt strictly after action. CPU/RAM: latest observation more than ten minutes after action and at least six consecutive post-action samples spanning five minutes with gaps <=2 minutes within trailing ten minutes. Restart/application: full 48-hour comparison window strictly after action; restart suppresses ambiguous/conflicting/unassigned boot evidence. Rule-level result is signal_persists or no_current_signal_unverified; absence of rule does not establish recovery, complete logs, or actual failure rate. Other statuses explicitly describe unavailable, pending or insufficient evidence. No automatic clear.
+
+Admin GET /lab/maintenance-tasks and /lab/maintenance-tasks/{id}, plus /lab/maintenance-report and /lab/maintenance-report/{id}, expose read-only task counts/history/current evidence/reassessment. Disabled and invalid-identity devices excluded; fleet scan guard; queue cap 100 and explicit omitted count. Current signals first, oldest task next. Four tests authored, cumulative CI required. Native Windows runtime and production performance/RBAC remain pending.
