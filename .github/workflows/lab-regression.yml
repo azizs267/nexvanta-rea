@@ -1,7 +1,7 @@
 name: Lab regression
 on:
   push:
-    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab, s4.10-drivers-lab, s4.11-software-lab, s4.12-cohorts-lab, s4.13-update-lab, s4.14-fleet-incidents-lab, s4.15-management-lab, s5.1-advisories-lab, s5.2-matching-lab, s5.3-exposure-lab, s5.4-risk-lab, s5.5-security-incidents-lab, s5.6-security-workflow-lab, s5.7-reassessment-lab, s5.8-security-knowledge-lab, s5.9-security-sla-lab, s5.10-security-dashboard-lab, s6.1-unified-diagnostics-lab, s6.2-diagnostic-hypotheses-lab, s6.3-early-warning-lab, s6.4-fleet-proactive-lab, s6.5-preventive-maintenance-lab, s6.6-diagnostic-knowledge-lab, s6.7-diagnostic-assistant-lab, s6.8-ai-gateway-lab, s6.9-ai-governance-lab, s6.10-operations-center-lab, s7.1-enterprise-architecture-lab, s7.2-postgres-storage-lab, s7.3-telemetry-ingestion-lab, s7.4-durable-workers-lab, s7.5-tenant-rbac-lab, s7.6-agent-lifecycle-lab, s7.7-enterprise-load-lab, s7.8-native-windows-lab, s7.9-operations-recovery-lab, s7.10-release-readiness-lab, s8.1-shared-telemetry-lab, s8.2-seven-stream-lab, s8.3-reliability-intelligence-lab, s8.3-performance-history-lab]
+    branches: [main, s4.8-fleet-lab, s4.9-inventory-lab, s4.10-drivers-lab, s4.11-software-lab, s4.12-cohorts-lab, s4.13-update-lab, s4.14-fleet-incidents-lab, s4.15-management-lab, s5.1-advisories-lab, s5.2-matching-lab, s5.3-exposure-lab, s5.4-risk-lab, s5.5-security-incidents-lab, s5.6-security-workflow-lab, s5.7-reassessment-lab, s5.8-security-knowledge-lab, s5.9-security-sla-lab, s5.10-security-dashboard-lab, s6.1-unified-diagnostics-lab, s6.2-diagnostic-hypotheses-lab, s6.3-early-warning-lab, s6.4-fleet-proactive-lab, s6.5-preventive-maintenance-lab, s6.6-diagnostic-knowledge-lab, s6.7-diagnostic-assistant-lab, s6.8-ai-gateway-lab, s6.9-ai-governance-lab, s6.10-operations-center-lab, s7.1-enterprise-architecture-lab, s7.2-postgres-storage-lab, s7.3-telemetry-ingestion-lab, s7.4-durable-workers-lab, s7.5-tenant-rbac-lab, s7.6-agent-lifecycle-lab, s7.7-enterprise-load-lab, s7.8-native-windows-lab, s7.9-operations-recovery-lab, s7.10-release-readiness-lab, s8.1-shared-telemetry-lab, s8.2-seven-stream-lab, s8.3-reliability-intelligence-lab, s8.3-performance-history-lab, s8.3-change-history-lab]
   pull_request:
     branches: [main]
 permissions:
@@ -153,6 +153,10 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test < db/migrations/0007_performance_history.up.sql
           result=$(docker exec "$PG_CONTAINER" psql -X -qAt -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test -c "SELECT count(*)=128 FROM nexvanta.performance_sample WHERE tenant_id='00000000-0000-0000-0000-000000000701'")
           test "$result" = t
+      - name: Apply bounded configuration change history migration
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test < db/migrations/0008_change_history.up.sql
       - name: Live database readiness and operational indicators
         env:
           GOTOOLCHAIN: local
@@ -168,6 +172,11 @@ jobs:
           GOTOOLCHAIN: local
           NEXVANTA_TEST_PG_DSN: postgres://nexvanta_test:disposable-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/nexvanta_test?sslmode=disable&connect_timeout=3
         run: go test -race -count=1 -v ./cmd/eop -run TestPostgresV2PerformanceHistory
+      - name: Configuration change history integration
+        env:
+          GOTOOLCHAIN: local
+          NEXVANTA_TEST_PG_DSN: postgres://nexvanta_test:disposable-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/nexvanta_test?sslmode=disable&connect_timeout=3
+        run: go test -race -count=1 -v ./cmd/eop -run TestPostgresV2ChangeHistory
       - name: Isolated cross-cluster backup and restore drill
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
