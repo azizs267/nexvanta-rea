@@ -329,3 +329,11 @@ Full cumulative CI passed on 044a9d1b508817ff954fa97a99c1242725ee047c (Actions 4
 ## S6.6 diagnostic knowledge review (candidate)
 
 Admin GET /lab/endpoint-knowledge/{id} and /lab/endpoint-knowledge-report/{id} expose validated retained maintenance attempts, later qualifying signals, current hypotheses and coarse same-rule/source peer context. No model training, verified fixes or autonomous remediation. See docs/S6_6_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S6.6 validation update
+
+Full cumulative CI passed on b48f98b19116db406d880d396fe46091822cb1c3 (Actions 47586964940); main was fast-forwarded.
+
+## S6.7 diagnostic assistant foundation (candidate)
+
+Admin POST /lab/diagnostic-assistant answers supported restart, endpoint summary, maintenance history and fleet questions using local deterministic reports. GET on the same path shows usage. No generative model, external provider, prompt storage or execution. See docs/S6_7_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
