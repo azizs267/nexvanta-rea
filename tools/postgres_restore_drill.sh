@@ -38,6 +38,8 @@ SELECT 'security_maintenance_audit',count(*),md5(coalesce(string_agg(to_jsonb(t)
 SELECT 'security_outbox',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class,cve),'')) FROM nexvanta.security_outbox t;
 SELECT 'security_delivery',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY delivery_id),'')) FROM nexvanta.security_delivery t;
 SELECT 'security_delivery_attempt',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY delivery_id,attempt),'')) FROM nexvanta.security_delivery_attempt t;
+SELECT 'warning_action_observation',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class,rule,action_revision,outcome),'')) FROM nexvanta.warning_action_observation t;
+SELECT 'security_action_observation',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class,cve,action_revision,outcome),'')) FROM nexvanta.security_action_observation t;
 SELECT 'audit',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY audit_id),'')) FROM nexvanta.endpoint_access_audit t;
 SQL
 src < "$tmp/digest.sql" > "$tmp/before"
@@ -113,4 +115,4 @@ dst < db/tests/restore_verify.sql > /dev/null
 dst < "$tmp/digest.sql" > "$tmp/after-replay"
 cmp -s "$tmp/before" "$tmp/after-replay" || { echo "replay changed restored data"; exit 1; }
 end="$(date +%s%N)"
-echo "RESTORE_RESULT tables=27 backup_bytes=$(wc -c < "$tmp/backup.dump") dump_ms=$(( (dump_end-start)/1000000 )) drill_ms=$(( (end-start)/1000000 )) receipt_replay=pass tenant_rebind=pass data_comparison=pass"
+echo "RESTORE_RESULT tables=29 backup_bytes=$(wc -c < "$tmp/backup.dump") dump_ms=$(( (dump_end-start)/1000000 )) drill_ms=$(( (end-start)/1000000 )) receipt_replay=pass tenant_rebind=pass data_comparison=pass"
