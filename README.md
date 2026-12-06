@@ -1,3 +1,9 @@
+# Current milestone — S8.4.6a local issue assistant (dependent candidate)
+
+Main validated S8.4.4 bb1f258 (schema 18). S8.4.5 schema 19 peer candidate remains unvalidated: CI workflow edit blocked, no run registered. S8.4.6a adds a read-only tenant-bound deterministic issue assistant, peer coverage and retained observations, fixed investigation checks. No new schema, no LLM/provider or deployment. See `docs/S8_4_6A_ISSUE_ASSISTANT.md`. Tests committed but not run; production NO-GO remains.
+
+---
+
 # Current milestone — S8.4.5 peer issue correlation (candidate)
 
 S8.4.4 bb1f25876d3fb9cc1ab803420919bcca0499ed00 passed cumulative CI (Actions 47643921715); main fast-forwarded. Schema 19 adds bounded same-tenant/source peer issue aggregates with current report fencing and independent historical outcomes. No causal inference, verified fixes, external AI or deployment. See `docs/S8_4_5_PEER_CORRELATION.md`. Exact CI pending; production NO-GO remains.
