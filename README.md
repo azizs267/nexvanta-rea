@@ -1,3 +1,9 @@
+# Current milestone — S7.1 enterprise architecture audit (candidate)
+
+S6.10 cumulative CI passed on 7b0882a50eb896a9267f0d6db00d959f22645120 (Actions 47619704745); main was fast-forwarded. Production blockers and proposed migration decisions are recorded in `docs/S7_1_ENTERPRISE_ARCHITECTURE_AUDIT.md`. Lab-only operation remains mandatory; no new runtime feature, database, production deployment or validated capacity claim. Synthetic baseline benchmark: `go test ./cmd/eop -run '^$' -bench '^BenchmarkArchitectureBaseline$' -benchtime=1x -count=3 -benchmem`. Full cumulative regression and benchmark sample required.
+
+---
+
 # EOP S4.6 — Post-action recovery observations
 
 Lab only. See `docs/S4_6_IMPLEMENTATION_STATUS.md` for the current scope, observation gates and reproducible checks. Quiet telemetry is not a verified fix; incidents remain awaiting verification. Previous README follows as historical reference.
