@@ -1,3 +1,9 @@
+# Current milestone — S8.4.4 historical incident knowledge (candidate)
+
+S8.4.3c a59389337f1b24716c2387cd9efc8ee851d22bcd passed cumulative CI (Actions 47642516138); main fast-forwarded. Schema 18 adds immutable first eligible post-action outcomes and tenant-scoped incident history. No verified fixes, peer correlation, production UI or deployment. See `docs/S8_4_4_INCIDENT_KNOWLEDGE.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.4.3c security notification integration (candidate)
 
 S8.4.3b 4e60d0afc08f27266200fdf4f2f798b8181c3ec1 passed cumulative CI (Actions 47641465111); main fast-forwarded. Schema 17 adds security opening outbox, freshness-gated delivery and bounded reminders with stable retry keys. No external delivery or deployment. See `docs/S8_4_3C_SECURITY_NOTIFICATION.md`. Exact CI pending; production NO-GO remains.
