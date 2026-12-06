@@ -1,3 +1,9 @@
+# Current milestone — S8.3.3a durable diagnostic evaluation (candidate)
+
+Corrected S8.3.2 d096c13439113cee1a7891dfc0da1a27010de9ea passed all CI (Actions 47634004366); main fast-forwarded. Schema 9 candidate adds generation-fenced work, opt-in backend evaluator, persisted latest report, latched warning incidents and transactional opening outbox. No delivery, periodic freshness scheduler, manager UI or deployment. See `docs/S8_3_3_DURABLE_EVALUATION.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.3.2 configuration change intelligence (candidate)
 
 S8.3.1 94b0d33c09a9443819ed8167b45dab2f4dd9ac73 passed cumulative CI (Actions 47632834354); main fast-forwarded. Schema 8 adds bounded same-source adjacent inventory history and driver/software diagnostic correlation. Hardware counter differences are contextual, not root cause. See `docs/S8_3_2_CHANGE_HISTORY.md`. Exact cumulative CI pending; production NO-GO remains.
