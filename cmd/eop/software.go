@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"eop.local/s1lab/internal/telemetry"
 )
 
 const softwareWindows = "windows_machine_software_snapshot"
@@ -94,17 +95,10 @@ func validSoftware(d SoftwareTuple) bool {
 	return softwareLabel.MatchString(d.Name) && softwareLabel.MatchString(d.Publisher) && softwareVersion.MatchString(d.Version) && strings.TrimSpace(d.Name) == d.Name && strings.TrimSpace(d.Publisher) == d.Publisher && strings.TrimSpace(d.Version) == d.Version
 }
 func validateSoftware(s SoftwareSnapshot, now time.Time) error {
-	if !uuidRE.MatchString(s.DeviceID) || (s.Source != sourceFixture && s.Source != softwareWindows) || s.CollectedAt.IsZero() || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) || s.Software == nil || len(s.Software) > softwareLimit || (s.Complete && len(s.Software) == 0) {
-		return errors.New("invalid software snapshot")
+	if !uuidRE.MatchString(s.DeviceID) || s.CollectedAt.IsZero() || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) {
+		return errors.New("invalid snapshot envelope")
 	}
-	seen := map[SoftwareTuple]bool{}
-	for _, d := range s.Software {
-		if !validSoftware(d) || seen[d] {
-			return errors.New("invalid software tuple")
-		}
-		seen[d] = true
-	}
-	return nil
+	return telemetry.ValidateSoftware(sharedSoftware(s),s.CollectedAt)
 }
 func sortSoftware(v []SoftwareTuple) {
 	sort.Slice(v, func(i, j int) bool {
