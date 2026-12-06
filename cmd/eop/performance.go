@@ -20,7 +20,21 @@ const performanceWindow = telemetry.PerformanceWindow
 
 // Percentages in basis points (10000 = 100%). Disk is Windows OS-volume capacity,
 // not I/O utilization, physical device health, or a failure predictor.
-type PerformanceSample = telemetry.PerformanceSample
+// Keep the v1 local named type for existing composite literals and JSON API.
+type PerformanceSample telemetry.PerformanceSample
+
+func (s *PerformanceSample) UnmarshalJSON(b []byte) error {
+	return (*telemetry.PerformanceSample)(s).UnmarshalJSON(b)
+}
+
+func sharedPerformance(source string, samples []PerformanceSample) telemetry.Performance {
+	p:=telemetry.Performance{Source:source}
+	if samples!=nil {
+		p.Samples=make([]telemetry.PerformanceSample,len(samples))
+		for i,s:=range samples {p.Samples[i]=telemetry.PerformanceSample(s)}
+	}
+	return p
+}
 
 type PerformanceSnapshot struct {
 	DeviceID    string              `json:"device_id"`
@@ -37,7 +51,7 @@ func validatePerformance(s PerformanceSnapshot, now time.Time) error {
 	if !uuidRE.MatchString(s.DeviceID) || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) {
 		return errors.New("invalid performance envelope")
 	}
-	return telemetry.ValidatePerformance(telemetry.Performance{Source:s.Source,Samples:s.Samples},s.CollectedAt)
+	return telemetry.ValidatePerformance(sharedPerformance(s.Source,s.Samples),s.CollectedAt)
 }
 func (a *app) ingestPerformance(w http.ResponseWriter, r *http.Request) {
 	if r.TLS == nil || len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
