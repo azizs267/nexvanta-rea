@@ -30,6 +30,7 @@ DECLARE a record;
 BEGIN
     SELECT * INTO a FROM nexvanta.accept_authenticated_telemetry(decode(repeat('ab',32),'hex'),'heartbeat','00000000-0000-0000-0000-000000000085','2026-01-01T00:00:00Z',convert_to('{}','UTF8'));
     IF a.duplicate THEN RAISE EXCEPTION 'unexpected duplicate'; END IF;
+    PERFORM nexvanta.accept_authenticated_telemetry(decode(repeat('ab',32),'hex'),'heartbeat','00000000-0000-0000-0000-000000000086','2026-01-01T00:00:01Z',convert_to('{"boot_id":"00000000-0000-0000-0000-000000000083","version":"lab","capabilities":["heartbeat"],"policy_revision":0,"spool_depth":0}','UTF8'));
     BEGIN
         PERFORM nexvanta.accept_telemetry('00000000-0000-0000-0000-000000000082','00000000-0000-0000-0000-000000000083','heartbeat','00000000-0000-0000-0000-000000000085','2026-01-01T00:00:00Z',convert_to('{}','UTF8'));
         RAISE EXCEPTION 'direct tenant selection allowed';
@@ -51,6 +52,9 @@ BEGIN
     SELECT * INTO j FROM nexvanta.claim_telemetry();
     IF NOT FOUND OR j.tenant_id<>'00000000-0000-0000-0000-000000000081'::uuid THEN RAISE EXCEPTION 'restricted worker claim missing'; END IF;
     IF NOT nexvanta.finish_telemetry(j.tenant_id,j.receipt_id,j.lease_token,'invalid_payload') THEN RAISE EXCEPTION 'restricted worker finish denied'; END IF;
+    SELECT * INTO j FROM nexvanta.claim_telemetry();
+    IF NOT FOUND OR j.tenant_id<>'00000000-0000-0000-0000-000000000081'::uuid THEN RAISE EXCEPTION 'restricted worker second claim missing'; END IF;
+    IF NOT nexvanta.finish_telemetry(j.tenant_id,j.receipt_id,j.lease_token,'validated_heartbeat') THEN RAISE EXCEPTION 'restricted worker projection denied'; END IF;
     PERFORM nexvanta.worker_stats();
     BEGIN
         PERFORM payload FROM nexvanta.telemetry_inbox;
@@ -69,9 +73,10 @@ SET nexvanta.tenant_id='00000000-0000-0000-0000-000000000082';
 SET ROLE nexvanta_manager;
 DO $$
 BEGIN
-    IF nexvanta.session_tenant()<>'00000000-0000-0000-0000-000000000081'::uuid OR (SELECT count(*) FROM nexvanta.endpoint)<>1 THEN RAISE EXCEPTION 'manager tenant binding failed'; END IF;
+    IF nexvanta.session_tenant() IS DISTINCT FROM '00000000-0000-0000-0000-000000000081'::uuid OR (SELECT count(*) FROM nexvanta.endpoint)<>1 THEN RAISE EXCEPTION 'manager tenant binding failed'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.endpoint WHERE tenant_id='00000000-0000-0000-0000-000000000082') THEN RAISE EXCEPTION 'cross tenant read'; END IF;
-    IF (SELECT count(receipt_id) FROM nexvanta.telemetry_job)<>1 OR (SELECT count(*) FROM nexvanta.processing_outbox)<>1 THEN RAISE EXCEPTION 'tenant job scope wrong'; END IF;
+    IF (SELECT count(receipt_id) FROM nexvanta.telemetry_job)<>2 OR (SELECT count(*) FROM nexvanta.processing_outbox)<>1 THEN RAISE EXCEPTION 'tenant job scope wrong'; END IF;
+    IF (SELECT count(*) FROM nexvanta.telemetry_projection)<>1 THEN RAISE EXCEPTION 'manager projection missing'; END IF;
     IF nexvanta.set_endpoint_enabled('00000000-0000-0000-0000-000000000084',true,false) THEN RAISE EXCEPTION 'cross tenant write'; END IF;
     IF NOT nexvanta.set_endpoint_enabled('00000000-0000-0000-0000-000000000083',true,false) THEN RAISE EXCEPTION 'own manager write failed'; END IF;
     IF nexvanta.set_endpoint_enabled('00000000-0000-0000-0000-000000000083',true,false) THEN RAISE EXCEPTION 'stale write accepted'; END IF;
@@ -101,6 +106,7 @@ SET SESSION AUTHORIZATION nx_test_technician;
 DO $$
 BEGIN
     IF (SELECT count(*) FROM nexvanta.endpoint WHERE enabled)<>2 THEN RAISE EXCEPTION 'other tenant was modified or hidden'; END IF;
+    IF EXISTS(SELECT 1 FROM nexvanta.telemetry_projection) THEN RAISE EXCEPTION 'cross tenant projection leakage'; END IF;
     IF (SELECT count(receipt_id) FROM nexvanta.telemetry_job)<>0 OR (SELECT count(*) FROM nexvanta.processing_outbox)<>0 THEN RAISE EXCEPTION 'cross tenant job leakage'; END IF;
     BEGIN
         PERFORM nexvanta.set_endpoint_enabled('00000000-0000-0000-0000-000000000083',true,false);
@@ -117,7 +123,7 @@ SET SESSION AUTHORIZATION nx_test_viewer;
 DO $$
 BEGIN
     IF (SELECT count(*) FROM nexvanta.endpoint)<>1 THEN RAISE EXCEPTION 'viewer own tenant missing'; END IF;
-    PERFORM receipt_id FROM nexvanta.telemetry_projection;
+    IF (SELECT count(*) FROM nexvanta.telemetry_projection)<>1 THEN RAISE EXCEPTION 'viewer projection missing'; END IF;
     BEGIN
         PERFORM receipt_id FROM nexvanta.telemetry_job;
         RAISE EXCEPTION 'viewer job details allowed';
