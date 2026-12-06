@@ -85,7 +85,7 @@ func oneHeader(r *http.Request,name string) string {
 // Reject duplicate object keys, including nested keys, and bounded depth.
 // No identity fields at the root: identity belongs to verified TLS only.
 // This validates structure, not stream-specific telemetry semantics.
-func validObject(b []byte) bool {
+func ValidPayloadObject(b []byte) bool {
 	d:=json.NewDecoder(bytes.NewReader(b))
 	d.UseNumber()
 	var value func(int,bool)bool
@@ -136,7 +136,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter,r *http.Request) {
 		if errors.As(e,&limit) {reject(w,413,"payload_too_large")} else {reject(w,400,"invalid_body")}
 		return
 	}
-	if !utf8.Valid(b) || !json.Valid(b) || !validObject(b) {reject(w,422,"invalid_payload_object");return}
+	if !utf8.Valid(b) || !json.Valid(b) || !ValidPayloadObject(b) {reject(w,422,"invalid_payload_object");return}
 	if h.inbox==nil {reject(w,503,"storage_unavailable");return}
 	ctx,cancel:=context.WithTimeout(r.Context(),AdmissionTimeout);defer cancel()
 	out,e:=h.inbox.AcceptCertificate(ctx,fp,storage.Submission{Stream:stream,ID:id,CollectedAt:collected.UTC(),Payload:b})
