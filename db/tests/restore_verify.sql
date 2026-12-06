@@ -2,7 +2,7 @@
 -- Run only in restored synthetic CI cluster after explicit role reconciliation.
 DO $$
 BEGIN
-    IF (SELECT max(version) FROM nexvanta.schema_version)<>10 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
+    IF (SELECT max(version) FROM nexvanta.schema_version)<>11 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_inbox i LEFT JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id) WHERE j.receipt_id IS NULL) THEN RAISE EXCEPTION 'lost job'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_job WHERE status IN ('pending','leased')) THEN RAISE EXCEPTION 'unexpected outstanding fixture job'; END IF;
     IF (SELECT count(*) FROM nexvanta.telemetry_inbox WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>256 THEN RAISE EXCEPTION 'load receipts missing'; END IF;
@@ -153,5 +153,26 @@ RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION nx_test_evaluator;
 DO $$ BEGIN
  IF NOT has_function_privilege(session_user,'nexvanta.refresh_diagnostics()','EXECUTE') THEN RAISE EXCEPTION 'refresh grant missing'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+
+DO $$ BEGIN
+ IF (SELECT count(*) FROM nexvanta.warning_delivery WHERE status='delivered')<>3 OR
+ (SELECT count(*) FROM nexvanta.warning_delivery WHERE status='exhausted')<>1 OR
+ (SELECT count(*) FROM nexvanta.warning_delivery WHERE status='suppressed')<>2 OR
+ (SELECT count(*) FROM nexvanta.warning_delivery_attempt)<>7 THEN RAISE EXCEPTION 'restored delivery ledger mismatch'; END IF;
+END $$;
+SET SESSION AUTHORIZATION nx_test_notifier;
+DO $$ BEGIN
+ IF NOT has_function_privilege(session_user,'nexvanta.claim_warning_delivery()','EXECUTE') THEN RAISE EXCEPTION 'restored notifier grant missing'; END IF;
+ BEGIN
+  PERFORM delivery_id FROM nexvanta.warning_delivery;
+  RAISE EXCEPTION 'notifier direct delivery read allowed';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_manager;
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM nexvanta.review_warning_deliveries('00000000-0000-0000-0000-000000000083')) THEN RAISE EXCEPTION 'revoked manager delivery access'; END IF;
 END $$;
 RESET SESSION AUTHORIZATION;
