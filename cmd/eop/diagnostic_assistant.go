@@ -22,6 +22,8 @@ type AssistantFact struct {
 	Statement string `json:"statement"`
 }
 type DiagnosticAssistantAnswer struct {
+	ProviderStatus string `json:"provider_status,omitempty"`
+	ProviderPlan *AIPlan `json:"provider_plan,omitempty"`
 	AsOf time.Time `json:"as_of"`
 	Mode string `json:"mode"`
 	Intent string `json:"intent"`
@@ -57,7 +59,7 @@ func validAssistantQuestion(q string) bool {
 }
 
 func makeDiagnosticAssistant(s State,in DiagnosticAssistantRequest,now time.Time)(DiagnosticAssistantAnswer,int) {
-	r:=DiagnosticAssistantAnswer{AsOf:now,Mode:"local_deterministic",Intent:assistantIntent(in.Question),Status:"unsupported_question",Answer:"This lab supports only the listed diagnostic questions. No commands or arbitrary queries are executed.",Facts:[]AssistantFact{},NextChecks:[]string{},Limitation:"Local rule-based answer, not an LLM or verified diagnosis. Evidence is bounded and source labels are asserted. Missing evidence or no signal does not establish health. No external provider, prompt storage, automatic action or root cause claim. References identify the report and observation within this response."}
+	r:=DiagnosticAssistantAnswer{AsOf:now,Mode:"local_deterministic",Intent:assistantIntent(in.Question),Status:"unsupported_question",Answer:"This lab supports only the listed diagnostic questions. No commands or arbitrary queries are executed.",Facts:[]AssistantFact{},NextChecks:[]string{},Limitation:"Local rule-based answer, not an LLM or verified diagnosis. Evidence is bounded and source labels are asserted. Missing evidence or no signal does not establish health. No prompt storage, automatic action or root cause claim. References identify the report and observation within this response."}
 	if !validAssistantQuestion(in.Question) {return r,422}
 	if in.DeviceID!="" && !uuidRE.MatchString(in.DeviceID) {return r,422}
 	if r.Intent=="" {return r,200}
@@ -125,10 +127,12 @@ func (a *app) askDiagnosticAssistant(w http.ResponseWriter,r *http.Request) {
 	out,code:=makeDiagnosticAssistant(a.s.s,in,time.Now().UTC())
 	a.s.mu.Unlock()
 	if code!=200 {fail(w,code,"assistant request rejected");return}
+	out.ProviderPlan,out.ProviderStatus=a.aiGateway.plan(r.Context(),out)
+	if a.aiGateway!=nil {out.Limitation+=" Configured loopback planner receives bounded minimized evidence and can select indices only; the local answer and all facts remain authoritative. No direct cloud connection."}
 	jsonOut(w,200,out)
 }
 
-var diagnosticAssistantHelp=template.Must(template.New("diagnostic-assistant").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Diagnostic assistant lab</title><style>body{font:16px system-ui;max-width:900px;margin:2rem auto;padding:1rem;color:#172337}p{line-height:1.5}pre{white-space:pre-wrap;background:#eee;padding:1rem}</style><a href="/lab/management-report">Management</a><h1>Diagnostic assistant lab</h1><p>Local deterministic assistant; no external AI provider or arbitrary command execution. Authorized API clients may POST application/json to /lab/diagnostic-assistant with question and device_id (empty for fleet). Browser submission not supported. No prompt history is stored by the assistant.</p><h2>Supported question examples</h2><ul><li>Why does my system keep restarting?</li><li>Summarize endpoint diagnostics</li><li>Has this problem happened before?</li><li>Which endpoints need preventive maintenance?</li></ul><p>Use an enrolled endpoint UUID for endpoint questions. Responses include evidence references, source class, limitations and next checks. No confirmed cause or health guarantee.</p><pre>{"question":"Which endpoints need preventive maintenance?","device_id":""}</pre></html>`))
+var diagnosticAssistantHelp=template.Must(template.New("diagnostic-assistant").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Diagnostic assistant lab</title><style>body{font:16px system-ui;max-width:900px;margin:2rem auto;padding:1rem;color:#172337}p{line-height:1.5}pre{white-space:pre-wrap;background:#eee;padding:1rem}</style><a href="/lab/management-report">Management</a><h1>Diagnostic assistant lab</h1><p>Local deterministic assistant; optional loopback planner selects evidence indices only. No direct cloud provider or arbitrary command execution. <a href="/lab/ai-gateway-status">Gateway counters</a>. Authorized API clients may POST application/json to /lab/diagnostic-assistant with question and device_id (empty for fleet). Browser submission not supported. No prompt history is stored by the assistant.</p><h2>Supported question examples</h2><ul><li>Why does my system keep restarting?</li><li>Summarize endpoint diagnostics</li><li>Has this problem happened before?</li><li>Which endpoints need preventive maintenance?</li></ul><p>Use an enrolled endpoint UUID for endpoint questions. Responses include evidence references, source class, limitations and next checks. No confirmed cause or health guarantee.</p><pre>{"question":"Which endpoints need preventive maintenance?","device_id":""}</pre></html>`))
 func (a *app) diagnosticAssistantPage(w http.ResponseWriter,r *http.Request) {
 	if !a.admin(w,r) {return}
 	w.Header().Set("Content-Type","text/html; charset=utf-8")
