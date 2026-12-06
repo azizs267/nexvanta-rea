@@ -50,3 +50,26 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET SESSION AUTHORIZATION;
+
+-- Restored diagnostic function grants, source scope and raw-read restriction.
+SET SESSION AUTHORIZATION nx_test_diagnostics;
+DO $$
+BEGIN
+ IF (SELECT count(*) FROM nexvanta.diagnostic_evidence('00000000-0000-0000-0000-000000000701','00000000-0000-0000-0000-000000000720','synthetic') WHERE stream='performance' AND payload IS NOT NULL)<>1 THEN
+  RAISE EXCEPTION 'restored diagnostic evidence missing';
+ END IF;
+ BEGIN
+  PERFORM payload FROM nexvanta.telemetry_inbox;
+  RAISE EXCEPTION 'restored diagnostic raw table access allowed';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_viewer;
+DO $$
+BEGIN
+ BEGIN
+  PERFORM nexvanta.diagnostic_evidence(NULL,NULL,'native');
+  RAISE EXCEPTION 'tenant viewer diagnostic function access allowed';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
