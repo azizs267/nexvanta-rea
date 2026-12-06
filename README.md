@@ -1,3 +1,9 @@
+# Current milestone — S8.3.1 historical performance intelligence (candidate)
+
+S8.3 fe18cd2daccaef8e69ded252d016f3ffa8e10f43 passed cumulative CI (Actions 47632189471); main fast-forwarded. Schema 7 candidate retains source-scoped validated samples and connects bounded historical evidence to existing CPU/RAM pressure and conditional disk capacity rules. Conflict/uncertainty suppresses performance review. See `docs/S8_3_1_PERFORMANCE_HISTORY.md`. Exact cumulative CI pending, no production deployment.
+
+---
+
 # Current milestone — S8.3 reliability intelligence bridge (candidate)
 
 S8.2 0f13b4bc7c4c78b46f9b0e4e05b339250c3a6df8 passed cumulative CI (Actions 47631531222); main fast-forwarded. Schema 6 and read-only source-scoped PostgreSQL diagnostics use existing S6 rules, with restricted backend role and parity tests. No durable historical forecasting or warning/incident persistence yet. See `docs/S8_3_RELIABILITY_INTELLIGENCE.md`. Exact cumulative CI pending. Production NO-GO remains.
