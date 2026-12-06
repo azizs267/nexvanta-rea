@@ -313,3 +313,11 @@ Full cumulative CI passed on c503338037cf16b7b2bc6845c37a519b1215e338 (Actions 4
 ## S6.4 fleet proactive intelligence (candidate)
 
 Admin GET /lab/fleet-proactive and /lab/fleet-proactive-report expose distinct current early warning endpoints, source-separated rule categories, coverage, historical records and bounded prioritized review queues. No common cause, verified health or new delivery. See docs/S6_4_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S6.4 validation update
+
+Full cumulative CI passed on e8fd9014b2c112bbfaa22a51f5041eed39dc43bc (Actions 47586099044); main was fast-forwarded.
+
+## S6.5 preventive maintenance workflow (candidate)
+
+Accepted early warning observations propose bounded maintenance tasks. Authorized lab workflow tracks assignment, reported action, fresh same-source reassessment and history; read-only manager report at /lab/maintenance-report. No verified recovery, actual maintenance execution or new delivery. See docs/S6_5_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
