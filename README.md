@@ -1,3 +1,9 @@
+# Current milestone — S8.4.6d historical governance audit replay (dependent candidate)
+
+Main validated S8.4.4 bb1f258 (schema 18). Schema 19 cumulative CI remains blocked. Historical cooldown and policy consistency defects reproduced and corrected; all four standalone governance tests pass with race detector, exact source blobs checked. No database persistence, provider transport, new migration or deployment. See `docs/S8_4_6D_GOVERNANCE_AUDIT_REPLAY.md` for owner CI handoff. Production NO-GO.
+
+---
+
 # Current milestone — S8.4.6c offline AI governance contract (dependent candidate)
 
 Main validated S8.4.4 bb1f258 (schema 18). Schema 19 cumulative CI remains blocked. New `internal/diagnosticgovernance` package defines pure approval, reservation, budget, circuit and completion transitions. Two local race-enabled unit tests passed; no durable storage, authorization integration, transport or actual provider approval. See `docs/S8_4_6C_AI_GOVERNANCE_CONTRACT.md`. Production NO-GO.
