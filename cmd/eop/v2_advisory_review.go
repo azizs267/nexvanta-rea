@@ -9,6 +9,7 @@ import (
  "io"
  "os"
  "time"
+ "unicode/utf8"
 
  "eop.local/s1lab/internal/telemetry"
 )
@@ -34,13 +35,22 @@ const v2BundleMax=128*1024
 
 func decodeV2AdvisoryBundle(raw []byte)(V2AdvisoryBundle,error){
  var b V2AdvisoryBundle
- if len(raw)==0 || len(raw)>v2BundleMax{return b,errors.New("invalid advisory bundle size")}
+ if len(raw)==0 || len(raw)>v2BundleMax || !utf8.Valid(raw){return b,errors.New("invalid advisory bundle size")}
  // Use structural duplicate-key checks without admission's telemetry size cap.
  // All nested typed objects additionally reject unknown fields.
  if !telemetry.ValidPayloadObject(raw){return b,errors.New("invalid advisory bundle object")}
  var fields map[string]json.RawMessage
  if json.Unmarshal(raw,&fields)!=nil || len(fields)!=3 || len(fields["catalog"])==0 || len(fields["mapping"])==0 || len(fields["risk"])==0 ||
  bytes.Equal(bytes.TrimSpace(fields["catalog"]),[]byte("null")) || bytes.Equal(bytes.TrimSpace(fields["mapping"]),[]byte("null")){return b,errors.New("invalid advisory bundle fields")}
+ exactFields:=func(raw json.RawMessage,keys ...string)bool{
+  var m map[string]json.RawMessage
+  if json.Unmarshal(raw,&m)!=nil || len(m)!=len(keys){return false}
+  for _,k:=range keys{v,ok:=m[k];if !ok || bytes.Equal(bytes.TrimSpace(v),[]byte("null")){return false}}
+  return true
+ }
+ if !exactFields(fields["catalog"],"revision","source","as_of","imported_at","actor","normalized_sha256","advisories") ||
+ !exactFields(fields["mapping"],"revision","source","catalog_revision","catalog_sha256","reviewed_at","actor","mappings") ||
+ (!bytes.Equal(bytes.TrimSpace(fields["risk"]),[]byte("null")) && !exactFields(fields["risk"],"revision","source","catalog_revision","catalog_sha256","reviewed_at","actor","records")){return b,errors.New("invalid advisory metadata fields")}
  d:=json.NewDecoder(bytes.NewReader(raw));d.DisallowUnknownFields()
  if d.Decode(&b)!=nil || d.Decode(new(any))!=io.EOF{return b,errors.New("invalid advisory bundle JSON")}
  c,m:=b.Catalog,b.Mapping
