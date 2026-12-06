@@ -856,6 +856,12 @@ func main() {
 	case "v2-evaluate":
 		if len(args)!=2 {log.Fatal("v2-evaluate once|loop")}
 		must(evaluatorV2Lab(args[1]))
+	case "v2-advisory-publish":
+		if len(args)!=4 {log.Fatal("v2-advisory-publish TENANT EXPECTED_REVISION BUNDLE_JSON")}
+		must(publishV2AdvisoryLab(args[1],args[2],args[3]))
+	case "v2-advisory-stored-review":
+		if len(args)!=4 {log.Fatal("v2-advisory-stored-review TENANT DEVICE native|synthetic")}
+		must(storedV2AdvisoryLab(args[1],args[2],args[3]))
 	case "v2-advisory-review":
 		if len(args)!=5 {log.Fatal("v2-advisory-review TENANT DEVICE native|synthetic BUNDLE_JSON")}
 		must(advisoryV2Lab(args[1],args[2],args[3],args[4]))
