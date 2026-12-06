@@ -2,7 +2,7 @@
 -- Run only in restored synthetic CI cluster after explicit role reconciliation.
 DO $$
 BEGIN
-    IF (SELECT max(version) FROM nexvanta.schema_version)<>8 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
+    IF (SELECT max(version) FROM nexvanta.schema_version)<>9 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_inbox i LEFT JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id) WHERE j.receipt_id IS NULL) THEN RAISE EXCEPTION 'lost job'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_job WHERE status IN ('pending','leased')) THEN RAISE EXCEPTION 'unexpected outstanding fixture job'; END IF;
     IF (SELECT count(*) FROM nexvanta.telemetry_inbox WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>256 THEN RAISE EXCEPTION 'load receipts missing'; END IF;
@@ -107,5 +107,25 @@ BEGIN
   PERFORM nexvanta.diagnostic_change_history(NULL,NULL,'drivers','synthetic_fixture',NULL);
   RAISE EXCEPTION 'tenant viewer change history access allowed';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
+
+DO $$
+BEGIN
+ IF (SELECT count(*) FROM nexvanta.warning_incident)<>4 OR (SELECT count(*) FROM nexvanta.warning_outbox)<>4 OR (SELECT count(*) FROM nexvanta.diagnostic_report)<>1 THEN
+  RAISE EXCEPTION 'restored diagnostic state mismatch';
+ END IF;
+END $$;
+SET SESSION AUTHORIZATION nx_test_diagnostics;
+DO $$ BEGIN
+ BEGIN
+  PERFORM nexvanta.claim_diagnostic();
+  RAISE EXCEPTION 'read-only role gained evaluator access';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_evaluator;
+DO $$ BEGIN
+ IF NOT pg_has_role(session_user,'nexvanta_diagnostics','MEMBER') OR NOT has_function_privilege(session_user,'nexvanta.claim_diagnostic()','EXECUTE') THEN RAISE EXCEPTION 'restored evaluator grants missing'; END IF;
 END $$;
 RESET SESSION AUTHORIZATION;
