@@ -1,3 +1,9 @@
+# Current milestone — S7.2 PostgreSQL storage foundation (candidate)
+
+S7.1 regression and synthetic benchmark passed on 59fb6f482ca3851831124a5a9beba2b0af8b3f30 (Actions 47620152456); main was fast-forwarded. New disposable PostgreSQL 16 migration, database/sql storage interface and transactional inbox receipt function; SQL integration smoke in CI. Existing lab runtime remains unchanged. Driver integration, production authorization and deployment pending. See `docs/S7_2_STORAGE_FOUNDATION.md`. Full cumulative CI required.
+
+---
+
 # Current milestone — S7.1 enterprise architecture audit (candidate)
 
 S6.10 cumulative CI passed on 7b0882a50eb896a9267f0d6db00d959f22645120 (Actions 47619704745); main was fast-forwarded. Production blockers and proposed migration decisions are recorded in `docs/S7_1_ENTERPRISE_ARCHITECTURE_AUDIT.md`. Lab-only operation remains mandatory; no new runtime feature, database, production deployment or validated capacity claim. Synthetic baseline benchmark: `go test ./cmd/eop -run '^$' -bench '^BenchmarkArchitectureBaseline$' -benchtime=1x -count=3 -benchmem`. Full cumulative regression and benchmark sample required.
