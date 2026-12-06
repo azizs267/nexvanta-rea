@@ -345,3 +345,11 @@ Full cumulative CI passed on e01a852126cb14c41b67f9786975ffac430793b1 (Actions 4
 ## S6.8 controlled AI planner gateway (candidate)
 
 Opt-in serve-ai LAB http://127.0.0.1:PORT/diagnostic-plan MODEL permits a loopback planner to select bounded local evidence/check indices. Complete local answer remains authoritative, with validated response, timeout and request-budget fallback. No actual model adapter or direct cloud integration. See docs/S6_8_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S6.8 validation update
+
+Full cumulative CI passed on 6aedbcc1e2056aa3b32694015ff6dfc51a4a1d64 (Actions 47589074687); main was fast-forwarded.
+
+## S6.9 AI governance (candidate)
+
+Explicit configuration-bound lab approval at POST /lab/ai-policy, durable pre-dispatch reservation, daily and retained-audit budgets, circuit breaker and read-only manager report at /lab/ai-governance-report. No cloud provider or actual model integration. See docs/S6_9_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
