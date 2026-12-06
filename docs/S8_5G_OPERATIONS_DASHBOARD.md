@@ -1,0 +1,11 @@
+# S8.5g — Server-rendered operations dashboard (candidate)
+
+Base: validated S8.5f 4eeed3b780a03592aa827002e422ee7992b2d5b2, CI 47669751806 all three jobs passed; actual PostgreSQL-backed investigation HTTP tests for enabled and disabled security endpoints passed. Restore: 29 tables, 302716 bytes, 113ms dump, 3393ms lab drill. Main fast-forwarded without force. Schema 18 retained. Independent schema 19 PR #1 remains blocked.
+
+## Dashboard
+
+GET /v2/management/dashboard renders an actual server-side HTML view using Go html/template, a required trusted SessionResolver and the existing read-only tenant-scoped adapters. It provides reliability/security queue navigation, endpoint incident list and per-issue maintenance history, source-class labels and bounded continuation links. It does not count a page as the fleet, treat recent evaluation as health, or claim verified repair. No raw reports, receipt IDs, actor identities, browser token storage, external CDN or JavaScript. Uses context-specific template escaping and internally generated same-path query links. Strict query and cursor validation before session acquisition, five-second context, generic errors, no-store, nosniff, no-referrer, frame denial, restrictive CSP (inline CSS only), output size check. No listener or real authentication implementation; resolver must be independently authenticated and correctly bound, honor cancellation and release resources. No remote commands or mutation.
+
+## Validation
+
+New unit tests cover request rejection, required session, successful simulated queue read, resource release, template escaping and pagination links. Existing enabled/disabled real PostgreSQL history fixture additionally renders queue, populated security incident and maintenance history views with in-process httptest and a fixture resolver; checks generic missing-device response and no raw identifier fields. Candidate tests committed, not yet executed. Browser visual/accessibility testing, production authentication, reliability populated history view, real listener and deployment remain pending. Require exact cumulative CI and restore before promotion. No workflow change, schema migration, additional agent or AI provider dispatch. Source of Truth v1.0-rc1 unchanged; production NO-GO.
