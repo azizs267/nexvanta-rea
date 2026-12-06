@@ -30,7 +30,7 @@ func TestPostgresV2ChangeHistory(t *testing.T){
  if _,e=owner.ExecContext(ctx,"INSERT INTO nexvanta.tenant(tenant_id) VALUES($1)",tenant);e!=nil{t.Fatal(e)}
  if _,e=owner.ExecContext(ctx,"INSERT INTO nexvanta.endpoint(tenant_id,device_id) VALUES($1,$2)",tenant,id);e!=nil{t.Fatal(e)}
  n:=time.Now().UTC().Truncate(time.Microsecond)
- old:=n.Add(-time.Hour)
+ old:=n.Add(-5*time.Minute)
  in:=storage.PostgresInbox{DB:owner}
  submit:=func(stream string,at time.Time,body string)storage.Receipt{
   t.Helper()
@@ -63,6 +63,30 @@ func TestPostgresV2ChangeHistory(t *testing.T){
  submit("drivers",n,driverOld)
  if lookup("synthetic")["drivers"].Status!="conflicting_snapshot"{t.Fatal("conflicting receipt not suppressed")}
  submit("software",n.Add(-time.Minute),`{"source":"synthetic_fixture","complete":false,"software":[]}`)
+ // Delayed arrival of the earlier observation must not be treated as
+ // an ordered change history. Capture another current observation after it
+ // to isolate the incomplete-baseline gate.
+ if lookup("synthetic")["software"].Status!="stale_or_unordered_snapshot"{t.Fatal("out-of-order receipt not suppressed")}
+ submit("software",time.Now().UTC().Truncate(time.Microsecond),`{"source":"synthetic_fixture","complete":true,"software":[{"name":"Lab App","publisher":"Lab Vendor","version":"2.0"}]}`)
+ // The immediately preceding distinct snapshot is the complete n snapshot.
+ // Use a new incomplete observation followed by a newer complete snapshot.
+ incompleteAt:=time.Now().UTC().Truncate(time.Microsecond)
+ submit("software",incompleteAt,`{"source":"synthetic_fixture","complete":false,"software":[]}`)
+ submit("software",time.Now().UTC().Truncate(time.Microsecond),`{"source":"synthetic_fixture","complete":true,"software":[{"name":"Lab App","publisher":"Lab Vendor","version":"3.0"}]}`)
  if lookup("synthetic")["software"].Status!="not_comparable"{t.Fatal("incomplete adjacent snapshot skipped")}
  t.Log("V2_CHANGE_HISTORY driver=true software=true hardware=true identical_repeat=true conflict_suppressed=true incomplete_suppressed=true source_isolation=true")
+}
+
+func TestV2ChangeHistoryDelayedBaseline(t *testing.T){
+ n:=time.Now().UTC().Truncate(time.Microsecond)
+ old:=n.Add(-time.Hour)
+ id:=uuid()
+ latest:=V2EvidenceReference{Stream:"drivers",Source:sourceFixture,Coverage:"complete",ReceiptID:uuid(),CollectedAt:n,AcceptedAt:n}
+ previous:=V2EvidenceReference{Stream:"drivers",Source:sourceFixture,Coverage:"complete",ReceiptID:uuid(),CollectedAt:old,AcceptedAt:n.Add(-time.Second)}
+ a:=[]byte(`{"source":"synthetic_fixture","complete":true,"drivers":[{"inf":"oem1.inf","version":"2.0"}]}`)
+ b:=[]byte(`{"source":"synthetic_fixture","complete":true,"drivers":[{"inf":"oem1.inf","version":"1.0"}]}`)
+ d:=Device{ID:id}
+ if e:=applyV2Evidence(&d,"synthetic",latest,a);e!=nil{t.Fatal(e)}
+ r,e:=compareV2Change(&d,"synthetic",n,latest,[]changeSnapshot{{latest,a},{previous,b}},false)
+ if e!=nil || r.Status!="not_comparable" || d.PreviousDrivers!=nil{t.Fatal("delayed baseline became eligible",r.Status,e)}
 }
