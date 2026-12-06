@@ -2,7 +2,7 @@
 -- Run only in restored synthetic CI cluster after explicit role reconciliation.
 DO $$
 BEGIN
-    IF (SELECT max(version) FROM nexvanta.schema_version)<>17 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
+    IF (SELECT max(version) FROM nexvanta.schema_version)<>18 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_inbox i LEFT JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id) WHERE j.receipt_id IS NULL) THEN RAISE EXCEPTION 'lost job'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_job WHERE status IN ('pending','leased')) THEN RAISE EXCEPTION 'unexpected outstanding fixture job'; END IF;
     IF (SELECT count(*) FROM nexvanta.telemetry_inbox WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>256 THEN RAISE EXCEPTION 'load receipts missing'; END IF;
@@ -283,5 +283,32 @@ RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION nx_test_evaluator;
 DO $$ BEGIN
  IF has_function_privilege(session_user,'nexvanta.claim_security_delivery()','EXECUTE') THEN RAISE EXCEPTION 'evaluator gained notification grant'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+
+DO $$ BEGIN
+ IF (SELECT count(*) FROM nexvanta.security_action_observation)<>2 OR
+ (SELECT count(*) FROM nexvanta.security_action_observation WHERE outcome='potential_match_persists')<>1 OR
+ (SELECT count(*) FROM nexvanta.security_action_observation WHERE outcome='no_current_match_unverified' AND catalog_revision=2)<>1 OR
+ EXISTS(SELECT 1 FROM nexvanta.warning_action_observation) THEN RAISE EXCEPTION 'restored historical observation mismatch'; END IF;
+END $$;
+SET SESSION AUTHORIZATION nx_test_manager;
+DO $$ BEGIN
+ IF NOT has_function_privilege(session_user,'nexvanta.review_incident_knowledge(uuid,text,text,text)','EXECUTE') OR
+ EXISTS(SELECT 1 FROM nexvanta.review_incident_knowledge('00000000-0000-0000-0000-000000000083','reliability','synthetic','EW-RESTART')) THEN RAISE EXCEPTION 'revoked manager historical access'; END IF;
+ BEGIN
+  PERFORM outcome FROM nexvanta.security_action_observation;
+  RAISE EXCEPTION 'manager direct observation access';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_viewer;
+DO $$ BEGIN
+ IF has_function_privilege(session_user,'nexvanta.review_incident_knowledge(uuid,text,text,text)','EXECUTE') THEN RAISE EXCEPTION 'viewer historical access'; END IF;
+END $$;
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION nx_test_evaluator;
+DO $$ BEGIN
+ IF has_function_privilege(session_user,'nexvanta.review_incident_knowledge(uuid,text,text,text)','EXECUTE') THEN RAISE EXCEPTION 'evaluator gained manager history grant'; END IF;
 END $$;
 RESET SESSION AUTHORIZATION;
