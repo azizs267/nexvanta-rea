@@ -32,10 +32,11 @@ dump_end="$(date +%s%N)"
 image="$(docker inspect --format '{{.Image}}' "$source_id")"
 dest="$(docker run -d --network none -e POSTGRES_USER=nexvanta_test -e POSTGRES_PASSWORD=disposable-restore-only -e POSTGRES_DB=nexvanta_test "$image")"
 for i in $(seq 1 60); do
-  if docker exec "$dest" pg_isready -U nexvanta_test -d nexvanta_test >/dev/null 2>&1 && dst -c "SELECT 1" >/dev/null 2>&1; then break; fi
+  if docker exec "$dest" pg_isready -h 127.0.0.1 -U nexvanta_test -d nexvanta_test >/dev/null 2>&1 && dst -c "SELECT 1" >/dev/null 2>&1; then break; fi
   sleep 1
 done
 # Recreate trusted fixture roles; deliberately change role allocation ordering.
+docker exec "$dest" pg_isready -h 127.0.0.1 -U nexvanta_test -d nexvanta_test >/dev/null
 dst <<'SQL'
 CREATE ROLE nx_restore_oid_padding_1 NOLOGIN;
 CREATE ROLE nx_restore_oid_padding_2 NOLOGIN;
