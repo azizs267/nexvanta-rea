@@ -1,3 +1,9 @@
+# Current milestone — S7.6 agent lifecycle foundation (candidate)
+
+S7.5 112fdb7920694c3efa2342be1887bd851bac6690 passed cumulative CI (Actions 47625411378); main was fast-forwarded. Signed release offer verification and bounded certificate-bound lab spool commands added to the existing agent. No automatic collection replay, update execution, certificate renewal, service installation or deployment. See `docs/S7_6_AGENT_LIFECYCLE.md`. Full cumulative CI required.
+
+---
+
 # Current milestone — S7.5 tenant isolation and RBAC foundation (candidate)
 
 S7.4 a73644478e195f3182ad8e4f884d7217bf5ca390 passed cumulative CI (Actions 47624022384); main was fast-forwarded. Migration 0004 adds tenant-bound RLS, isolated service roles and audited manager endpoint authorization changes. Separate lab ingress/worker require dedicated database login and schema version 4. Existing EOP runtime unchanged. See `docs/S7_5_TENANT_RBAC.md`. Full cumulative CI required; no production deployment approval.
