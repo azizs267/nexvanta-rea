@@ -3,6 +3,9 @@ package main
 import (
  "context"
  "database/sql"
+ "encoding/json"
+ "net/http"
+ "net/http/httptest"
  "net/url"
  "strings"
  "testing"
@@ -51,5 +54,31 @@ func testManagementHistoryPostgres(t *testing.T,owner *sql.DB,u *url.URL,tenant,
  if e!=nil||len(other.Rows)!=0{t.Fatal("history source isolation",other,e)}
  if _,e=managementqueue.ReadHistory(ctx,owner,id,"security",key);e==nil{t.Fatal("owner history allowed")}
  if _,e=managementqueue.ReadHistory(ctx,db,"ffffffff-ffff-ffff-ffff-ffffffffffff","security",key);e==nil{t.Fatal("unknown endpoint history allowed")}
+ // Exercise real DB-backed HTTP responses with a fixture resolver, not a
+ // deployed HTTP listener or production authentication.
+ releases:=0
+ handler,e:=managementqueue.NewInvestigationHandler(func(_ context.Context,r *http.Request)(*sql.DB,func(),error){
+  return db,func(){releases++},nil
+ })
+ if e!=nil{t.Fatal(e)}
+ request:=func(path string,query url.Values)*httptest.ResponseRecorder{
+  t.Helper();w:=httptest.NewRecorder()
+  handler.ServeHTTP(w,httptest.NewRequest("GET",path+"?"+query.Encode(),nil))
+  if w.Header().Get("Cache-Control")!="no-store"{t.Fatal("cache policy")}
+  return w
+ }
+ q:=url.Values{"device":{id},"kind":{"security"}}
+ w:=request(managementqueue.IncidentsPath,q)
+ var ip managementqueue.IncidentPage
+ if w.Code!=200||json.Unmarshal(w.Body.Bytes(),&ip)!=nil||len(ip.Rows)!=1||ip.Enabled!=enabled||ip.Rows[0].IncidentCursor!=key{t.Fatal("HTTP incident response",w.Code,w.Body.String())}
+ q.Set("source",key.Source);q.Set("issue",key.Issue)
+ w=request(managementqueue.HistoryPath,q)
+ var hp managementqueue.History
+ if w.Code!=200||json.Unmarshal(w.Body.Bytes(),&hp)!=nil||len(hp.Rows)!=2||hp.Enabled!=enabled||hp.IncidentCursor!=key{t.Fatal("HTTP history response",w.Code,w.Body.String())}
+ for _,field:=range []string{"baseline_receipt","evidence_receipt","tenant_id","assignee","actor"}{if strings.Contains(w.Body.String(),field){t.Fatal("HTTP response disclosed",field)}}
+ q.Set("device","ffffffff-ffff-ffff-ffff-ffffffffffff")
+ w=request(managementqueue.HistoryPath,q)
+ if w.Code!=503||strings.Contains(w.Body.String(),"endpoint unavailable")||releases!=3{t.Fatal("HTTP missing scope or release",w.Code,w.Body.String(),releases)}
+ t.Logf("V2_MANAGEMENT_INVESTIGATION_HTTP enabled=%t incident_rows=1 history_rows=2 no_store=true missing_generic=true release_count=3",enabled)
  t.Logf("V2_MANAGEMENT_HISTORY enabled=%t security_incidents=1 observations=2 action_revisions=1 baseline_catalog=2 source_isolation=true owner_denied=true missing_denied=true",enabled)
 }
