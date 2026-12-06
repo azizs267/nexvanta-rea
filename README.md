@@ -1,3 +1,9 @@
+# Current milestone — S8.4.2b bounded fleet exposure review (candidate)
+
+S8.4.2a 10939ba6a9cf17df88d3d773846aab9626ed8f39 passed cumulative CI (Actions 47637244628); main fast-forwarded. Schema 13 adds source-specific tenant cohort review (up to 256 registered endpoints), distinct CVE/product counts, coverage and priority. No automatic security incident, production fleet capacity claim or manager UI. See `docs/S8_4_2B_FLEET_EXPOSURE.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.4.2a persistent advisory ledger (candidate)
 
 S8.4.1 a7b05b22542c7016eed00c81629b7a9f40e9d7d0 passed cumulative CI (Actions 47636642445); main fast-forwarded. Schema 12 adds immutable tenant/source reviewed advisory revisions, dedicated publisher and consistent stored review. No live feed, automated security evaluation or patching. See `docs/S8_4_2A_ADVISORY_LEDGER.md`. Exact CI pending; production NO-GO remains.
