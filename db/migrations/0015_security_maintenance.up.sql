@@ -70,7 +70,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,nexvanta,pg_temp
  nexvanta.security_review_state(e.enabled,w.generation,w.completed_generation,h.revision,w.completed_revision,w.attempt_revision,w.attempts,w.lease_until,r.generation,r.catalog_revision,r.evaluated_at,statement_timestamp()) AS state
  FROM nexvanta.security_work w JOIN nexvanta.endpoint e USING(tenant_id,device_id)
  LEFT JOIN nexvanta.security_catalog_head h ON h.tenant_id=w.tenant_id AND h.source=CASE w.source_class WHEN 'synthetic' THEN 'synthetic_fixture' ELSE 'operator_curated' END
- LEFT JOIN nexvanta.security_report r USING(tenant_id,device_id,source_class)
+ LEFT JOIN nexvanta.security_report r ON r.tenant_id=w.tenant_id AND r.device_id=w.device_id AND r.source_class=w.source_class
  WHERE w.tenant_id=nexvanta.session_tenant() AND nexvanta.session_access() IN ('manager','technician')
  AND ((p_after_device IS NULL AND p_after_class IS NULL) OR
  (p_after_device IS NOT NULL AND p_after_class IN ('native','synthetic') AND (w.device_id,w.source_class)>(p_after_device,p_after_class)))
@@ -88,7 +88,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,nexvanta,pg_temp
  FROM nexvanta.security_incident i JOIN nexvanta.endpoint e USING(tenant_id,device_id)
  JOIN nexvanta.security_work w USING(tenant_id,device_id,source_class)
  LEFT JOIN nexvanta.security_catalog_head h ON h.tenant_id=i.tenant_id AND h.source=CASE i.source_class WHEN 'synthetic' THEN 'synthetic_fixture' ELSE 'operator_curated' END
- LEFT JOIN nexvanta.security_report r USING(tenant_id,device_id,source_class)
+ LEFT JOIN nexvanta.security_report r ON r.tenant_id=w.tenant_id AND r.device_id=w.device_id AND r.source_class=w.source_class
  LEFT JOIN nexvanta.telemetry_inbox b ON b.tenant_id=i.tenant_id AND b.receipt_id=r.inventory_receipt AND b.device_id=i.device_id AND b.stream='software'
  WHERE i.tenant_id=nexvanta.session_tenant() AND i.device_id=p_device AND nexvanta.session_access() IN ('manager','technician')
  AND ((p_after_class IS NULL AND p_after_cve IS NULL) OR (p_after_class IN ('native','synthetic') AND p_after_cve IS NOT NULL AND length(p_after_cve)<=32 AND (i.source_class,i.cve)>(p_after_class,p_after_cve)))
