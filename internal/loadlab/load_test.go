@@ -127,7 +127,7 @@ func TestPostgresBoundedLoad(t *testing.T){
 	work:=labDB(t,raw,"nx_test_worker","disposable-worker-only",4)
 	if storage.RequireServiceRole(ctx,in,"nexvanta_ingest")!=nil || storage.RequireServiceRole(ctx,work,"nexvanta_worker")!=nil{t.Fatal("restricted roles required")}
 	var version int
-	if e:=owner.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=5{t.Fatal("expected disposable schema 5",e)}
+	if e:=owner.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=6{t.Fatal("expected disposable schema 6",e)}
 	q:=worker.Queue{DB:work}
 	s,e:=q.Stats(ctx);if e!=nil || s.Pending!=0 || s.Leased!=0{t.Fatal("prior fixture queue must be drained",s,e)}
 	if _,e=owner.ExecContext(ctx,"INSERT INTO nexvanta.tenant(tenant_id) VALUES($1)",tenant);e!=nil{t.Fatal(e)}
