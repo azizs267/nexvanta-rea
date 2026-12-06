@@ -51,7 +51,7 @@ func run() error {
 	var version int
 	ctx,cancel=context.WithTimeout(context.Background(),3*time.Second)
 	e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);cancel()
-	if e!=nil || version!=2 {return errors.New("expected schema version 2")}
+	if e!=nil || version!=3 {return errors.New("expected schema version 3")}
 	s:=&http.Server{Addr:"127.0.0.1:8444",Handler:ingestion.New(storage.PostgresInbox{DB:db}),TLSConfig:&tls.Config{MinVersion:tls.VersionTLS13,ClientAuth:tls.RequireAndVerifyClientCert,ClientCAs:roots},ReadHeaderTimeout:3*time.Second,ReadTimeout:8*time.Second,WriteTimeout:12*time.Second,IdleTimeout:15*time.Second,MaxHeaderBytes:8192}
 	ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt);defer stop()
 	done:=make(chan error,1)
