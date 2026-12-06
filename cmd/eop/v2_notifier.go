@@ -53,7 +53,7 @@ func finishWarningDelivery(ctx context.Context,db *sql.DB,j warningDelivery,acce
  if e!=nil{return false,errors.New("notification finish unavailable")}
  return ok,nil
 }
-func notificationClient()*http.Client{
+func v2WarningNotificationClient()*http.Client{
  return &http.Client{Transport:&http.Transport{Proxy:nil,DisableKeepAlives:true,MaxResponseHeaderBytes:4096},Timeout:3*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
 }
 func sendWarningNotice(ctx context.Context,c *http.Client,token string,n warningNotice)bool{
@@ -86,7 +86,7 @@ func notifierV2Lab(mode string)error{
  db,e:=openV2DiagnosticDB();if e!=nil{return e};defer db.Close()
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
  startup,cancel:=context.WithTimeout(ctx,5*time.Second);e=notifierDBAllowed(startup,db);cancel();if e!=nil{return e}
- client:=notificationClient();defer client.CloseIdleConnections()
+ client:=v2WarningNotificationClient();defer client.CloseIdleConnections()
  var next time.Time
  for{
   if ctx.Err()!=nil{return nil}
