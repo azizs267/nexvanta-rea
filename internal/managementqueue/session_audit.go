@@ -31,6 +31,7 @@ type sessionAudit struct {
  initialWindow bool
  history [sessionHistoryWindows]completedSessionWindow
  historyNext int
+ alerts [sessionAlertKinds]SessionAlert
 }
 
 // SessionAuditSnapshot is privileged process-wide operational telemetry.
