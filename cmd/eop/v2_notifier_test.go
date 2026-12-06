@@ -63,7 +63,7 @@ func TestPostgresV2WarningDelivery(t *testing.T){
  })}
  ln,e:=net.Listen("tcp","127.0.0.1:8447");if e!=nil{t.Fatal("lab receiver port unavailable")}
  defer ln.Close();defer srv.Close();go srv.Serve(ln)
- c:=notificationClient();defer c.CloseIdleConnections()
+ c:=v2WarningNotificationClient();defer c.CloseIdleConnections()
  prioritize:=func(rule string,sequence int){
   t.Helper()
   exec("UPDATE nexvanta.warning_delivery SET available_at=clock_timestamp()+interval '1 hour' WHERE status='pending'")
