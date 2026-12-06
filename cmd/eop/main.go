@@ -855,6 +855,8 @@ func main() {
 		}
 		must(enrollAgent(args[1], args[2]))
 		fmt.Println("Device enrolled")
+	case "spool-enqueue", "spool-replay":
+		must(spoolLab(args))
 	case "monitor":
 		if len(args) != 2 {
 			log.Fatal("monitor AGENT")
