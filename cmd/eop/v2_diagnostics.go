@@ -45,7 +45,7 @@ func diagnosticDBAllowed(ctx context.Context,db *sql.DB) error {
  FROM pg_catalog.pg_roles r WHERE r.rolname=session_user`).Scan(&allowed)
  if e!=nil || !allowed{return errors.New("dedicated diagnostic service login required")}
  var version int
- if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=8{return errors.New("expected schema version 8")}
+ if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=9{return errors.New("expected schema version 9")}
  return nil
 }
 
@@ -137,14 +137,19 @@ func readV2Diagnostics(ctx context.Context,db *sql.DB,tenant,device,class string
 }
 
 // Explicit local lab operator command; not a tenant-facing API.
-func diagnosticsV2Lab(tenant,device,class string)error{
+func openV2DiagnosticDB()(*sql.DB,error){
  raw:=os.Getenv("NEXVANTA_LAB_DB_DSN")
  u,e:=url.Parse(raw)
- if e!=nil || u.Scheme!="postgres" || u.Hostname()!="127.0.0.1" || u.User==nil || u.Fragment!="" || u.Path!="/nexvanta_test"{return errors.New("disposable loopback DB required")}
- p,e:=strconv.Atoi(u.Port());if e!=nil || p<1024 || p>65535{return errors.New("invalid lab DB port")}
- q,e:=url.ParseQuery(u.RawQuery);if e!=nil || len(q)!=2 || len(q["sslmode"])!=1 || q.Get("sslmode")!="disable" || len(q["connect_timeout"])!=1 || q.Get("connect_timeout")!="3"{return errors.New("invalid lab DB parameters")}
- db,e:=sql.Open("postgres",raw);if e!=nil{return errors.New("database unavailable")};defer db.Close()
+ if e!=nil || u.Scheme!="postgres" || u.Hostname()!="127.0.0.1" || u.User==nil || u.Fragment!="" || u.Path!="/nexvanta_test"{return nil,errors.New("disposable loopback DB required")}
+ p,e:=strconv.Atoi(u.Port());if e!=nil || p<1024 || p>65535{return nil,errors.New("invalid lab DB port")}
+ q,e:=url.ParseQuery(u.RawQuery);if e!=nil || len(q)!=2 || len(q["sslmode"])!=1 || q.Get("sslmode")!="disable" || len(q["connect_timeout"])!=1 || q.Get("connect_timeout")!="3"{return nil,errors.New("invalid lab DB parameters")}
+ db,e:=sql.Open("postgres",raw);if e!=nil{return nil,errors.New("database unavailable")}
  db.SetMaxOpenConns(1)
+ return db,nil
+}
+
+func diagnosticsV2Lab(tenant,device,class string)error{
+ db,e:=openV2DiagnosticDB();if e!=nil{return e};defer db.Close()
  ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel()
  report,e:=readV2Diagnostics(ctx,db,tenant,device,class);if e!=nil{return e}
  return json.NewEncoder(os.Stdout).Encode(report)
