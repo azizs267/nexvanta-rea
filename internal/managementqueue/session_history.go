@@ -35,14 +35,19 @@ type SessionTrend struct {
 // Missing, partial, empty and clock-unreliable windows break streaks.
 // Current partial window is deliberately not compared with completed ones.
 func(b *SessionBroker)SessionHistory() SessionHistoryReport{
- r:=SessionHistoryReport{Limitation:"Process-local completed windows only; gaps are unknown, and no trend proves a root cause or recovery."}
- codes:=[4]string{"principal_verification_failure","provider_failure","session_pressure","repeated_session_denials"}
- for i,c:=range codes{r.Trends[i].Code=c}
- if b==nil{return r}
+ if b==nil{return (&sessionAudit{}).historyLocked(time.Time{})}
  a:=&b.audit
  a.mu.Lock();defer a.mu.Unlock()
  now:=b.now().UTC()
  a.advance(now)
+ return a.historyLocked(now)
+}
+// historyLocked requires the audit mutex for a live broker.
+func(a *sessionAudit)historyLocked(now time.Time) SessionHistoryReport{
+ r:=SessionHistoryReport{Limitation:"Process-local completed windows only; gaps are unknown, and no trend proves a root cause or recovery."}
+ codes:=[4]string{"principal_verification_failure","provider_failure","session_pressure","repeated_session_denials"}
+ for i,c:=range codes{r.Trends[i].Code=c}
+ if now.IsZero(){return r}
  r.AsOf=now
  r.ClockRegression=a.clockRegression
  anchor:=now.Truncate(auditWindow)
