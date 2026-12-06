@@ -68,10 +68,21 @@ func TestPostgresV2SecurityMaintenance(t *testing.T){
  read("evaluation_pending","unavailable","evaluation_unavailable")
  evaluate()
  read("evaluated_recently","potential_match_at_evaluation","awaiting_post_action_inventory")
+ knowledge:=func(want int){t.Helper();var count int
+  if e:=owner.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.security_action_observation WHERE tenant_id=$1",tenant).Scan(&count);e!=nil || count!=want{t.Fatal("knowledge observation count",count,want,e)}
+ }
+ knowledge(0)
  submit("1.2.3");evaluate()
  read("evaluated_recently","potential_match_at_evaluation","potential_match_persists")
+ knowledge(1)
+ var firstEvidence string
+ if e=owner.QueryRowContext(ctx,"SELECT evidence_receipt::text FROM nexvanta.security_action_observation WHERE tenant_id=$1 AND outcome='potential_match_persists'",tenant).Scan(&firstEvidence);e!=nil{t.Fatal(e)}
+ submit("1.2.3");evaluate();knowledge(1)
+ var retainedEvidence string
+ if e=owner.QueryRowContext(ctx,"SELECT evidence_receipt::text FROM nexvanta.security_action_observation WHERE tenant_id=$1 AND outcome='potential_match_persists'",tenant).Scan(&retainedEvidence);e!=nil || retainedEvidence!=firstEvidence{t.Fatal("first evidence overwritten",e)}
  submit("1.2.30");evaluate()
  read("evaluated_recently","no_current_match_unverified","no_current_match_unverified")
+ knowledge(2)
  // A newer catalog cannot establish same-rule post-maintenance comparison.
  v,e:=loadV2Bundle(ctx,pub,tenant,sourceFixture);if e!=nil{t.Fatal(e)}
  b,e:=decodeV2AdvisoryBundle(v.Raw);if e!=nil{t.Fatal(e)}
@@ -84,6 +95,11 @@ func TestPostgresV2SecurityMaintenance(t *testing.T){
  read("evaluation_pending","unavailable","evaluation_unavailable")
  evaluate()
  read("evaluated_recently","no_current_match_unverified","catalog_changed_review_required")
+ knowledge(2)
+ as("manager",func(tx *sql.Tx){var count int
+  if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.review_incident_knowledge($1,'security','synthetic',$2) WHERE action_revision=4 AND baseline_catalog_revision=2 AND evidence_receipt<>baseline_receipt AND outcome IN ('potential_match_persists','no_current_match_unverified')",id,cve).Scan(&count);e!=nil || count!=2{t.Fatal("historical knowledge scope",count,e)}
+  if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.review_incident_knowledge($1,'security','native',$2)",id,cve).Scan(&count);e!=nil || count!=0{t.Fatal("history source isolation",e)}
+ })
  as("manager",func(tx *sql.Tx){var count int
   if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.security_maintenance_audit").Scan(&count);e!=nil || count!=4{t.Fatal("audit count",e)}
   if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.security_maintenance_audit WHERE action='record_action' AND baseline_catalog_revision=2 AND baseline_receipt IS NOT NULL").Scan(&count);e!=nil || count!=1{t.Fatal("baseline audit",e)}
@@ -102,5 +118,10 @@ func TestPostgresV2SecurityMaintenance(t *testing.T){
  exec("UPDATE nexvanta.tenant_principal SET tenant_id='00000000-0000-0000-0000-000000000081',enabled=false WHERE role_name='nx_test_manager'")
  exec("UPDATE nexvanta.tenant_principal SET tenant_id='00000000-0000-0000-0000-000000000082' WHERE role_name='nx_test_technician'")
  as("technician",func(tx *sql.Tx){var count int;if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.review_security_incidents($1,NULL,NULL)",id).Scan(&count);e!=nil || count!=0{t.Fatal("binding revocation",e)}})
+ knowledge(2)
+ as("technician",func(tx *sql.Tx){var count int
+  if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.review_incident_knowledge($1,'security','synthetic',$2)",id,cve).Scan(&count);e!=nil || count!=0{t.Fatal("history tenant isolation",e)}
+ })
+ t.Log("V2_INCIDENT_KNOWLEDGE security_observations=2 first_evidence_immutable=true source_isolation=true tenant_isolation=true")
  t.Log("V2_SECURITY_MAINTENANCE tenant_scope=true audit=4 revision_fenced=true baseline=true fresh_inventory=true persists=true no_match_unverified=true catalog_change_review=true refresh=true exhausted=true disabled=true")
 }
