@@ -51,8 +51,16 @@ func evaluatorV2Lab(mode string)error{
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
  startup,cancel:=context.WithTimeout(ctx,5*time.Second)
  e=evaluatorDBAllowed(startup,db);cancel();if e!=nil{return e}
+ var nextRefresh time.Time
  for{
   if ctx.Err()!=nil{return nil}
+  if !time.Now().Before(nextRefresh){
+   c,done:=context.WithTimeout(ctx,5*time.Second)
+   var count int
+   e:=db.QueryRowContext(c,"SELECT nexvanta.refresh_diagnostics()").Scan(&count);done()
+   nextRefresh=time.Now().Add(10*time.Second)
+   if e!=nil{if mode=="once"{return errors.New("diagnostic refresh unavailable")};log.Print("event=diagnostic_refresh_unavailable")}
+  }
   c,done:=context.WithTimeout(ctx,10*time.Second);ok,e:=evaluateDiagnostic(c,db);done()
   if mode=="once"{
    if e!=nil{return e}
