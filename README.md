@@ -337,3 +337,11 @@ Full cumulative CI passed on b48f98b19116db406d880d396fe46091822cb1c3 (Actions 4
 ## S6.7 diagnostic assistant foundation (candidate)
 
 Admin POST /lab/diagnostic-assistant answers supported restart, endpoint summary, maintenance history and fleet questions using local deterministic reports. GET on the same path shows usage. No generative model, external provider, prompt storage or execution. See docs/S6_7_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S6.7 validation update
+
+Full cumulative CI passed on e01a852126cb14c41b67f9786975ffac430793b1 (Actions 47588642224); main was fast-forwarded.
+
+## S6.8 controlled AI planner gateway (candidate)
+
+Opt-in serve-ai LAB http://127.0.0.1:PORT/diagnostic-plan MODEL permits a loopback planner to select bounded local evidence/check indices. Complete local answer remains authoritative, with validated response, timeout and request-budget fallback. No actual model adapter or direct cloud integration. See docs/S6_8_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
