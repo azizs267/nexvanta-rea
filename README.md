@@ -297,3 +297,11 @@ Full cumulative CI passed on a93a9070abcba40a37b509184ac407261236620d (Actions 4
 ## S6.2 diagnostic hypothesis engine (candidate)
 
 Admin GET /lab/diagnostic-hypotheses/{id} and unified endpoint reports expose source-separated review hypotheses, qualitative evidence strength, supporting and counterevidence findings, missing evidence and next checks. No verified cause or causal probability. See docs/S6_2_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S6.2 correction
+
+Corrected duplicate Go type name collision in boot correlation versus unified hypotheses, commit 39c638cfa318d12f83abeb80e0ce7c2625695233. Full validation required.
+
+## S6.3 early warning review (candidate)
+
+Admin GET /lab/early-warnings/{id} and /lab/early-warnings-report/{id} expose sustained CPU/RAM observations, increasing restart/application record counts, existing conditional capacity forecast and bounded retained review records. No calibrated prediction or new notification delivery. See docs/S6_3_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
