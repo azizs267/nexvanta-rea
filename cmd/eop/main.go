@@ -30,6 +30,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"eop.local/s1lab/internal/telemetry"
 )
 
 const addr = "127.0.0.1:8443"
@@ -503,15 +504,9 @@ func (a *app) heartbeat(w http.ResponseWriter, r *http.Request) {
 		fail(w, 403, "device identity mismatch")
 		return
 	}
-	if !uuidRE.MatchString(h.BootID) || h.Version == "" || len(h.Version) > 80 || h.Capabilities == nil || len(h.Capabilities) > 100 || h.PolicyRevision != 0 || h.SpoolDepth != 0 {
-		fail(w, 422, "invalid heartbeat")
+	if telemetry.ValidateHeartbeat(telemetry.Heartbeat{BootID:h.BootID,Version:h.Version,Capabilities:h.Capabilities,PolicyRevision:h.PolicyRevision,SpoolDepth:h.SpoolDepth})!=nil {
+		fail(w,422,"invalid heartbeat")
 		return
-	}
-	for _, v := range h.Capabilities {
-		if len(v) == 0 || len(v) > 100 {
-			fail(w, 422, "invalid capability")
-			return
-		}
 	}
 	a.s.mu.Lock()
 	defer a.s.mu.Unlock()
@@ -855,6 +850,9 @@ func main() {
 		}
 		must(enrollAgent(args[1], args[2]))
 		fmt.Println("Device enrolled")
+	case "v2-capture":
+		if len(args)!=3 {log.Fatal("v2-capture AGENT heartbeat|performance")}
+		must(captureV2(args[1],args[2],collectPerformance))
 	case "spool-enqueue", "spool-replay":
 		must(spoolLab(args))
 	case "monitor":
