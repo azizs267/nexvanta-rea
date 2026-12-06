@@ -70,7 +70,7 @@ BEGIN
 END $$;
 
 CREATE FUNCTION nexvanta.claim_warning_delivery()
-RETURNS TABLE(delivery_id uuid,lease_token uuid,attempt int,device_id uuid,source_class text,rule text,sequence int)
+RETURNS TABLE(delivery_id uuid,lease_token uuid,attempt int,tenant_id uuid,device_id uuid,source_class text,rule text,sequence int)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,nexvanta,pg_temp AS $$
 DECLARE d nexvanta.warning_delivery%ROWTYPE;stamp timestamptz:=clock_timestamp();
 BEGIN
@@ -101,7 +101,7 @@ BEGIN
  UPDATE nexvanta.warning_delivery x SET status='leased',attempts=x.attempts+1,lease_token=gen_random_uuid(),lease_until=stamp+interval '30 seconds'
  WHERE x.delivery_id=d.delivery_id RETURNING x.* INTO d;
  INSERT INTO nexvanta.warning_delivery_attempt(delivery_id,attempt,started_at,outcome) VALUES(d.delivery_id,d.attempts,stamp,'in_progress');
- RETURN QUERY SELECT d.delivery_id,d.lease_token,d.attempts,o.device_id,o.source_class,o.rule,d.sequence FROM nexvanta.warning_outbox o WHERE o.event_id=d.opening_event_id;
+ RETURN QUERY SELECT d.delivery_id,d.lease_token,d.attempts,o.tenant_id,o.device_id,o.source_class,o.rule,d.sequence FROM nexvanta.warning_outbox o WHERE o.event_id=d.opening_event_id;
 END $$;
 CREATE FUNCTION nexvanta.finish_warning_delivery(p_id uuid,p_token uuid,p_accepted boolean) RETURNS boolean
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,nexvanta,pg_temp AS $$
