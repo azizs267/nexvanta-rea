@@ -1,3 +1,9 @@
+# Current milestone — S7.8 native Windows runtime gate (candidate)
+
+S7.7 2baa719f14b02fd74ae12050b75d90ddaea15458 passed cumulative CI (Actions 47626693782); main was fast-forwarded. Dedicated Windows runner executes native counter, monitor and spool tests plus built agent executable enrollment, six native collectors and persisted server restart. Actual Windows results pending. See `docs/S7_8_NATIVE_WINDOWS_VALIDATION.md` for measured load baseline and runtime gates. No production deployment or Windows service installation.
+
+---
+
 # Current milestone — S7.7 bounded load validation (candidate)
 
 S7.6 840b5caa336509333cc006f7d608439a509c263a passed cumulative CI (Actions 47626206936); main was fast-forwarded. Opt-in isolated mTLS/PostgreSQL workload measures paced/burst/duplicate admission, pool starvation recovery and four-worker backlog drain. Synthetic 16-device workload, not production capacity. See `docs/S7_7_LOAD_VALIDATION.md`. Full cumulative CI and measurements pending.
