@@ -321,3 +321,11 @@ Full cumulative CI passed on e8fd9014b2c112bbfaa22a51f5041eed39dc43bc (Actions 4
 ## S6.5 preventive maintenance workflow (candidate)
 
 Accepted early warning observations propose bounded maintenance tasks. Authorized lab workflow tracks assignment, reported action, fresh same-source reassessment and history; read-only manager report at /lab/maintenance-report. No verified recovery, actual maintenance execution or new delivery. See docs/S6_5_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
+
+## S6.5 validation update
+
+Full cumulative CI passed on 044a9d1b508817ff954fa97a99c1242725ee047c (Actions 47586607183); main was fast-forwarded.
+
+## S6.6 diagnostic knowledge review (candidate)
+
+Admin GET /lab/endpoint-knowledge/{id} and /lab/endpoint-knowledge-report/{id} expose validated retained maintenance attempts, later qualifying signals, current hypotheses and coarse same-rule/source peer context. No model training, verified fixes or autonomous remediation. See docs/S6_6_IMPLEMENTATION_STATUS.md. Full cumulative CI required.
