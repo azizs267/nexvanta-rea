@@ -12,12 +12,12 @@ import (
 	"mime"
 	"net/http"
 	"regexp"
-	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
 
 	"eop.local/s1lab/internal/storage"
+	"eop.local/s1lab/internal/telemetry"
 )
 
 const (
@@ -82,36 +82,7 @@ func oneHeader(r *http.Request,name string) string {
 	return v[0]
 }
 
-// Reject duplicate object keys, including nested keys, and bounded depth.
-// No identity fields at the root: identity belongs to verified TLS only.
-// This validates structure, not stream-specific telemetry semantics.
-func ValidPayloadObject(b []byte) bool {
-	d:=json.NewDecoder(bytes.NewReader(b))
-	d.UseNumber()
-	var value func(int,bool)bool
-	value=func(depth int,root bool)bool {
-		if depth>32 {return false}
-		t,e:=d.Token()
-		if e!=nil {return false}
-		switch t {
-		case json.Delim('{'):
-			seen:=map[string]bool{}
-			for d.More() {
-				k,e:=d.Token();key,ok:=k.(string)
-				if e!=nil || !ok || seen[key] || (root && (strings.EqualFold(key,"tenant_id") || strings.EqualFold(key,"device_id"))) {return false}
-				seen[key]=true
-				if !value(depth+1,false) {return false}
-			}
-			end,e:=d.Token();return e==nil && end==json.Delim('}')
-		case json.Delim('['):
-			if root {return false}
-			for d.More() {if !value(depth+1,false) {return false}}
-			end,e:=d.Token();return e==nil && end==json.Delim(']')
-		default:return !root && t!=json.Delim('}') && t!=json.Delim(']')
-		}
-	}
-	return value(0,true) && d.Decode(new(any))==io.EOF
-}
+func ValidPayloadObject(b []byte) bool {return telemetry.ValidPayloadObject(b)}
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter,r *http.Request) {
 	w.Header().Set("Cache-Control","no-store")
