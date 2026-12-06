@@ -1,3 +1,9 @@
+# Current milestone — S7.3 authenticated ingestion foundation (candidate)
+
+S7.2 full lab and PostgreSQL regression passed on 0fe83692af8875d61b1bfdec2577fab01cee6940 (Actions 47621935926); main was fast-forwarded. Separate loopback mTLS ingress, certificate-bound transactional receipts and bounded admission; existing EOP runtime unchanged. See `docs/S7_3_INGESTION_FOUNDATION.md`. Full cumulative CI required; not approved for deployment.
+
+---
+
 # Current milestone — S7.2 PostgreSQL storage foundation (candidate)
 
 S7.1 regression and synthetic benchmark passed on 59fb6f482ca3851831124a5a9beba2b0af8b3f30 (Actions 47620152456); main was fast-forwarded. New disposable PostgreSQL 16 migration, database/sql storage interface and transactional inbox receipt function; SQL integration smoke in CI. Existing lab runtime remains unchanged. Driver integration, production authorization and deployment pending. See `docs/S7_2_STORAGE_FOUNDATION.md`. Full cumulative CI required.
