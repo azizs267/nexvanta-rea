@@ -1,3 +1,9 @@
+# Current milestone — S7.7 bounded load validation (candidate)
+
+S7.6 840b5caa336509333cc006f7d608439a509c263a passed cumulative CI (Actions 47626206936); main was fast-forwarded. Opt-in isolated mTLS/PostgreSQL workload measures paced/burst/duplicate admission, pool starvation recovery and four-worker backlog drain. Synthetic 16-device workload, not production capacity. See `docs/S7_7_LOAD_VALIDATION.md`. Full cumulative CI and measurements pending.
+
+---
+
 # Current milestone — S7.6 agent lifecycle foundation (candidate)
 
 S7.5 112fdb7920694c3efa2342be1887bd851bac6690 passed cumulative CI (Actions 47625411378); main was fast-forwarded. Signed release offer verification and bounded certificate-bound lab spool commands added to the existing agent. No automatic collection replay, update execution, certificate renewal, service installation or deployment. See `docs/S7_6_AGENT_LIFECYCLE.md`. Full cumulative CI required.
