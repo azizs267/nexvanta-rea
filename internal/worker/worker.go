@@ -2,16 +2,12 @@
 package worker
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
-	"regexp"
 	"time"
-	"unicode/utf8"
 
-	"eop.local/s1lab/internal/ingestion"
+	"eop.local/s1lab/internal/telemetry"
 )
 
 type Job struct {
@@ -44,45 +40,14 @@ func (q Queue) Finish(ctx context.Context,j Job,outcome string)(bool,error) {
 	if e=tx.Commit();e!=nil{return false,e}
 	return ok,nil
 }
-var uuidRE=regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-
-// Exact fields, required non-null values, no unknown/duplicate fields.
-func fields(b []byte,names ...string) (map[string]json.RawMessage,bool) {
-	if !utf8.Valid(b) || !ingestion.ValidPayloadObject(b) {return nil,false}
-	var m map[string]json.RawMessage
-	if json.Unmarshal(b,&m)!=nil || len(m)!=len(names){return nil,false}
-	for _,k:=range names {v,ok:=m[k];if !ok || bytes.Equal(bytes.TrimSpace(v),[]byte("null")){return nil,false}}
-	return m,true
-}
 func Outcome(j Job) string {
-	if len(j.Payload)>32768 || j.Collected.IsZero(){return "invalid_payload"}
-	switch j.Stream {
+	if len(j.Payload)>telemetry.MaxPayload || j.Collected.IsZero(){return "invalid_payload"}
+	switch j.Stream{
 	case "heartbeat":
-		m,ok:=fields(j.Payload,"boot_id","version","capabilities","policy_revision","spool_depth")
-		if !ok{return "invalid_payload"}
-		var boot,version string;var caps []string;var policy,spool int
-		if json.Unmarshal(m["boot_id"],&boot)!=nil || !uuidRE.MatchString(boot) ||
-			json.Unmarshal(m["version"],&version)!=nil || len(version)<1 || len(version)>80 ||
-			json.Unmarshal(m["capabilities"],&caps)!=nil || caps==nil || len(caps)>100 ||
-			json.Unmarshal(m["policy_revision"],&policy)!=nil || policy!=0 ||
-			json.Unmarshal(m["spool_depth"],&spool)!=nil || spool!=0{return "invalid_payload"}
-		for _,c:=range caps {if len(c)<1 || len(c)>100{return "invalid_payload"}}
+		if _,e:=telemetry.DecodeHeartbeat(j.Payload);e!=nil{return "invalid_payload"}
 		return "validated_heartbeat"
 	case "performance":
-		m,ok:=fields(j.Payload,"source","samples")
-		if !ok{return "invalid_payload"}
-		var source string;var samples []json.RawMessage
-		if json.Unmarshal(m["source"],&source)!=nil || (source!="synthetic_fixture" && source!="windows_performance_snapshot") ||
-			json.Unmarshal(m["samples"],&samples)!=nil || len(samples)<1 || len(samples)>60{return "invalid_payload"}
-		var last time.Time
-		for _,b:=range samples {
-			v,ok:=fields(b,"at","cpu_bp","ram_bp","os_volume_used_bp")
-			if !ok{return "invalid_payload"}
-			var at time.Time
-			if json.Unmarshal(v["at"],&at)!=nil || !at.After(last) || at.After(j.Collected) || at.Before(j.Collected.Add(-30*time.Minute)){return "invalid_payload"}
-			last=at
-			for _,k:=range []string{"cpu_bp","ram_bp","os_volume_used_bp"}{var x int;if json.Unmarshal(v[k],&x)!=nil || x<0 || x>10000{return "invalid_payload"}}
-		}
+		if _,e:=telemetry.DecodePerformance(j.Payload,j.Collected);e!=nil{return "invalid_payload"}
 		return "validated_performance"
 	default:return "unsupported_stream"
 	}
