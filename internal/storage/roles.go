@@ -18,7 +18,7 @@ func RequireServiceRole(ctx context.Context,db *sql.DB,role string) error {
 	AND NOT pg_has_role(session_user,'nexvanta_manager','MEMBER')
 	AND NOT pg_has_role(session_user,'nexvanta_technician','MEMBER')
 	AND NOT pg_has_role(session_user,'nexvanta_viewer','MEMBER')
-	AND NOT pg_has_role(session_user,CASE WHEN $1='nexvanta_ingest' THEN 'nexvanta_worker' ELSE 'nexvanta_ingest' END,'MEMBER')
+	AND NOT pg_has_role(session_user,(CASE WHEN $1::name='nexvanta_ingest' THEN 'nexvanta_worker' ELSE 'nexvanta_ingest' END)::name,'MEMBER')
 	FROM pg_catalog.pg_roles r WHERE r.rolname=session_user`,role).Scan(&allowed)
 	if e!=nil || !allowed{return errors.New("dedicated least-privilege service login required")}
 	return nil
