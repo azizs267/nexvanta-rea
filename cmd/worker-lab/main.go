@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"eop.local/s1lab/internal/worker"
+	"eop.local/s1lab/internal/storage"
 	_ "github.com/lib/pq"
 )
 func labDSN(raw string) bool {
@@ -37,7 +38,10 @@ func run()error{
 	ctx,cancel:=context.WithTimeout(context.Background(),3*time.Second)
 	var version int
 	e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);cancel()
-	if e!=nil || version!=3{return errors.New("expected schema version 3")}
+	if e!=nil || version!=4{return errors.New("expected schema version 4")}
+	ctx,cancel=context.WithTimeout(context.Background(),3*time.Second)
+	e=storage.RequireServiceRole(ctx,db,"nexvanta_worker");cancel()
+	if e!=nil{return e}
 	q:=worker.Queue{DB:db}
 	if *stats {
 		ctx,cancel:=context.WithTimeout(context.Background(),3*time.Second);defer cancel()
