@@ -98,6 +98,7 @@ func leaf(ca *x509.Certificate, key ed25519.PrivateKey, pub ed25519.PublicKey, c
 }
 
 type Device struct {
+	MaintenanceTasks []MaintenanceTask `json:"maintenance_tasks,omitempty"`
 	EarlyWarnings []EarlyWarningRecord `json:"early_warnings,omitempty"`
 	Software                *StoredSoftware      `json:"software,omitempty"`
 	PreviousSoftware        *StoredSoftware      `json:"previous_software,omitempty"`
@@ -341,6 +342,8 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "source", "catalog_revision", "mappings"}
 	case *AdvisoryImport:
 		fields = []string{"expected_revision", "source", "as_of", "advisories"}
+	case *MaintenanceRequest:
+		fields = []string{"expected_revision", "action", "assignee", "disposition"}
 	case *SecurityWorkflowRequest:
 		fields = []string{"expected_revision", "action", "assignee", "disposition"}
 	case *LifecycleRequest:
@@ -622,6 +625,11 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/reports/{id}", a.reportPage)
 	m.HandleFunc("GET /lab/unified-diagnostics/{id}", a.getUnifiedDiagnostics)
 	m.HandleFunc("GET /lab/diagnostic-hypotheses/{id}", a.getDiagnosticHypotheses)
+	m.HandleFunc("GET /lab/maintenance-tasks", a.getMaintenance)
+	m.HandleFunc("GET /lab/maintenance-tasks/{id}", a.getMaintenance)
+	m.HandleFunc("GET /lab/maintenance-report", a.maintenancePage)
+	m.HandleFunc("GET /lab/maintenance-report/{id}", a.maintenancePage)
+	m.HandleFunc("POST /lab/maintenance-tasks/{id}/{task}/workflow", a.changeMaintenance)
 	m.HandleFunc("GET /lab/fleet-proactive", a.getFleetProactive)
 	m.HandleFunc("GET /lab/fleet-proactive-report", a.fleetProactivePage)
 	m.HandleFunc("GET /lab/early-warnings/{id}", a.getEarlyWarnings)
