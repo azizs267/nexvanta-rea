@@ -2,7 +2,7 @@
 -- Run only in restored synthetic CI cluster after explicit role reconciliation.
 DO $$
 BEGIN
-    IF (SELECT max(version) FROM nexvanta.schema_version)<>6 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
+    IF (SELECT max(version) FROM nexvanta.schema_version)<>7 THEN RAISE EXCEPTION 'schema version mismatch'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_inbox i LEFT JOIN nexvanta.telemetry_job j USING(tenant_id,receipt_id) WHERE j.receipt_id IS NULL) THEN RAISE EXCEPTION 'lost job'; END IF;
     IF EXISTS(SELECT 1 FROM nexvanta.telemetry_job WHERE status IN ('pending','leased')) THEN RAISE EXCEPTION 'unexpected outstanding fixture job'; END IF;
     IF (SELECT count(*) FROM nexvanta.telemetry_inbox WHERE tenant_id='00000000-0000-0000-0000-000000000701')<>256 THEN RAISE EXCEPTION 'load receipts missing'; END IF;
@@ -70,6 +70,20 @@ BEGIN
  BEGIN
   PERFORM nexvanta.diagnostic_evidence(NULL,NULL,'native');
   RAISE EXCEPTION 'tenant viewer diagnostic function access allowed';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+RESET SESSION AUTHORIZATION;
+
+SET SESSION AUTHORIZATION nx_test_diagnostics;
+DO $$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM nexvanta.diagnostic_performance_history(
+ '00000000-0000-0000-0000-000000000701','00000000-0000-0000-0000-000000000720','synthetic_fixture',statement_timestamp()) WHERE kind='recent' AND receipt_id IS NOT NULL) THEN
+  RAISE EXCEPTION 'restored history missing';
+ END IF;
+ BEGIN
+  PERFORM cpu FROM nexvanta.performance_sample;
+  RAISE EXCEPTION 'direct history access allowed';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET SESSION AUTHORIZATION;
