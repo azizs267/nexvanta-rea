@@ -25,6 +25,7 @@ type V2EvidenceReference struct {
 type V2DiagnosticReport struct {
  TenantID string `json:"tenant_id"`
  SourceClass string `json:"source_class"`
+ Changes []V2ChangeReview `json:"configuration_changes"`
  PerformanceHistory V2PerformanceHistory `json:"performance_history"`
  Evidence []V2EvidenceReference `json:"evidence"`
  Diagnostics UnifiedDiagnosticReport `json:"diagnostics"`
@@ -44,7 +45,7 @@ func diagnosticDBAllowed(ctx context.Context,db *sql.DB) error {
  FROM pg_catalog.pg_roles r WHERE r.rolname=session_user`).Scan(&allowed)
  if e!=nil || !allowed{return errors.New("dedicated diagnostic service login required")}
  var version int
- if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=7{return errors.New("expected schema version 7")}
+ if e=db.QueryRowContext(ctx,"SELECT max(version) FROM nexvanta.schema_version").Scan(&version);e!=nil || version!=8{return errors.New("expected schema version 8")}
  return nil
 }
 
@@ -129,8 +130,9 @@ func readV2Diagnostics(ctx context.Context,db *sql.DB,tenant,device,class string
  if n==0{return out,errors.New("endpoint unavailable")}
  if e=rows.Close();e!=nil{return out,errors.New("diagnostic read failed")}
  history,e:=readV2History(ctx,tx,tenant,&d,now);if e!=nil{return out,e}
+ changes,e:=readV2Changes(ctx,tx,tenant,class,&d,now,refs);if e!=nil{return out,e}
  if e=tx.Commit();e!=nil{return out,errors.New("diagnostic snapshot unavailable")}
- out=V2DiagnosticReport{TenantID:tenant,SourceClass:class,PerformanceHistory:history,Evidence:refs,Diagnostics:makeUnifiedDiagnostics(d,now),EarlyWarnings:makeEarlyWarningReport(d,now),Limitation:"Read-only latest validated snapshot per stream and asserted source. Original collection/acceptance times preserved. Bounded same-source performance history supports conditional trend estimates; conflict or uncertain precision suppresses performance review. No persisted warning history, inventory diff, incident or notification writes. Root cause remains unknown; missing or incomplete evidence is not health."}
+ out=V2DiagnosticReport{TenantID:tenant,SourceClass:class,Changes:changes,PerformanceHistory:history,Evidence:refs,Diagnostics:makeUnifiedDiagnostics(d,now),EarlyWarnings:makeEarlyWarningReport(d,now),Limitation:"Read-only latest validated snapshot per stream and asserted source. Original collection/acceptance times preserved. Bounded same-source performance history supports conditional trend estimates; conflict or uncertain precision suppresses performance review. Adjacent inventory differences are context, not installation time or cause. No persisted warning history, incident or notification writes. Root cause remains unknown; missing or incomplete evidence is not health."}
  return out,nil
 }
 
