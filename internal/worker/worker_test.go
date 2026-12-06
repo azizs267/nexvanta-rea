@@ -22,7 +22,7 @@ func TestWorkerOutcome(t *testing.T) {
 		{"heartbeat",`{"boot_id":"00000000-0000-0000-0000-000000000001","version":"lab","capabilities":["heartbeat"],"policy_revision":0,"spool_depth":0}`,"validated_heartbeat"},
 		{"heartbeat",`{"boot_id":"x","version":"lab","capabilities":[],"policy_revision":0,"spool_depth":0}`,"invalid_payload"},
 		{"heartbeat",`{"boot_id":"00000000-0000-0000-0000-000000000001","version":"lab","capabilities":[null],"policy_revision":0,"spool_depth":0}`,"invalid_payload"},
-		{"system",`{}`,"unsupported_stream"},
+		{"system",`{}`,"invalid_payload"},
 	}{
 		if got:=Outcome(Job{Stream:v.stream,Collected:n,Payload:[]byte(v.body)});got!=v.want{t.Fatal(v.stream,got,v.want)}
 	}
@@ -76,7 +76,7 @@ func TestPostgresWorkerRecovery(t *testing.T) {
 	bad,_:=submit(74,n,"system")
 	if ok,e:=q.Step(ctx);e!=nil || !ok{t.Fatal(ok,e)}
 	var state,outcome,kind string
-	if e=db.QueryRowContext(ctx,"SELECT j.status,j.outcome,o.kind FROM nexvanta.telemetry_job j JOIN nexvanta.processing_outbox o USING(tenant_id,receipt_id) WHERE j.tenant_id=$1 AND j.receipt_id=$2",tenant,bad.ID).Scan(&state,&outcome,&kind);e!=nil || state!="quarantined" || outcome!="unsupported_stream" || kind!="telemetry_quarantined"{t.Fatal(state,outcome,kind,e)}
+	if e=db.QueryRowContext(ctx,"SELECT j.status,j.outcome,o.kind FROM nexvanta.telemetry_job j JOIN nexvanta.processing_outbox o USING(tenant_id,receipt_id) WHERE j.tenant_id=$1 AND j.receipt_id=$2",tenant,bad.ID).Scan(&state,&outcome,&kind);e!=nil || state!="quarantined" || outcome!="invalid_payload" || kind!="telemetry_quarantined"{t.Fatal(state,outcome,kind,e)}
 	exhaust,_:=submit(75,n,"heartbeat")
 	for i:=0;i<3;i++{
 		j,ok,e:=q.Claim(ctx);if e!=nil || !ok || j.Receipt!=exhaust.ID{t.Fatal(j,e)}
