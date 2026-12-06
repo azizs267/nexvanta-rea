@@ -42,6 +42,7 @@ type SessionBroker struct{
  mu sync.Mutex
  records map[[32]byte]*sessionRecord
  outstanding int
+ audit sessionAudit
  acquire PrincipalPool
  now func()time.Time
 }
@@ -66,14 +67,16 @@ func(b *SessionBroker)prune(now time.Time){
 // caller must establish identity, MFA/SSO policy and the principal mapping
 // before issuance. Tokens are opaque, random and stored only as digests.
 func(b *SessionBroker)Issue(p Principal)(*http.Cookie,error){
- if b==nil||!validPrincipal(p){return nil,errSession}
+ if b==nil{return nil,errSession}
+ if !validPrincipal(p){b.observe(auditIssueDenied);return nil,errSession}
  var raw [32]byte
- if _,e:=rand.Read(raw[:]);e!=nil{return nil,errSession}
+ if _,e:=rand.Read(raw[:]);e!=nil{b.observe(auditIssueDenied);return nil,errSession}
  token:=base64.RawURLEncoding.EncodeToString(raw[:]);digest:=sha256.Sum256(raw[:])
  b.mu.Lock();defer b.mu.Unlock()
  now:=b.now().UTC();b.prune(now)
- if len(b.records)>=sessionLimit||b.records[digest]!=nil{return nil,errSession}
+ if len(b.records)>=sessionLimit||b.records[digest]!=nil{b.observe(auditIssueDenied);return nil,errSession}
  b.records[digest]=&sessionRecord{principal:p,created:now,seen:now}
+ b.observe(auditIssued)
  return &http.Cookie{Name:SessionCookie,Value:token,Path:"/",Secure:true,HttpOnly:true,SameSite:http.SameSiteStrictMode,Expires:now.Add(sessionLifetime),MaxAge:int(sessionLifetime/time.Second)},nil
 }
 // Revoke is called only by trusted logout/session administration. Already
@@ -82,7 +85,7 @@ func(b *SessionBroker)Revoke(token string)bool{
  digest,ok:=sessionDigest(token);if b==nil||!ok{return false}
  b.mu.Lock();defer b.mu.Unlock()
  if b.records[digest]==nil{return false}
- delete(b.records,digest);return true
+ delete(b.records,digest);b.observe(auditRevoked);return true
 }
 const bindingSQL=`SELECT (`+authorizationSQL+`),nexvanta.session_tenant()::text,nexvanta.session_access(),session_user::text,r.oid::bigint FROM pg_catalog.pg_roles r WHERE r.rolname=session_user`
 func verifyPrincipal(ctx context.Context,db *sql.DB,expected Principal)error{
@@ -95,15 +98,17 @@ func verifyPrincipal(ctx context.Context,db *sql.DB,expected Principal)error{
 // on a TLS request. An upstream proxy must establish trusted TLS context;
 // arbitrary forwarded headers are deliberately ignored.
 func(b *SessionBroker)Resolve(ctx context.Context,r *http.Request)(*sql.DB,func(),error){
- if b==nil||r==nil||r.TLS==nil||len(r.Header.Values("Authorization"))!=0{return nil,nil,errSession}
+ if b==nil{return nil,nil,errSession}
+ if r==nil||r.TLS==nil||len(r.Header.Values("Authorization"))!=0{b.observe(auditRequestDenied);return nil,nil,errSession}
  cookies:=r.CookiesNamed(SessionCookie)
- if len(cookies)!=1{return nil,nil,errSession}
- digest,ok:=sessionDigest(cookies[0].Value);if !ok{return nil,nil,errSession}
+ if len(cookies)!=1{b.observe(auditRequestDenied);return nil,nil,errSession}
+ digest,ok:=sessionDigest(cookies[0].Value);if !ok{b.observe(auditRequestDenied);return nil,nil,errSession}
  ctx,cancel:=context.WithTimeout(ctx,5*time.Second);defer cancel()
  b.mu.Lock()
  now:=b.now().UTC();b.prune(now)
  s:=b.records[digest]
- if s==nil||s.active>=sessionParallel||b.outstanding>=brokerParallel{b.mu.Unlock();return nil,nil,errSession}
+ if s==nil{b.mu.Unlock();b.observe(auditUnknownSession);return nil,nil,errSession}
+ if s.active>=sessionParallel||b.outstanding>=brokerParallel{b.mu.Unlock();b.observe(auditPressure);return nil,nil,errSession}
  s.active++
  b.outstanding++
  p:=s.principal
@@ -115,11 +120,13 @@ func(b *SessionBroker)Resolve(ctx context.Context,r *http.Request)(*sql.DB,func(
   b.mu.Lock();s.active--;b.outstanding--;b.mu.Unlock()
  })}
  db,done,e:=b.acquire(ctx,p);releasePool=done
- if e!=nil||db==nil||done==nil||verifyPrincipal(ctx,db,p)!=nil||ctx.Err()!=nil{release();return nil,nil,errSession}
+ if e!=nil||db==nil||done==nil{b.observe(auditProviderFailure);release();return nil,nil,errSession}
+ if verifyPrincipal(ctx,db,p)!=nil||ctx.Err()!=nil{b.observe(auditVerificationFailure);release();return nil,nil,errSession}
  b.mu.Lock()
  now=b.now().UTC()
- if b.records[digest]!=s||expired(s,now){b.mu.Unlock();release();return nil,nil,errSession}
+ if b.records[digest]!=s||expired(s,now){b.mu.Unlock();b.observe(auditLifecycleDenied);release();return nil,nil,errSession}
  s.seen=now
  b.mu.Unlock()
+ b.observe(auditAdmitted)
  return db,release,nil
 }
