@@ -79,11 +79,20 @@ func composeV2IssueAssistant(out *V2IssueAssistant){
  if out.Peers!=nil && out.Peers.Positive>0{out.NextChecks=append(out.NextChecks,"Compare source-specific observations on the affected peers before proposing a common cause.")}
 }
 func readV2IssueAssistant(ctx context.Context,db *sql.DB,device,kind,class,issue string)(V2IssueAssistant,error){
- out:=V2IssueAssistant{Kind:kind,SourceClass:class,Issue:issue,TargetState:"no_retained_incident",CurrentObservation:"unavailable",Reassessment:"not_requested"}
  if !uuidRE.MatchString(device)||!validV2Issue(kind,class,issue){return V2IssueAssistant{},errors.New("invalid assistant scope")}
  tx,e:=db.BeginTx(ctx,&sql.TxOptions{Isolation:sql.LevelRepeatableRead,ReadOnly:true});if e!=nil{return V2IssueAssistant{},errors.New("assistant snapshot unavailable")};defer tx.Rollback()
+ out,e:=readV2IssueAssistantSnapshot(ctx,tx,device,kind,class,issue)
+ if e!=nil{return V2IssueAssistant{},e}
+ if e=tx.Commit();e!=nil{return V2IssueAssistant{},errors.New("assistant snapshot unavailable")}
+ return out,nil
+}
+// Caller owns the transaction. Production callers use the read-only wrapper;
+// the disposable integration test can use its rollback-only fixture snapshot.
+func readV2IssueAssistantSnapshot(ctx context.Context,tx *sql.Tx,device,kind,class,issue string)(V2IssueAssistant,error){
+ out:=V2IssueAssistant{Kind:kind,SourceClass:class,Issue:issue,TargetState:"no_retained_incident",CurrentObservation:"unavailable",Reassessment:"not_requested"}
+ if !uuidRE.MatchString(device)||!validV2Issue(kind,class,issue){return V2IssueAssistant{},errors.New("invalid assistant scope")}
  var authorized bool
- e=tx.QueryRowContext(ctx,`SELECT current_user=session_user AND NOT(r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication OR r.rolbypassrls)
+ e:=tx.QueryRowContext(ctx,`SELECT current_user=session_user AND NOT(r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication OR r.rolbypassrls)
  AND coalesce(nexvanta.session_access() IN ('manager','technician'),false) AND nexvanta.session_tenant() IS NOT NULL
  AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_roles g WHERE g.rolname IN ('nexvanta_executor','nexvanta_ingest','nexvanta_worker','nexvanta_diagnostics','nexvanta_evaluator','nexvanta_notifier','nexvanta_advisory_publisher','nexvanta_viewer') AND pg_has_role(session_user,g.oid,'MEMBER'))
  FROM pg_catalog.pg_roles r WHERE r.rolname=session_user`).Scan(&authorized)
@@ -134,7 +143,6 @@ func readV2IssueAssistant(ctx context.Context,db *sql.DB,device,kind,class,issue
  count(*) FILTER(WHERE outcome IN ('no_current_signal_unverified','no_current_match_unverified'))
  FROM nexvanta.review_incident_knowledge($1::uuid,$2,$3,$4)`,device,kind,class,issue).Scan(&out.HistoricalActions,&out.PersistenceObservations,&out.UnverifiedAbsenceObservations)
  if e!=nil || out.HistoricalActions>32 || out.PersistenceObservations>out.HistoricalActions || out.UnverifiedAbsenceObservations>out.HistoricalActions{return V2IssueAssistant{},errors.New("history context unavailable")}
- if e=tx.Commit();e!=nil{return V2IssueAssistant{},errors.New("assistant snapshot unavailable")}
  composeV2IssueAssistant(&out)
  return out,nil
 }
