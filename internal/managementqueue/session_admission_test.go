@@ -45,7 +45,7 @@ func TestSessionAdmissionAcrossCookies(t *testing.T){
 }
 func TestSessionConcurrentAdmissionAndFailure(t *testing.T){
  p:=Principal{Tenant:dev(1),Login:"nx_test_manager",Role:"manager",OID:42}
- entered:=make(chan struct{},principalParallel)
+ entered:=make(chan struct{},principalParallel+1)
  proceed:=make(chan struct{})
  b,e:=NewSessionBroker(func(context.Context,Principal)(*sql.DB,func(),error){
   entered<-struct{}{};<-proceed
@@ -58,10 +58,19 @@ func TestSessionConcurrentAdmissionAndFailure(t *testing.T){
  for i:=0;i<principalParallel;i++{
   wg.Add(1);go func(c *http.Cookie){defer wg.Done();_,_,e:=b.Resolve(context.Background(),sessionRequest(c));results<-e}(cookies[i])
  }
- for i:=0;i<principalParallel;i++{<-entered}
- _,_,e=b.Resolve(context.Background(),sessionRequest(cookies[principalParallel]))
+ for i:=0;i<principalParallel;i++{
+  select{case <-entered:case <-time.After(3*time.Second):close(proceed);wg.Wait();t.Fatal("acquisition did not enter")}
+ }
+ fifth:=make(chan error,1)
+ go func(){_,_,e:=b.Resolve(context.Background(),sessionRequest(cookies[principalParallel]));fifth<-e}()
+ bypass:=false
+ select{
+ case e=<-fifth:if e==nil{bypass=true}
+ case <-entered:bypass=true
+ case <-time.After(3*time.Second):bypass=true
+ }
  close(proceed);wg.Wait();close(results)
- if e==nil{t.Fatal("parallel limit bypassed")}
+ if bypass{t.Fatal("parallel limit bypassed or stalled")}
  for e:=range results{if e==nil{t.Fatal("failed pool admitted")}}
  if b.activeTotal!=0||len(b.activeByOID)!=0{t.Fatal("failed acquisition leaked capacity")}
 }
