@@ -26,6 +26,7 @@ SELECT 'diagnostic_work',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' O
 SELECT 'diagnostic_report',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class),'')) FROM nexvanta.diagnostic_report t;
 SELECT 'warning_incident',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class,rule),'')) FROM nexvanta.warning_incident t;
 SELECT 'warning_outbox',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class,rule),'')) FROM nexvanta.warning_outbox t;
+SELECT 'warning_workflow_audit',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source_class,rule,revision),'')) FROM nexvanta.warning_workflow_audit t;
 SELECT 'audit',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY audit_id),'')) FROM nexvanta.endpoint_access_audit t;
 SQL
 src < "$tmp/digest.sql" > "$tmp/before"
@@ -95,4 +96,4 @@ dst < db/tests/restore_verify.sql > /dev/null
 dst < "$tmp/digest.sql" > "$tmp/after-replay"
 cmp -s "$tmp/before" "$tmp/after-replay" || { echo "replay changed restored data"; exit 1; }
 end="$(date +%s%N)"
-echo "RESTORE_RESULT tables=15 backup_bytes=$(wc -c < "$tmp/backup.dump") dump_ms=$(( (dump_end-start)/1000000 )) drill_ms=$(( (end-start)/1000000 )) receipt_replay=pass tenant_rebind=pass data_comparison=pass"
+echo "RESTORE_RESULT tables=16 backup_bytes=$(wc -c < "$tmp/backup.dump") dump_ms=$(( (dump_end-start)/1000000 )) drill_ms=$(( (end-start)/1000000 )) receipt_replay=pass tenant_rebind=pass data_comparison=pass"
