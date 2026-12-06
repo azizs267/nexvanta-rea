@@ -1,0 +1,19 @@
+# S7.3 — Authenticated telemetry admission (candidate)
+
+Parent S7.2 0fe83692af8875d61b1bfdec2577fab01cee6940 passed full lab and PostgreSQL CI 47621935926. Source of Truth v1.0-rc1 unchanged. No additional endpoint agent.
+
+## Separate lab service
+cmd/ingress-lab binds HTTPS 127.0.0.1:8444 only, requires verified TLS 1.3 client certificates and explicitly supplied lab server cert/key/client CA. NEXVANTA_LAB_DB_DSN must be a postgres URL targeting literal 127.0.0.1:PORT/nexvanta_test with sslmode=disable and connect_timeout=3 (disposable loopback only; never use production credentials). The process checks schema version 2, sets maximum 16 open/idle DB connections, 15 minute lifetime. Driver github.com/lib/pq v1.10.9 pinned with go.sum; candidate compatibility choice, not a completed production dependency security review. Existing EOP server/agent routes and JSON runtime unchanged; no dual-write or migration of live data.
+
+Migration 0002 adds endpoint_certificate mapping from SHA-256 fingerprint of verified TLS leaf to tenant/device composite key and enabled state. Function accept_authenticated_telemetry locks certificate binding FOR SHARE and invokes existing endpoint authorization + transactional acceptance in same transaction. Explicit provisioning required; no automated enrollment, renewal or certificate lifecycle. No forwarded identity headers trusted. No production DB role/RLS or per-tenant access claim.
+
+POST /lab/v2/telemetry requires Content-Type application/json, single X-Submission-ID (lowercase UUID), X-Telemetry-Stream (seven existing stream names), X-Collected-At (RFC3339 with microsecond precision). Exact body bytes stored; JSON object, valid UTF-8, no duplicate keys at any depth, depth <=32, no root tenant_id/device_id, 32 KiB cap, no content encoding. Future skew <=2 minutes; no historical age cap yet. This is structural validation, not stream semantic validation or compatible existing agent contract. No existing agent sends this envelope. Identity derived exclusively from verified certificate fingerprint and database binding. Responses: 201 new receipt; 200 duplicate receipt; 409 conflicting content/timestamp; 403 missing/disabled binding/endpoint; 422 invalid envelope; 429 rate limit; 503 overload/storage uncertainty. Retrying after uncertain acceptance MUST reuse original submission ID, stream, collected_at and exact bytes. A receipt means accepted_not_processed, not a diagnostic result.
+
+## Resource boundaries
+Per process, 16 concurrent body/admission slots, global 100 requests/s token bucket with burst 100, 3s DB admission context, 8s read and 12s write timeout. 429/503 Retry-After 1s; no automatic server retry. No unbounded per-device counters. These are provisional admission controls, not validated throughput, distributed fairness, tenant quota, end-to-end deadline or SLA. No batch or worker queue consumption yet. No direct cloud/production network exposure.
+
+## Validation
+Go tests for invalid identity/metadata/payload, database SQLSTATE redaction and overload; separate PostgreSQL CI applies 0001, original SQL smoke and 0002, then real mTLS HTTP + database/sql adapter test with eight concurrent same-key requests, one new receipt, seven duplicate receipts, conflicting payload rejection, binding revocation and row count verification. The dedicated test runs only with NEXVANTA_TEST_PG_DSN against a disposable migrated CI service. Full cumulative lab regression plus database CI required. No measured load/production security claims.
+
+## Remaining
+S7.4 durable leased workers, per-stream schema validation and projection, quarantine/error status, transactional outbox; S7.5 independent tenant isolation/RBAC and least-privilege DB roles. Agent retry/spool and envelope migration, true certificate enrollment/rotation, retention/tombstones, partitioning, backup/restore, driver security review and load validation remain pending. Do not deploy.
