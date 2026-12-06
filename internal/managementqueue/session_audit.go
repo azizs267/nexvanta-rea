@@ -28,6 +28,9 @@ type sessionAudit struct {
  initialized bool
  clockRegression bool
  counts [auditKindCount]uint64
+ initialWindow bool
+ history [sessionHistoryWindows]completedSessionWindow
+ historyNext int
 }
 
 // SessionAuditSnapshot is privileged process-wide operational telemetry.
@@ -45,6 +48,11 @@ func(a *sessionAudit)advance(now time.Time){
   return
  }
  if !a.initialized||!now.Before(a.start.Add(auditWindow)){
+  if a.initialized {
+   a.history[a.historyNext]=completedSessionWindow{snapshot:a.snapshotLocked(),partial:a.initialWindow}
+   a.historyNext=(a.historyNext+1)%sessionHistoryWindows
+   a.initialWindow=false
+  } else {a.initialWindow=true}
   a.start=now.Truncate(auditWindow)
   a.counts=[auditKindCount]uint64{}
   a.clockRegression=false
@@ -66,6 +74,10 @@ func(b *SessionBroker)AuditSnapshot() SessionAuditSnapshot{
  a:=&b.audit
  a.mu.Lock();defer a.mu.Unlock()
  a.advance(b.now())
+ return a.snapshotLocked()
+}
+// snapshotLocked requires the audit mutex.
+func(a *sessionAudit)snapshotLocked() SessionAuditSnapshot{
  c:=a.counts
  // Compare without overflow, including saturated counters.
  repeated:=c[auditRequestDenied]>=10||c[auditUnknownSession]>=10

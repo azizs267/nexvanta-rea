@@ -1,0 +1,9 @@
+# S8.5l — Bounded session history and recurrence (candidate)
+
+Base: S8.5k PR #12 exact candidate 1d3194188436bab499268cf30c25a6c07d4a2236, CI 47688295230 all three jobs and isolated restore passed; merge e64a73d004085ff3cb39e71b5fb3cca9292d3378.
+
+Archive the previous aggregate on audit-window rollover in a six-record fixed ring under the existing audit mutex. No raw identifiers, event payloads, disk, database, AI call, timer or additional agent. SessionHistory exposes exactly six chronological completed five-minute slots as of trusted broker time; the current partial window is excluded. First window marked partial; skipped windows missing, sampled zero-activity windows no_activity, rollback-affected windows clock_unreliable. These states are never proof of recovery. Older records expire by time even when no activity occurs. On current clock regression, suppress temporal trend outputs.
+
+Four independent recurring categories use the S8.5j thresholds; recurrence means at least two eligible affected slots in the prior 30 minutes; consecutive-recent streak counts contiguous affected slots ending at the most recent completed slot. Any gap or nonaffected slot breaks the streak. PressureIncreasing requires three consecutive observed completed windows of strictly increasing pressure counts, final count at least three. This is a count-based review signal, not normalized by load, not an attack attribution, and not a forecast or verified root cause. Report is trusted platform-operator only, never a tenant endpoint.
+
+Tests cover initial partial and current exclusion, recurrent findings, increasing pressure, skipped windows, empty windows, retention, clock rollback and trend suppression. Candidate only; exact cumulative CI, race, Windows and PostgreSQL restore required before merge. No schema change, notification or production integration. Schema 18 retained; schema 19 independently blocked. Production NO-GO.
