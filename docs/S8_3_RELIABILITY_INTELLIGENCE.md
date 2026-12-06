@@ -1,0 +1,23 @@
+# S8.3 — Read-only reliability and proactive intelligence bridge (candidate)
+
+Parent S8.2 0f13b4bc7c4c78b46f9b0e4e05b339250c3a6df8 passed cumulative CI 47631531222. Native Windows captured all seven streams; real mTLS/PostgreSQL fixture replay verified seven unique/processed, one duplicate, exact bytes, source separation, late ordering and quarantine. Cross-cluster restore: 10 tables, 81058 bytes, 168ms dump, 3563ms drill. Main fast-forwarded. Source of Truth v1.0-rc1 unchanged. Production NO-GO remains.
+
+## Scope
+
+Migration 0006 adds a fixed SECURITY DEFINER diagnostic_evidence function, owned by existing isolated executor; separate NOLOGIN nexvanta_diagnostics group may execute it and read schema_version, not arbitrary tables or mutate records. Explicit tenant/device and native/synthetic scope supplied by trusted backend operator. This role intentionally has cross-tenant read authority through the bounded function (up to six latest non-heartbeat validated receipts for one device/source); never grant it to customer accounts. No tenant-user raw evidence grants, no new UI authentication. Missing or disabled endpoints return no evidence; DB read returns original acceptance and collection times and source/coverage; processed job/outcome and projection linkage checked. Source label remains client assertion. No new tables. Stop lab services, apply migration 6, use compatible binaries and dedicated login. Restore recreate diagnostic role from approved inventory before restore; no stored role binding needed. No production deployment.
+
+Existing eop binary adds local operator command:
+    eop v2-diagnostics TENANT DEVICE native
+    eop v2-diagnostics TENANT DEVICE synthetic
+
+Use protected NEXVANTA_LAB_DB_DSN for disposable loopback nexvanta_test DB, dedicated diagnostic login, sslmode=disable and connect_timeout=3. Do not share report output; it includes tenant/device/receipt IDs and diagnostic record references. Revalidates exact receipt body and source/coverage metadata, reconstructs existing Device read model in memory, calls existing makeUnifiedDiagnostics and makeEarlyWarningReport (same S6 rules, not copied), returns JSON with provenance, hypotheses, coverage, signals and limitations. No raw payload output, no writes, no alert dispatch, no remediation, no state file changes. Root cause unknown; hypotheses are review candidates, not probabilities. Freshness uses original timestamps; delayed replay not made fresh. Disabled, stale, truncated and missing observations cannot establish health. Reports evaluated per source; no cross-source correlation.
+
+## Supported evidence review
+
+Current bounded snapshot supports repeated unexpected boot candidates, unclean/bugcheck markers, repeated app signatures, resource pressure and pre-boot association where eligible, update-marker associations, and existing EW-RESTART/EW-APP/EW-CPU/EW-RAM rules where sufficient samples exist. Existing capacity evaluator runs with only current snapshot evidence; current occupancy threshold can be reviewed, but no durable historical trend forecast. Native capture currently single sample per performance receipt, so sustained pressure requires multi-sample snapshot; no cross-receipt aggregation yet. Driver/software inventory differences require prior snapshots, not supplied here. Warning history, incident/workflow, maintenance, notification outbox and fleet management are not migrated. No proactive scheduler or persisted diagnostic projection yet; operator explicitly requests report.
+
+## Verification
+
+Unit test reconstructs S6 early-warning fixture and compares serialized unified report, four signals, stale suppression and wrong-source rejection. Real PostgreSQL test provisions synthetic fixtures under two tenants sharing device UUID, processes via restricted worker, verifies dedicated diagnostic login and rejects owner/worker login, arbitrary inbox read, wrong-role function access, four expected warnings, native-labeled truncated fixture isolation, other tenant missing, unknown endpoint rejection and disabled suppression. Restore checks diagnostic role grants and viewer denial. CI schema 6 migration, all prior Linux/Windows/PostgreSQL gates, exact candidate pending. No direct native Windows-to-PostgreSQL diagnosis claim, no sustained fleet capacity claim.
+
+Next: bounded source-specific cross-receipt performance history with timestamp conflict handling, conditional capacity forecast and inventory history; then durable warning/incident projections and management API. S8.3 is an initial read-only slice, not completion of full intelligence migration. No additional endpoint agent.
