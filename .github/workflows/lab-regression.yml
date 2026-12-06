@@ -75,6 +75,4 @@ jobs:
         env:
           GOTOOLCHAIN: local
           NEXVANTA_TEST_PG_DSN: postgres://nexvanta_test:disposable-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/nexvanta_test?sslmode=disable&connect_timeout=3
-        run: go test -race -count=1 -v ./internal/ingestion -run '^TestPostgresMTLSConcurrentReceipts
-
-
+        run: go test -race -count=1 -v ./internal/ingestion -run TestPostgresMTLSConcurrentReceipts
