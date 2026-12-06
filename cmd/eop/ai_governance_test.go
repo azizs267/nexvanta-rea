@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -39,9 +40,9 @@ func TestAIGovernanceDurableReservationAndBudget(t *testing.T) {
 	dir,_,_,_,_:=lab(t)
 	a,_,e:=newApp(dir)
 	if e!=nil {t.Fatal(e)}
-	calls:=0
+	var calls atomic.Int32
 	srv:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
-		calls++
+		calls.Add(1)
 		st,e:=loadStore(dir)
 		if e!=nil || len(st.s.AIAudit)==0 || st.s.AIAudit[len(st.s.AIAudit)-1].Status!="reserved" {t.Error("reservation missing before dispatch")}
 		w.Header().Set("Content-Type","application/json")
@@ -64,7 +65,7 @@ func TestAIGovernanceDurableReservationAndBudget(t *testing.T) {
 	b.aiGateway,e=newAIGateway(srv.URL+"/diagnostic-plan","lab-model")
 	if e!=nil {t.Fatal(e)}
 	if _,status:=b.governedAIPlan(context.Background(),r);status!="persistent_budget_exhausted" {t.Fatal(status)}
-	if len(b.s.s.AIAudit)!=aiDailyLimit || b.s.s.AIAudit[0].Status!="accepted" || calls!=aiDailyLimit {t.Fatal(b.s.s.AIAudit)}
+	if len(b.s.s.AIAudit)!=aiDailyLimit || b.s.s.AIAudit[0].Status!="accepted" || calls.Load()!=aiDailyLimit {t.Fatal(b.s.s.AIAudit)}
 }
 
 func TestAIGovernanceInterruptedAndInvalidAudit(t *testing.T) {
