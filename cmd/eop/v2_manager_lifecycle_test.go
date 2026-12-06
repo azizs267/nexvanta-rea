@@ -124,4 +124,5 @@ func TestPostgresV2ManagerLifecycle(t *testing.T){
  var count int
  if e=owner.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.warning_outbox WHERE tenant_id=$1",tenant).Scan(&count);e!=nil || count!=4{t.Fatal("duplicate outbox",e)}
  t.Log("V2_MANAGER_LIFECYCLE tenant_scope=true revision_fenced=true audit=4 assignment=true post_action_window_gate=true baseline_audit=true refresh=true exhausted_visible=true disabled=true")
+ t.Run("management_queue",func(t *testing.T){testManagementQueuePostgres(t,owner,u)})
 }
