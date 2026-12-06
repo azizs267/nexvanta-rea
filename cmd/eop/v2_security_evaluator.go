@@ -59,8 +59,15 @@ func securityEvaluatorLab(mode string)error{
  db,e:=openV2DiagnosticDB();if e!=nil{return e};defer db.Close()
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
  startup,cancel:=context.WithTimeout(ctx,5*time.Second);e=evaluatorDBAllowed(startup,db);cancel();if e!=nil{return e}
+ var nextRefresh time.Time
  for{
   if ctx.Err()!=nil{return nil}
+  if !time.Now().Before(nextRefresh){
+   c,done:=context.WithTimeout(ctx,5*time.Second);var count int
+   e=db.QueryRowContext(c,"SELECT nexvanta.refresh_security_reviews()").Scan(&count);done()
+   nextRefresh=time.Now().Add(10*time.Second)
+   if e!=nil{if mode=="once"{return errors.New("security refresh unavailable")};log.Print("event=security_refresh_unavailable")}
+  }
   c,done:=context.WithTimeout(ctx,10*time.Second);ok,e:=evaluateSecurityReview(c,db);done()
   if mode=="once"{if e!=nil{return e};if ok{log.Print("event=security_review_persisted")}else{log.Print("event=no_security_review_published")};return nil}
   if e!=nil{log.Print("event=security_review_unavailable recovery=lease")}
