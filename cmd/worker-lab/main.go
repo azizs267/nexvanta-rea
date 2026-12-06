@@ -13,6 +13,8 @@ import (
 	"os/signal"
 	"strconv"
 	"sync"
+	"syscall"
+	"eop.local/s1lab/internal/ops"
 	"time"
 
 	"eop.local/s1lab/internal/worker"
@@ -48,7 +50,13 @@ func run()error{
 		s,e:=q.Stats(ctx);if e!=nil{return errors.New("queue stats unavailable")}
 		return json.NewEncoder(os.Stdout).Encode(s)
 	}
-	ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt);defer stop()
+	counters:=&ops.Counters{}
+	var opsDone <-chan error
+	if token:=os.Getenv("NEXVANTA_LAB_OPS_TOKEN");token!="" {
+		h,e:=ops.New(token,"worker",counters,db,func(ctx context.Context)(*ops.Queue,error){s,e:=q.Stats(ctx);if e!=nil{return nil,e};return &ops.Queue{Pending:s.Pending,Leased:s.Leased,Processed:s.Processed,Quarantined:s.Quarantined,Exhausted:s.Exhausted,OldestSeconds:s.OldestOutstandingSeconds},nil});if e!=nil{return e}
+		osrv,done,e:=ops.Start("8446",h);if e!=nil{return e};defer osrv.Close();opsDone=done
+	}
+	ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
 	var wg sync.WaitGroup
 	for i:=0;i<*n;i++ {
 		wg.Add(1)
@@ -56,13 +64,14 @@ func run()error{
 			for ctx.Err()==nil {
 				c,cancel:=context.WithTimeout(ctx,5*time.Second)
 				ok,e:=q.Step(c);cancel()
-				if e!=nil {log.Print("worker step unavailable; lease recovery applies")}
-				if ok && e==nil{continue}
+				if e!=nil {counters.WorkerErrors.Add(1);log.Print("event=worker_step_unavailable recovery=lease")}
+				if ok && e==nil{counters.Completed.Add(1);continue}
 				select {case <-ctx.Done():return;case <-time.After(time.Second):}
 			}
 		}()
 	}
-	wg.Wait()
-	return nil
+	done:=make(chan struct{})
+	go func(){wg.Wait();close(done)}()
+	select {case <-opsDone:stop();<-done;return errors.New("operations listener stopped");case <-done:return nil}
 }
 func main(){if e:=run();e!=nil{log.Fatal(e)}}
