@@ -41,16 +41,9 @@ func (q Queue) Finish(ctx context.Context,j Job,outcome string)(bool,error) {
 	return ok,nil
 }
 func Outcome(j Job) string {
-	if len(j.Payload)>telemetry.MaxPayload || j.Collected.IsZero(){return "invalid_payload"}
-	switch j.Stream{
-	case "heartbeat":
-		if _,e:=telemetry.DecodeHeartbeat(j.Payload);e!=nil{return "invalid_payload"}
-		return "validated_heartbeat"
-	case "performance":
-		if _,e:=telemetry.DecodePerformance(j.Payload,j.Collected);e!=nil{return "invalid_payload"}
-		return "validated_performance"
-	default:return "unsupported_stream"
-	}
+	if !telemetry.SupportedStream(j.Stream){return "unsupported_stream"}
+	if telemetry.ValidateStream(j.Stream,j.Payload,j.Collected)!=nil{return "invalid_payload"}
+	return "validated_"+j.Stream
 }
 func (q Queue) Step(ctx context.Context)(bool,error) {
 	j,ok,e:=q.Claim(ctx)
