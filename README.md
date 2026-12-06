@@ -1,3 +1,9 @@
+# Current milestone — S7.10 release readiness assessment (candidate)
+
+**PRODUCTION NO-GO.** S7.9 c6495dc02077c000c4234d60c718901c50f5209a passed cumulative CI (Actions 47627855160); main fast-forwarded. S7.10 records 12 unresolved production gates and exact lab evidence. Existing native v1 JSON intelligence and separate v2 PostgreSQL services are not an integrated production product. See `docs/S7_10_RELEASE_READINESS.md` and `docs/release_readiness.json`. `python3 tools/release_readiness.py` reports the blocked assessment; `--require-production` denies release. S7.10 CI pending; no deployment or customer pilot authorized. Earlier README sections are historical.
+
+---
+
 # Current milestone — S7.9 operations and recovery foundation (candidate)
 
 S7.8 66ac99a3dd9db2cdce4fcac9a6d4afcd4d543594 passed all CI including native Windows (Actions 47627142421); main fast-forwarded. Optional authenticated loopback operations endpoints, nonroot lab container packaging and isolated PostgreSQL cross-cluster restore drill added. See `docs/S7_9_OPERATIONS_RECOVERY.md`. Exact cumulative CI pending; no production deployment or DR SLA approval.
