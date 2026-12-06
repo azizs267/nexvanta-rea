@@ -21,6 +21,7 @@ import (
 
 	"eop.local/s1lab/internal/ingestion"
 	"eop.local/s1lab/internal/storage"
+	"eop.local/s1lab/internal/telemetry"
 )
 
 const MaxItems=256
@@ -65,7 +66,7 @@ func(q *Queue) names()([]string,error){
 	sort.Strings(out);return out,nil
 }
 func(q *Queue) valid(r Record)bool{
-	return idRE.MatchString(r.ID) && (r.Stream=="heartbeat" || r.Stream=="performance") &&
+	return idRE.MatchString(r.ID) && telemetry.SupportedStream(r.Stream) &&
 		!r.Collected.IsZero() && r.Collected.Year()>=1 && r.Collected.Year()<=9999 && r.Collected.Nanosecond()%1000==0 &&
 		r.Binding==q.binding && len(r.Payload)>0 && len(r.Payload)<=storage.MaxPayload &&
 		utf8.Valid(r.Payload) && ingestion.ValidPayloadObject(r.Payload)
