@@ -1,3 +1,9 @@
+# Current milestone — S8.2 seven-stream processing (candidate)
+
+S8.1 53571f5ca7eab1d083f65fcf4f48aa0cd303bab3 passed cumulative CI (Actions 47630605463); main fast-forwarded. All seven v2 stream contracts, explicit native capture, fenced worker processing and source-specific coverage metadata in schema 5. No diagnostic engine migration, automatic monitor or production deployment. See `docs/S8_2_SEVEN_STREAM_PROCESSING.md`. Exact cumulative CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.1 shared telemetry and explicit v2 capture (candidate)
 
 S7.10 8d54396f5d21799dbfc0e9e61007ab5ccf38f757 passed cumulative CI (Actions 47629205725); main fast-forwarded. Production NO-GO remains. Shared heartbeat/performance validation and explicit existing-agent v2 capture/spool replay, with native Windows capture and Linux real PostgreSQL replay tests. No automatic monitor migration, full intelligence migration or deployment. See `docs/S8_1_SHARED_TELEMETRY.md`. Exact cumulative CI pending.
