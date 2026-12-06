@@ -850,6 +850,9 @@ func main() {
 		}
 		must(enrollAgent(args[1], args[2]))
 		fmt.Println("Device enrolled")
+	case "v2-evaluate":
+		if len(args)!=2 {log.Fatal("v2-evaluate once|loop")}
+		must(evaluatorV2Lab(args[1]))
 	case "v2-diagnostics":
 		if len(args)!=4 {log.Fatal("v2-diagnostics TENANT DEVICE native|synthetic")}
 		must(diagnosticsV2Lab(args[1],args[2],args[3]))
