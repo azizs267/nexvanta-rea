@@ -21,6 +21,7 @@ SELECT 'job',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tena
 SELECT 'projection',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,stream,source),'')) FROM nexvanta.telemetry_projection t;
 SELECT 'outbox',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,receipt_id),'')) FROM nexvanta.processing_outbox t;
 SELECT 'principal',count(*),md5(coalesce(string_agg((to_jsonb(t)-'role_oid')::text,'' ORDER BY role_name),'')) FROM nexvanta.tenant_principal t;
+SELECT 'performance_sample',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY tenant_id,device_id,source,sample_at),'')) FROM nexvanta.performance_sample t;
 SELECT 'audit',count(*),md5(coalesce(string_agg(to_jsonb(t)::text,'' ORDER BY audit_id),'')) FROM nexvanta.endpoint_access_audit t;
 SQL
 src < "$tmp/digest.sql" > "$tmp/before"
@@ -87,4 +88,4 @@ dst < db/tests/restore_verify.sql > /dev/null
 dst < "$tmp/digest.sql" > "$tmp/after-replay"
 cmp -s "$tmp/before" "$tmp/after-replay" || { echo "replay changed restored data"; exit 1; }
 end="$(date +%s%N)"
-echo "RESTORE_RESULT tables=10 backup_bytes=$(wc -c < "$tmp/backup.dump") dump_ms=$(( (dump_end-start)/1000000 )) drill_ms=$(( (end-start)/1000000 )) receipt_replay=pass tenant_rebind=pass data_comparison=pass"
+echo "RESTORE_RESULT tables=11 backup_bytes=$(wc -c < "$tmp/backup.dump") dump_ms=$(( (dump_end-start)/1000000 )) drill_ms=$(( (end-start)/1000000 )) receipt_replay=pass tenant_rebind=pass data_comparison=pass"
