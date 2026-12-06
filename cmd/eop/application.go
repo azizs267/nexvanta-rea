@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"eop.local/s1lab/internal/telemetry"
 )
 
 const sourceApplication = "windows_application_snapshot"
@@ -40,23 +41,10 @@ type StoredApplication struct {
 }
 
 func validateApplication(s ApplicationSnapshot, now time.Time) error {
-	if !uuidRE.MatchString(s.DeviceID) || (s.Source != sourceApplication && s.Source != sourceFixture) || s.CollectedAt.IsZero() || s.CollectedAt.After(now.Add(2*time.Minute)) || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.Events == nil || len(s.Events) > eventLimit {
-		return errors.New("invalid application snapshot envelope")
+	if !uuidRE.MatchString(s.DeviceID) || s.CollectedAt.IsZero() || s.CollectedAt.Before(now.Add(-10*time.Minute)) || s.CollectedAt.After(now.Add(2*time.Minute)) {
+		return errors.New("invalid snapshot envelope")
 	}
-	seen := map[uint64]bool{}
-	for _, e := range s.Events {
-		k := applicationKind(e.Provider, e.EventID)
-		if k == "" || e.RecordID == 0 || seen[e.RecordID] || e.At.IsZero() || e.At.After(s.CollectedAt.Add(2*time.Minute)) || e.At.Before(s.CollectedAt.Add(-48*time.Hour)) || e.Bugcheck != nil {
-			return errors.New("invalid application event")
-		}
-		if e.App != "" || e.Module != "" || e.Exception != "" {
-			if k != "crash_marker" || !safeName(e.App) || !safeName(e.Module) || !exceptionRE.MatchString(e.Exception) {
-				return errors.New("invalid fault signature")
-			}
-		}
-		seen[e.RecordID] = true
-	}
-	return nil
+	return telemetry.ValidateApplication(sharedEvents(s.Source,s.Events,s.Truncated),s.CollectedAt)
 }
 func (a *app) ingestApplication(w http.ResponseWriter, r *http.Request) {
 	if r.TLS == nil || len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
