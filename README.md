@@ -1,3 +1,9 @@
+# Current milestone — S8.4.2c durable security evaluation (candidate)
+
+S8.4.2b 8e698e39a09c18d895f91f221b750550ea6c9346 passed cumulative CI (Actions 47638200021); main fast-forwarded. Schema 14 adds catalog-head and inventory-generation fencing, opt-in security evaluator, latest report and latched potential-match incidents. No manager security workflow, notification, live feed or deployment. See `docs/S8_4_2C_SECURITY_EVALUATION.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.4.2b bounded fleet exposure review (candidate)
 
 S8.4.2a 10939ba6a9cf17df88d3d773846aab9626ed8f39 passed cumulative CI (Actions 47637244628); main fast-forwarded. Schema 13 adds source-specific tenant cohort review (up to 256 registered endpoints), distinct CVE/product counts, coverage and priority. No automatic security incident, production fleet capacity claim or manager UI. See `docs/S8_4_2B_FLEET_EXPOSURE.md`. Exact CI pending; production NO-GO remains.
