@@ -20,6 +20,9 @@ CREATE TABLE nexvanta.security_maintenance_audit (
  actor_role text NOT NULL CHECK(actor_role IN ('manager','technician')),
  action text NOT NULL CHECK(action IN ('acknowledge','assign','start','record_action','resume')),
  old_stage text NOT NULL,new_stage text NOT NULL,assignee name,changed_at timestamptz NOT NULL,
+ baseline_generation bigint,baseline_catalog_revision int,baseline_receipt uuid,
+ FOREIGN KEY(tenant_id,baseline_receipt) REFERENCES nexvanta.telemetry_inbox(tenant_id,receipt_id),
+ CHECK((action='record_action' AND baseline_generation IS NOT NULL AND baseline_catalog_revision IS NOT NULL AND baseline_receipt IS NOT NULL) OR (action<>'record_action' AND baseline_generation IS NULL AND baseline_catalog_revision IS NULL AND baseline_receipt IS NULL)),
  PRIMARY KEY(tenant_id,device_id,source_class,cve,revision),
  FOREIGN KEY(tenant_id,device_id,source_class,cve) REFERENCES nexvanta.security_incident(tenant_id,device_id,source_class,cve)
 );
@@ -152,8 +155,8 @@ BEGIN
  UPDATE nexvanta.security_incident x SET revision=i.revision+1,stage=next_stage,assignee=next_name,assignee_oid=next_oid,action_at=next_action_at,
  action_generation=next_action_gen,action_catalog_revision=next_catalog,action_receipt=next_receipt
  WHERE (x.tenant_id,x.device_id,x.source_class,x.cve)=(i.tenant_id,i.device_id,i.source_class,i.cve);
- INSERT INTO nexvanta.security_maintenance_audit(tenant_id,device_id,source_class,cve,revision,actor,actor_role,action,old_stage,new_stage,assignee,changed_at)
- VALUES(i.tenant_id,i.device_id,i.source_class,i.cve,i.revision+1,principal.role_name,principal.access_role,p_action,i.stage,next_stage,next_name,stamp);
+ INSERT INTO nexvanta.security_maintenance_audit(tenant_id,device_id,source_class,cve,revision,actor,actor_role,action,old_stage,new_stage,assignee,changed_at,baseline_generation,baseline_catalog_revision,baseline_receipt)
+ VALUES(i.tenant_id,i.device_id,i.source_class,i.cve,i.revision+1,principal.role_name,principal.access_role,p_action,i.stage,next_stage,next_name,stamp,next_action_gen,next_catalog,next_receipt);
  RETURN true;
 END $$;
 GRANT CREATE ON SCHEMA nexvanta TO nexvanta_executor;
