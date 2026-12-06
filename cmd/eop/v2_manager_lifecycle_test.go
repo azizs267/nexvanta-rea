@@ -75,10 +75,11 @@ func TestPostgresV2ManagerLifecycle(t *testing.T){
  q:=worker.Queue{DB:wdb}
  if ok,e:=q.Step(ctx);e!=nil || !ok{t.Fatal("worker failed",e)}
  evaluate()
- incident("awaiting_reassessment","no_current_signal_unverified")
+ incident("awaiting_reassessment","awaiting_post_action_window")
  as("manager",func(tx *sql.Tx){
   var count int
   if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.warning_workflow_audit").Scan(&count);e!=nil || count!=4{t.Fatal("audit mismatch",e)}
+  if e:=tx.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.warning_workflow_audit WHERE action=\x27record_action\x27 AND baseline_receipt IS NOT NULL AND baseline_generation IS NOT NULL").Scan(&count);e!=nil || count!=1{t.Fatal("action baseline missing",e)}
  })
  // Simulate elapsed time without waiting. Refresh exactly once; exhausted
  // generations remain visible until new evidence or explicit operator action.
@@ -102,5 +103,5 @@ func TestPostgresV2ManagerLifecycle(t *testing.T){
  })
  var count int
  if e=owner.QueryRowContext(ctx,"SELECT count(*) FROM nexvanta.warning_outbox WHERE tenant_id=$1",tenant).Scan(&count);e!=nil || count!=4{t.Fatal("duplicate outbox",e)}
- t.Log("V2_MANAGER_LIFECYCLE tenant_scope=true revision_fenced=true audit=4 assignment=true post_action_unverified=true refresh=true exhausted_visible=true disabled=true")
+ t.Log("V2_MANAGER_LIFECYCLE tenant_scope=true revision_fenced=true audit=4 assignment=true post_action_window_gate=true baseline_audit=true refresh=true exhausted_visible=true disabled=true")
 }
