@@ -24,3 +24,7 @@ Protected disposable loopback NEXVANTA_LAB_DB_DSN with dedicated notifier login 
 Exact cumulative candidate CI pending. Real PostgreSQL restricted notifier test reuses manager lifecycle fixture, refreshes qualifying synthetic pressure evidence, starts ephemeral fixed loopback test receiver. Simulated HTTP 503 after receiver records opening; retry same ID and deduplicated receipt. Verify two bounded reminders, three delivered notices, one exhausted notice, two suppressed notices, expired lease recovery and stale token denial. Clock progression for reminder/retry uses test-owner timestamp updates; not a real elapsed-time or production delivery test. Restore compares 18 tables and verifies delivery attempt ledger and grants. No production deployment, receiver durability, failover, severity/escalation approval, delivery SLA or production gate clearance.
 
 Next: manager API/console and controlled external delivery adapter with independently approved routing, durable receiver idempotency, severity policy, retention and security. S8.4 security/maintenance/knowledge migration remains pending.
+
+## Regression correction
+
+Initial candidate 0abd0f43522c6138472f9b71d8c36c343c835fad (run 47635932924) failed compilation in all three jobs due to duplicate notificationClient name in the existing eop package. Renamed v2 helper and its calls to v2WarningNotificationClient; no delivery policy change. Corrected cumulative CI required before promotion.
