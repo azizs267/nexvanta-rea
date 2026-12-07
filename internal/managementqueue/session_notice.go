@@ -48,12 +48,14 @@ func(b *SessionBroker)ClaimSessionNotice()(SessionNotice,bool){
  a:=&b.audit;a.mu.Lock();defer a.mu.Unlock()
  now:=b.now().UTC();a.advance(now)
  if a.clockRegression||now.IsZero(){return SessionNotice{},false}
+ a.pruneObsoleteReminders()
  var oldest *SessionNotice
  for i:=range a.notices{
   n:=&a.notices[i]
   if n.ID==0||n.State=="dead"{continue}
   if n.State=="in_flight"{
    if now.Before(n.LeaseUntil){return SessionNotice{},false}
+   if n.Transition.Kind=="reminder"&&!a.currentReminder(n.Transition.Alert){*n=SessionNotice{};continue}
    retrySessionNotice(n,now)
    if n.State=="dead"{continue}
   }
@@ -76,7 +78,10 @@ func(b *SessionBroker)FinishSessionNotice(id uint64,attempt int,accepted bool)bo
  for i:=range a.notices{
   n:=&a.notices[i]
   if n.ID!=id||n.State!="in_flight"||n.Attempts!=attempt||!now.Before(n.LeaseUntil){continue}
-  if accepted{*n=SessionNotice{}}else{retrySessionNotice(n,now)}
+  if accepted{
+   a.recordNoticeAcceptance(n.Transition,now)
+   *n=SessionNotice{}
+  }else if n.Transition.Kind=="reminder"&&!a.currentReminder(n.Transition.Alert){*n=SessionNotice{}}else{retrySessionNotice(n,now)}
   return true
  }
  return false

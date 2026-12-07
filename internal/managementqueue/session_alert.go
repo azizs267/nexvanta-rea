@@ -9,9 +9,12 @@ var sessionAlertCodes=[sessionAlertKinds]string{"clock_regression","principal_ve
 type SessionAlert struct{
  Code,Stage,Severity,RecommendedAction string
  OpenedAt,LastSeenAt time.Time
+ Revision uint64 // broker-local; changes on escalation or reopening
+ AcknowledgedAt,LastAcceptedAt time.Time
+ Reminders int
 }
 type SessionAlertTransition struct{
- Kind string // opened, escalated, recovery_observed
+ Kind string // opened, escalated, recovery_observed, reminder
  Alert SessionAlert
 }
 type SessionAlertReport struct{
@@ -71,12 +74,14 @@ func(b *SessionBroker)PollSessionAlerts() SessionAlertReport{
    // The audit high-water time must not regress on clock rollback.
    observed:=a.last
    if old.Code==""{
-    *old=SessionAlert{Code:code,Stage:w.Stage,Severity:w.Severity,RecommendedAction:w.RecommendedAction,OpenedAt:observed,LastSeenAt:observed}
+    *old=SessionAlert{Code:code,Stage:w.Stage,Severity:w.Severity,RecommendedAction:w.RecommendedAction,OpenedAt:observed,LastSeenAt:observed,Revision:a.noticeSequence+uint64(len(r.Transitions))+1}
     r.Transitions=append(r.Transitions,SessionAlertTransition{"opened",*old})
    }else{
     if observed.After(old.LastSeenAt){old.LastSeenAt=observed}
     if alertRank(w.Stage)>alertRank(old.Stage){
      old.Stage=w.Stage;old.Severity=w.Severity;old.RecommendedAction=w.RecommendedAction
+     old.Revision=a.noticeSequence+uint64(len(r.Transitions))+1
+     old.AcknowledgedAt=time.Time{};old.LastAcceptedAt=time.Time{};old.Reminders=0
      r.Transitions=append(r.Transitions,SessionAlertTransition{"escalated",*old})
     }
    }
@@ -98,6 +103,6 @@ func(b *SessionBroker)PollSessionAlerts() SessionAlertReport{
   r.Transitions=nil
   r.Open=nil
   for _,old:=range previous{if old.Code!=""{r.Open=append(r.Open,old)}}
- }
+ }else{a.pruneObsoleteReminders()}
  return r
 }
