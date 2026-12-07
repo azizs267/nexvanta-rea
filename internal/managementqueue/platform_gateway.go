@@ -3,7 +3,6 @@ package managementqueue
 import (
  "context"
  "crypto/tls"
- "crypto/x509"
  "errors"
  "net"
  "net/http"
@@ -15,6 +14,8 @@ import (
 type PlatformGateway struct {
  listener net.Listener
  server *http.Server
+ metrics *gatewayMetrics
+ serverValidity,clientCAValidity []gatewayValidity
 }
 
 // NewPlatformGateway binds an ephemeral IPv4 loopback port. Call Serve
@@ -26,8 +27,10 @@ func NewPlatformGateway(b *SessionBroker,certPEM,keyPEM,clientCAPEM []byte,pins 
  if len(certPEM)==0||len(certPEM)>64*1024||len(keyPEM)==0||len(keyPEM)>64*1024||len(clientCAPEM)==0||len(clientCAPEM)>64*1024{return nil,errors.New("invalid platform TLS material")}
  cert,e:=tls.X509KeyPair(certPEM,keyPEM)
  if e!=nil{return nil,errors.New("invalid platform server key pair")}
- pool:=x509.NewCertPool()
- if !pool.AppendCertsFromPEM(clientCAPEM){return nil,errors.New("invalid platform client CA")}
+ serverValidity,e:=gatewayChainValidity(cert.Certificate)
+ if e!=nil{return nil,e}
+ pool,clientCAValidity,e:=gatewayClientTrust(clientCAPEM)
+ if e!=nil{return nil,e}
  config:=&tls.Config{
   Certificates:[]tls.Certificate{cert},
   ClientCAs:pool,ClientAuth:tls.RequireAndVerifyClientCert,
@@ -36,13 +39,15 @@ func NewPlatformGateway(b *SessionBroker,certPEM,keyPEM,clientCAPEM []byte,pins 
  }
  listener,e:=net.Listen("tcp4","127.0.0.1:0")
  if e!=nil{return nil,e}
+ metrics:=&gatewayMetrics{}
+ limited:=newGatewayLimitedListener(listener,platformConnectionLimit,metrics)
  server:=&http.Server{
-  Handler:handler,TLSConfig:config,
+  Handler:gatewayCountHandler(handler,metrics),TLSConfig:config,
   TLSNextProto:map[string]func(*http.Server,*tls.Conn,http.Handler){},
   ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,
   WriteTimeout:5*time.Second,IdleTimeout:15*time.Second,MaxHeaderBytes:16*1024,
  }
- return &PlatformGateway{listener:listener,server:server},nil
+ return &PlatformGateway{listener:limited,server:server,metrics:metrics,serverValidity:serverValidity,clientCAValidity:clientCAValidity},nil
 }
 func(g *PlatformGateway)Addr()string{return g.listener.Addr().String()}
 func(g *PlatformGateway)Serve()error{return g.server.ServeTLS(g.listener,"","")}
