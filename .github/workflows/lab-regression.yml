@@ -278,6 +278,7 @@ jobs:
       - name: Isolated platform transactional storage contract
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
+          NEXVANTA_PLATFORM_LAB_PORT: ${{ job.services.postgres.ports[5432] }}
         run: bash tools/platform_transaction_lab.sh "$PG_CONTAINER"
 
   native-windows:
