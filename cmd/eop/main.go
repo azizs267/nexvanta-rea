@@ -32,6 +32,7 @@ import (
 	"time"
 	"eop.local/s1lab/internal/telemetry"
 	"eop.local/s1lab/internal/deliveryaudit"
+	"eop.local/s1lab/internal/channelhealth"
 )
 
 const addr = "127.0.0.1:8443"
@@ -123,6 +124,7 @@ type Device struct {
 	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
 }
 type State struct {
+	DeliveryChannel channelhealth.State `json:"delivery_channel"`
 	DeliveryArchive deliveryaudit.Archive `json:"delivery_archive"`
 	AIPolicy AIPolicy `json:"ai_policy"`
 	AIAudit []AIAuditRecord `json:"ai_audit,omitempty"`
@@ -630,6 +632,8 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/diagnostic-incidents/{device}/{incident}/knowledge", a.getKnowledge)
 	m.HandleFunc("POST /lab/diagnostic-incidents/{device}/{incident}/lifecycle", a.changeDiagnosticLifecycle)
 	m.HandleFunc("GET /lab/diagnostic-incidents-report", a.diagnosticIncidentsPage)
+	m.HandleFunc("GET /lab/delivery-channel-health", a.getDeliveryChannelHealth)
+	m.HandleFunc("GET /lab/delivery-channel-health-report", a.deliveryChannelHealthPage)
 	m.HandleFunc("GET /lab/delivery-archive", a.getDeliveryArchive)
 	m.HandleFunc("GET /lab/delivery-archive-report", a.deliveryArchivePage)
 	m.HandleFunc("GET /lab/alert-center", a.getAlertCenter)
@@ -849,12 +853,13 @@ func main() {
 		go runHardwareSLAWorker(ctx, a.s)
 			go func() {
 				for {
-					_, err := deliverOne(context.Background(), a.s, c, args[2], time.Now().UTC())
+					if ctx.Err()!=nil{return}
+					_, err := deliverOne(ctx, a.s, c, args[2], time.Now().UTC())
 					if err != nil {
-						log.Print("notification worker stopped: persistence failure")
+						log.Print("notification worker stopped: state or persistence failure")
 						return
 					}
-					time.Sleep(time.Second)
+					select{case <-ctx.Done():return;case <-time.After(time.Second):}
 				}
 			}()
 			log.Print("Loopback-only lab with notification worker: ", origin)

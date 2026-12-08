@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"eop.local/s1lab/internal/deliveryaudit"
+	"eop.local/s1lab/internal/channelhealth"
 	"encoding/json"
 	"errors"
 	"net"
@@ -163,6 +164,9 @@ func sendNotification(ctx context.Context, c *http.Client, target string, n Noti
 // An accepted HTTP request followed by process failure before commit can replay.
 func deliverOne(ctx context.Context, s *store, c *http.Client, target string, now time.Time) (bool, error) {
 	s.mu.Lock()
+	originalChannel:=s.s.DeliveryChannel
+	channel,allowed,err:=channelhealth.Prepare(originalChannel,digest([]byte(target)),now)
+	if err!=nil||!allowed{s.mu.Unlock();return false,err}
 	var selected *Notification
 	for _, n := range s.s.Notifications {
 		if n.Status == "pending" && !n.NextAttempt.After(now) {
@@ -193,6 +197,7 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := clone(s.s)
+	if next.DeliveryChannel!=originalChannel{return true,errors.New("delivery channel changed concurrently")}
 	next.Notifications = append([]Notification(nil), s.s.Notifications...)
 	for i, n := range next.Notifications {
 		if n.ID != selected.ID {
@@ -215,6 +220,9 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 		audit,e:=deliveryaudit.RecordAttempt(n.DeliveryAudit,selected.Attempts,n.Status,result.label,now)
 		if e!=nil{return true,e}
 		n.DeliveryAudit=audit
+		health,e:=channelhealth.Observe(channel,result.label,now)
+		if e!=nil{return true,e}
+		next.DeliveryChannel=health
 		next.Notifications[i] = n
 		return true, s.save(next)
 	}
