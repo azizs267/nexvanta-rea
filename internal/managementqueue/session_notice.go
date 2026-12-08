@@ -16,7 +16,7 @@ type SessionNotice struct{
  DueAt,LeaseUntil time.Time
 }
 type SessionNoticeStatus struct{
- Pending,InFlight,Dead int
+ Pending,InFlight,Dead,ReconciliationRequired int
  Capacity int
 }
 func(a *sessionAudit)enqueueNotices(events []SessionAlertTransition,now time.Time)bool{
@@ -52,7 +52,7 @@ func(b *SessionBroker)ClaimSessionNotice()(SessionNotice,bool){
  var oldest *SessionNotice
  for i:=range a.notices{
   n:=&a.notices[i]
-  if n.ID==0||n.State=="dead"{continue}
+  if n.ID==0||n.State=="dead"||n.State=="reconciliation_required"{continue}
   if n.State=="in_flight"{
    if now.Before(n.LeaseUntil){return SessionNotice{},false}
    if n.Transition.Kind=="reminder"&&!a.currentReminder(n.Transition.Alert){*n=SessionNotice{};continue}
@@ -95,7 +95,7 @@ func(b *SessionBroker)SessionNoticeQueue()([]SessionNotice,SessionNoticeStatus){
  for _,n:=range a.notices{
   if n.ID==0{continue}
   rows=append(rows,n)
-  switch n.State{case "pending":status.Pending++;case "in_flight":status.InFlight++;case "dead":status.Dead++}
+  switch n.State{case "pending":status.Pending++;case "in_flight":status.InFlight++;case "dead":status.Dead++;case "reconciliation_required":status.ReconciliationRequired++}
  }
  return rows,status
 }

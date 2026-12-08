@@ -126,14 +126,19 @@ func(a *SessionEvidenceArchive)write(data sessionArchiveData)error{
  raw,e:=json.Marshal(sessionArchiveEnvelope{Payload:payload,SHA256:hex.EncodeToString(sum[:])})
  if e!=nil{return e}
  if len(raw)>sessionArchiveBytes{return errors.New("archive too large")}
- dir:=filepath.Dir(a.path)
+ return writeSessionPrivateFile(a.path,raw)
+}
+// writeSessionPrivateFile requires a caller-controlled private directory and
+// single writer. A directory-sync error can follow a successful rename.
+func writeSessionPrivateFile(path string,raw []byte)error{
+ dir:=filepath.Dir(path)
  f,e:=os.CreateTemp(dir,".session-evidence-*");if e!=nil{return e}
  temp:=f.Name()
  defer os.Remove(temp)
  if _,e=f.Write(raw);e!=nil{f.Close();return e}
  if e=f.Sync();e!=nil{f.Close();return e}
  if e=f.Close();e!=nil{return e}
- if e=os.Rename(temp,a.path);e!=nil{return e}
+ if e=os.Rename(temp,path);e!=nil{return e}
  // Unix directory sync improves rename durability. Windows rename and
  // power-loss semantics remain filesystem dependent; do not claim crash ACID.
  if runtime.GOOS!="windows"{
