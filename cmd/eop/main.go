@@ -31,6 +31,7 @@ import (
 	"sync"
 	"time"
 	"eop.local/s1lab/internal/telemetry"
+	"eop.local/s1lab/internal/deliveryaudit"
 )
 
 const addr = "127.0.0.1:8443"
@@ -99,6 +100,8 @@ func leaf(ca *x509.Certificate, key ed25519.PrivateKey, pub ed25519.PublicKey, c
 }
 
 type Device struct {
+	ThermalHealth *StoredThermalHealth `json:"thermal_health,omitempty"`
+	StorageHealth *StoredStorageHealth `json:"storage_health,omitempty"`
 	MaintenanceTasks []MaintenanceTask `json:"maintenance_tasks,omitempty"`
 	EarlyWarnings []EarlyWarningRecord `json:"early_warnings,omitempty"`
 	Software                *StoredSoftware      `json:"software,omitempty"`
@@ -120,6 +123,7 @@ type Device struct {
 	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
 }
 type State struct {
+	DeliveryArchive deliveryaudit.Archive `json:"delivery_archive"`
 	AIPolicy AIPolicy `json:"ai_policy"`
 	AIAudit []AIAuditRecord `json:"ai_audit,omitempty"`
 	SecurityIncidents []SecurityIncident `json:"security_incidents,omitempty"`
@@ -335,6 +339,10 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"device_id", "source", "collected_at", "complete", "software"}
 	case *DriverSnapshot:
 		fields = []string{"device_id", "source", "collected_at", "complete", "drivers"}
+	case *ThermalHealthSnapshot:
+		fields = []string{"device_id", "source", "collected_at", "truncated", "zones"}
+	case *StorageHealthSnapshot:
+		fields = []string{"device_id", "source", "collected_at", "truncated", "disks"}
 	case *InventorySnapshot:
 		fields = []string{"device_id", "source", "collected_at", "process_visible_logical_cpus", "os_visible_ram_bytes", "os_volume_caller_total_bytes"}
 	case *PerformanceSnapshot:
@@ -349,6 +357,8 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "approve_minimized_sharing"}
 	case *DiagnosticAssistantRequest:
 		fields = []string{"question", "device_id"}
+	case *NotificationRedriveRequest:
+		fields = []string{"expected_revision","reason"}
 	case *MaintenanceRequest:
 		fields = []string{"expected_revision", "action", "assignee", "disposition"}
 	case *SecurityWorkflowRequest:
@@ -568,7 +578,7 @@ func (a *app) admin(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-var page = template.Must(template.New("dashboard").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EOP S4 Lab</title><style>body{font:16px system-ui;background:#f4f6fa;color:#172337;margin:0}main{max-width:1000px;margin:auto;padding:32px}header{background:#14263d;color:white;padding:24px 32px}h1{margin:0;font-size:24px}p{line-height:1.5}table{border-collapse:collapse;width:100%;background:white}td,th{padding:14px;border-bottom:1px solid #dae1e9;text-align:left;overflow-wrap:anywhere}th{background:#e8edf4}small{color:#596a7e}a{color:#195c9c}</style></head><body><header><h1>EOP / Endpoint presence</h1>Isolated lab · S4 candidate</header><main><p><b>{{len .}} registered device(s)</b> · Presence only, not system health. Online means a heartbeat received in the previous 90 seconds.</p><p><a href="/lab/operations-center-report">Intelligent operations center</a> · <a href="/">Refresh</a> · <a href="/lab/assets">Read-only JSON</a> · <a href="/lab/incidents-report">Capacity incidents</a> · <a href="/lab/diagnostic-incidents-report">Diagnostic incidents</a> · <a href="/lab/fleet-proactive-report">Fleet proactive review</a> · <a href="/lab/notifications">Notification outbox JSON</a></p><table><thead><tr><th>Device ID</th><th>Presence</th><th>Last heartbeat (UTC)</th><th>Agent version</th></tr></thead><tbody>{{range .}}<tr><td>{{.ID}} · <a href="/lab/unified-diagnostics-report/{{.ID}}">Unified diagnostics</a> · <a href="/lab/early-warnings-report/{{.ID}}">Early warnings</a> · <a href="/lab/reports/{{.ID}}">Reliability report</a> · <a href="/lab/application-report/{{.ID}}">Application report</a> · <a href="/lab/change-report/{{.ID}}">Change report</a> · <a href="/lab/performance-report/{{.ID}}">Performance report</a> · <a href="/lab/capacity-report/{{.ID}}">Capacity forecast</a></td><td>{{.Presence}}</td><td>{{if .LastSeen}}{{.LastSeen}}{{else}}Not received{{end}}</td><td>{{.Version}}</td></tr>{{else}}<tr><td colspan="4">No registered devices.</td></tr>{{end}}</tbody></table><p><small>Not a production console. Reliability reports are bounded lab snapshots; no production inventory, vulnerability or AI results.</small></p></main></body></html>`))
+var page = template.Must(template.New("dashboard").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EOP S4 Lab</title><style>body{font:16px system-ui;background:#f4f6fa;color:#172337;margin:0}main{max-width:1000px;margin:auto;padding:32px}header{background:#14263d;color:white;padding:24px 32px}h1{margin:0;font-size:24px}p{line-height:1.5}table{border-collapse:collapse;width:100%;background:white}td,th{padding:14px;border-bottom:1px solid #dae1e9;text-align:left;overflow-wrap:anywhere}th{background:#e8edf4}small{color:#596a7e}a{color:#195c9c}</style></head><body><header><h1>EOP / Endpoint presence</h1>Isolated lab · S4 candidate</header><main><p><b>{{len .}} registered device(s)</b> · Presence only, not system health. Online means a heartbeat received in the previous 90 seconds.</p><p><a href="/lab/operations-center-report">Intelligent operations center</a> · <a href="/">Refresh</a> · <a href="/lab/assets">Read-only JSON</a> · <a href="/lab/incidents-report">Capacity incidents</a> · <a href="/lab/diagnostic-incidents-report">Diagnostic incidents</a> · <a href="/lab/fleet-proactive-report">Fleet proactive review</a> · <a href="/lab/fleet-hardware-report">Fleet hardware review</a> · <a href="/lab/alert-center-report">Alert center</a> · <a href="/lab/notifications">Notification outbox JSON</a></p><table><thead><tr><th>Device ID</th><th>Presence</th><th>Last heartbeat (UTC)</th><th>Agent version</th></tr></thead><tbody>{{range .}}<tr><td>{{.ID}} · <a href="/lab/unified-diagnostics-report/{{.ID}}">Unified diagnostics</a> · <a href="/lab/early-warnings-report/{{.ID}}">Early warnings</a> · <a href="/lab/reports/{{.ID}}">Reliability report</a> · <a href="/lab/application-report/{{.ID}}">Application report</a> · <a href="/lab/change-report/{{.ID}}">Change report</a> · <a href="/lab/performance-report/{{.ID}}">Performance report</a> · <a href="/lab/capacity-report/{{.ID}}">Capacity forecast</a></td><td>{{.Presence}}</td><td>{{if .LastSeen}}{{.LastSeen}}{{else}}Not received{{end}}</td><td>{{.Version}}</td></tr>{{else}}<tr><td colspan="4">No registered devices.</td></tr>{{end}}</tbody></table><p><small>Not a production console. Reliability reports are bounded lab snapshots; no production inventory, vulnerability or AI results.</small></p></main></body></html>`))
 
 func (a *app) routes() http.Handler {
 	m := http.NewServeMux()
@@ -581,6 +591,10 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/incidents", a.getIncidents)
 	m.HandleFunc("GET /lab/cohorts", a.getCohorts)
 	m.HandleFunc("GET /lab/update-associations", a.getUpdateAssociations)
+	m.HandleFunc("POST /lab/agent/thermal-health", a.ingestThermalHealth)
+	m.HandleFunc("GET /lab/thermal-health/{id}", a.getThermalHealth)
+	m.HandleFunc("POST /lab/agent/storage-health", a.ingestStorageHealth)
+	m.HandleFunc("GET /lab/storage-health/{id}", a.getStorageHealth)
 	m.HandleFunc("POST /lab/agent/inventory", a.ingestInventory)
 	m.HandleFunc("GET /lab/inventory/{id}", a.getInventory)
 	m.HandleFunc("POST /lab/agent/drivers", a.ingestDrivers)
@@ -616,7 +630,12 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/diagnostic-incidents/{device}/{incident}/knowledge", a.getKnowledge)
 	m.HandleFunc("POST /lab/diagnostic-incidents/{device}/{incident}/lifecycle", a.changeDiagnosticLifecycle)
 	m.HandleFunc("GET /lab/diagnostic-incidents-report", a.diagnosticIncidentsPage)
+	m.HandleFunc("GET /lab/delivery-archive", a.getDeliveryArchive)
+	m.HandleFunc("GET /lab/delivery-archive-report", a.deliveryArchivePage)
+	m.HandleFunc("GET /lab/alert-center", a.getAlertCenter)
+	m.HandleFunc("GET /lab/alert-center-report", a.alertCenterPage)
 	m.HandleFunc("GET /lab/notifications", a.getNotifications)
+	m.HandleFunc("POST /lab/notifications/{id}/redrive", a.redriveNotification)
 	m.HandleFunc("GET /lab/incidents-report", a.incidentsPage)
 	m.HandleFunc("GET /lab/capacity/{id}", a.getCapacity)
 	m.HandleFunc("GET /lab/capacity-report/{id}", a.capacityPage)
@@ -637,11 +656,15 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/diagnostic-assistant", a.diagnosticAssistantPage)
 	m.HandleFunc("GET /lab/endpoint-knowledge/{id}", a.getEndpointKnowledge)
 	m.HandleFunc("GET /lab/endpoint-knowledge-report/{id}", a.endpointKnowledgePage)
+	m.HandleFunc("GET /lab/hardware-sla", a.getHardwareSLA)
+	m.HandleFunc("GET /lab/hardware-sla-report", a.hardwareSLAPage)
 	m.HandleFunc("GET /lab/maintenance-tasks", a.getMaintenance)
 	m.HandleFunc("GET /lab/maintenance-tasks/{id}", a.getMaintenance)
 	m.HandleFunc("GET /lab/maintenance-report", a.maintenancePage)
 	m.HandleFunc("GET /lab/maintenance-report/{id}", a.maintenancePage)
 	m.HandleFunc("POST /lab/maintenance-tasks/{id}/{task}/workflow", a.changeMaintenance)
+	m.HandleFunc("GET /lab/fleet-hardware", a.getFleetHardware)
+	m.HandleFunc("GET /lab/fleet-hardware-report", a.fleetHardwarePage)
 	m.HandleFunc("GET /lab/fleet-proactive", a.getFleetProactive)
 	m.HandleFunc("GET /lab/fleet-proactive-report", a.fleetProactivePage)
 	m.HandleFunc("GET /lab/early-warnings/{id}", a.getEarlyWarnings)
@@ -798,7 +821,7 @@ func main() {
 	log.SetFlags(0)
 	args := os.Args[1:]
 	if len(args) < 2 {
-		log.Fatal("usage: eop init LAB | serve LAB | serve-notify LAB RECEIVER | serve-ai LAB PLANNER MODEL | enroll LAB AGENT | heartbeat AGENT | run AGENT | monitor AGENT | collect-reliability AGENT | import-reliability-fixture AGENT XML | collect-application AGENT | import-application-fixture AGENT XML | collect-software AGENT | collect-drivers AGENT | collect-inventory AGENT | collect-performance AGENT | import-performance-fixture AGENT JSON")
+		log.Fatal("usage: eop init LAB | serve LAB | serve-notify LAB RECEIVER | serve-ai LAB PLANNER MODEL | enroll LAB AGENT | heartbeat AGENT | run AGENT | monitor AGENT | collect-reliability AGENT | import-reliability-fixture AGENT XML | collect-application AGENT | import-application-fixture AGENT XML | collect-software AGENT | collect-drivers AGENT | collect-inventory AGENT | collect-storage-health AGENT | collect-thermal-health AGENT | collect-performance AGENT | import-performance-fixture AGENT JSON")
 	}
 	switch args[0] {
 	case "init":
@@ -823,6 +846,7 @@ func main() {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			go runSecuritySLAWorker(ctx, a.s)
+		go runHardwareSLAWorker(ctx, a.s)
 			go func() {
 				for {
 					_, err := deliverOne(context.Background(), a.s, c, args[2], time.Now().UTC())
@@ -842,6 +866,7 @@ func main() {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 		go runSecuritySLAWorker(ctx, a.s)
+		go runHardwareSLAWorker(ctx, a.s)
 		log.Print("Loopback-only lab: ", origin)
 		must(s.ServeTLS(listener, "", ""))
 	case "enroll":
@@ -897,6 +922,12 @@ func main() {
 			log.Fatal("collect-drivers AGENT")
 		}
 		must(withCollectionLock(args[1], func() error { return submitDrivers(args[1]) }))
+	case "collect-thermal-health":
+		if len(args)!=2 {log.Fatal("collect-thermal-health AGENT")}
+		must(withCollectionLock(args[1],func()error{return submitThermalHealth(args[1])}))
+	case "collect-storage-health":
+		if len(args)!=2 {log.Fatal("collect-storage-health AGENT")}
+		must(withCollectionLock(args[1],func()error{return submitStorageHealth(args[1])}))
 	case "collect-inventory":
 		if len(args) != 2 {
 			log.Fatal("collect-inventory AGENT")
