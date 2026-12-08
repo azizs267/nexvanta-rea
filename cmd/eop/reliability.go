@@ -106,6 +106,10 @@ type StoredReliability struct {
 
 func eventKind(p string, id int) string {
 	switch {
+	case p == "Microsoft-Windows-WHEA-Logger" && (id == 17 || id == 18 || id == 19):
+		return "hardware_error_marker"
+	case (p == "disk" || p == "Disk") && (id == 7 || id == 51 || id == 153):
+		return "storage_error_marker"
 	case p == "Microsoft-Windows-Kernel-Power" && id == 41:
 		return "unclean_marker"
 	case p == "EventLog" && id == 6008:
@@ -166,6 +170,8 @@ func (a *app) ingestReliability(w http.ResponseWriter, r *http.Request) {
 	}
 	updateRecovery(&d, "restart", now)
 	d = retainEarlyWarnings(d, "restart", now)
+	d = retainHardwareMaintenance(d,"system",now)
+	if err:=queueHardwareOpening(&n,a.s.s.Devices[id],d,now);err!=nil {fail(w,503,"hardware notification outbox unavailable");return}
 	n.Devices[id] = d
 	if a.s.save(n) != nil {
 		fail(w, 503, "persistence unavailable")
