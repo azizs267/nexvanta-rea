@@ -8,11 +8,12 @@ tmp=$(mktemp -d)
 cleanup() {
   rm -rf "$tmp"
   docker exec "$container" dropdb -U nexvanta_test "$db" || true
-  docker exec "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test -c 'DROP ROLE nx_platform_tx_lab' || true
+  docker exec "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test -c 'DROP ROLE nx_platform_tx_lab, nx_platform_delivery_lab' || true
 }
 trap cleanup EXIT
 psql_lab() { docker exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d "$db" "$@"; }
 psql_lab < db/lab/platform_transaction_contract.sql
+psql_lab < db/lab/platform_delivery_contract.sql
 psql_lab < db/lab/platform_transaction_test.sql
 # Competing writers both expect revision 2. Exactly one can commit.
 set +e
@@ -50,3 +51,17 @@ END
 $$;
 ROLLBACK;
 SQL
+
+# Two independent workers claim the two committed notices, not the rolled-back one.
+psql_lab -qAt -c "SET ROLE nx_platform_delivery_lab; SELECT operation_id FROM nx_platform_tx_lab.claim_notice()" >"$tmp/claim-a" &
+a=$!
+psql_lab -qAt -c "SET ROLE nx_platform_delivery_lab; SELECT operation_id FROM nx_platform_tx_lab.claim_notice()" >"$tmp/claim-b" &
+b=$!
+wait "$a"
+wait "$b"
+test -s "$tmp/claim-a"
+test -s "$tmp/claim-b"
+test "$(cat "$tmp/claim-a")" != "$(cat "$tmp/claim-b")"
+result=$(psql_lab -qAt -c "SELECT count(*)=2 AND bool_and(state='in_flight' AND attempts=1) FROM nx_platform_tx_lab.delivery")
+test "$result" = t
+psql_lab < db/lab/platform_delivery_test.sql
