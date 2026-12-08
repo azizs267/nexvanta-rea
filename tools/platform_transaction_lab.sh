@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+container="${1:?disposable CI postgres container required}"
+db=nx_platform_tx_disposable
+# This script is for an isolated CI container only; never use a real cluster.
+docker exec "$container" createdb -U nexvanta_test "$db"
+tmp=$(mktemp -d)
+cleanup() {
+  rm -rf "$tmp"
+  docker exec "$container" dropdb -U nexvanta_test "$db" || true
+  docker exec "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test -c 'DROP ROLE nx_platform_tx_lab' || true
+}
+trap cleanup EXIT
+psql_lab() { docker exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d "$db" "$@"; }
+psql_lab < db/lab/platform_transaction_contract.sql
+psql_lab < db/lab/platform_transaction_test.sql
+# Competing writers both expect revision 2. Exactly one can commit.
+set +e
+psql_lab -c "SET ROLE nx_platform_tx_lab; SELECT * FROM nx_platform_tx_lab.commit_state('00000000-0000-0000-0000-000000000005',2,'writerA'::bytea,'A'::bytea)" >"$tmp/a" 2>&1 &
+a=$!
+psql_lab -c "SET ROLE nx_platform_tx_lab; SELECT * FROM nx_platform_tx_lab.commit_state('00000000-0000-0000-0000-000000000006',2,'writerB'::bytea,'B'::bytea)" >"$tmp/b" 2>&1 &
+b=$!
+wait "$a"; ra=$?
+wait "$b"; rb=$?
+set -e
+cat "$tmp/a" "$tmp/b"
+if [[ "$ra" == 0 && "$rb" != 0 ]]; then grep -q 'stale revision' "$tmp/b"
+elif [[ "$rb" == 0 && "$ra" != 0 ]]; then grep -q 'stale revision' "$tmp/a"
+else exit 1; fi
+result=$(psql_lab -qAt -c "SELECT (SELECT revision FROM nx_platform_tx_lab.state)=3 AND (SELECT count(*) FROM nx_platform_tx_lab.operation)=3 AND (SELECT count(*) FROM nx_platform_tx_lab.operation WHERE notice IS NOT NULL)=2")
+test "$result" = t
+# Test bound and exact replay even when full, in a disposable transaction.
+psql_lab <<'SQL'
+BEGIN;
+SET ROLE nx_platform_tx_lab;
+DO $$
+DECLARE i bigint; r record;
+BEGIN
+ FOR i IN 3..255 LOOP
+  PERFORM nx_platform_tx_lab.commit_state(gen_random_uuid(),i,'fill'::bytea,NULL);
+ END LOOP;
+ BEGIN
+  PERFORM nx_platform_tx_lab.commit_state(gen_random_uuid(),256,'full'::bytea,NULL);
+  RAISE EXCEPTION 'full ledger accepted';
+ EXCEPTION WHEN program_limit_exceeded THEN NULL;
+ END;
+ SELECT * INTO r FROM nx_platform_tx_lab.commit_state('00000000-0000-0000-0000-000000000001',0,'state1'::bytea,'notice1'::bytea);
+ IF r.revision<>1 OR NOT r.replayed THEN RAISE EXCEPTION 'full ledger replay failed'; END IF;
+END
+$$;
+ROLLBACK;
+SQL
