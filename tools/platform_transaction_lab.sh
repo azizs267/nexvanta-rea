@@ -68,10 +68,10 @@ psql_lab < db/lab/platform_delivery_test.sql
 
 psql_lab < db/lab/platform_receiver_contract.sql
 psql_lab < db/lab/platform_receiver_test.sql
+psql_lab < db/lab/platform_runtime_contract.sql
 bash tools/platform_restore_lab.sh "$container" "$db"
 
 # Only CI disposable credentials. No owner connection in the Go adapter.
-psql_lab < db/lab/platform_runtime_contract.sql
 psql_lab <<'SQL'
 UPDATE nx_platform_tx_lab.delivery SET state='dead',attempts=3,lease_until=NULL,lease_token=NULL
  WHERE operation_id='00000000-0000-0000-0000-000000000008';
