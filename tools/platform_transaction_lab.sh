@@ -8,7 +8,7 @@ tmp=$(mktemp -d)
 cleanup() {
   rm -rf "$tmp"
   docker exec "$container" dropdb -U nexvanta_test "$db" || true
-  docker exec "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test -c 'DROP ROLE nx_platform_tx_lab, nx_platform_delivery_lab' || true
+  docker exec "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test -c 'DROP ROLE nx_platform_tx_lab, nx_platform_delivery_lab, nx_platform_receiver_lab' || true
 }
 trap cleanup EXIT
 psql_lab() { docker exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d "$db" "$@"; }
@@ -65,3 +65,7 @@ test "$(cat "$tmp/claim-a")" != "$(cat "$tmp/claim-b")"
 result=$(psql_lab -qAt -c "SELECT count(*)=2 AND bool_and(state='in_flight' AND attempts=1) FROM nx_platform_tx_lab.delivery")
 test "$result" = t
 psql_lab < db/lab/platform_delivery_test.sql
+
+psql_lab < db/lab/platform_receiver_contract.sql
+psql_lab < db/lab/platform_receiver_test.sql
+bash tools/platform_restore_lab.sh "$container" "$db"
