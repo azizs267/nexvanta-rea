@@ -8,7 +8,7 @@ tmp=$(mktemp -d)
 cleanup() {
   rm -rf "$tmp"
   docker exec "$container" dropdb -U nexvanta_test "$db" || true
-  docker exec "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test -c 'DROP ROLE nx_platform_tx_lab, nx_platform_delivery_lab, nx_platform_receiver_lab' || true
+  docker exec "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d nexvanta_test -c 'DROP ROLE IF EXISTS nx_platform_writer_login, nx_platform_worker_login, nx_platform_receiver_login, nx_platform_tx_lab, nx_platform_delivery_lab, nx_platform_receiver_lab' || true
 }
 trap cleanup EXIT
 psql_lab() { docker exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U nexvanta_test -d "$db" "$@"; }
@@ -69,3 +69,15 @@ psql_lab < db/lab/platform_delivery_test.sql
 psql_lab < db/lab/platform_receiver_contract.sql
 psql_lab < db/lab/platform_receiver_test.sql
 bash tools/platform_restore_lab.sh "$container" "$db"
+
+# Only CI disposable credentials. No owner connection in the Go adapter.
+psql_lab < db/lab/platform_runtime_contract.sql
+psql_lab <<'SQL'
+UPDATE nx_platform_tx_lab.delivery SET state='dead',attempts=3,lease_until=NULL,lease_token=NULL
+ WHERE operation_id='00000000-0000-0000-0000-000000000008';
+CREATE ROLE nx_platform_writer_login LOGIN PASSWORD 'disposable-platform-writer' IN ROLE nx_platform_tx_lab;
+CREATE ROLE nx_platform_worker_login LOGIN PASSWORD 'disposable-platform-worker' IN ROLE nx_platform_delivery_lab;
+CREATE ROLE nx_platform_receiver_login LOGIN PASSWORD 'disposable-platform-receiver' IN ROLE nx_platform_receiver_lab;
+SQL
+test -n "${NEXVANTA_PLATFORM_LAB_PORT:-}"
+go test -race -count=1 -v ./internal/managementqueue -run '^TestPostgresPlatformLabRuntime$'
