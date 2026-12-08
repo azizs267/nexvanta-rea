@@ -6,6 +6,7 @@ import (
  "encoding/json"
  "fmt"
  "os"
+ "path/filepath"
  "strconv"
  "testing"
  "time"
@@ -50,8 +51,11 @@ func TestPostgresPlatformLabRuntime(t *testing.T){
  rows,_:=b.SessionNoticeQueue()
  rev,_,e:=r.Read(ctx);if e!=nil||rev!=5{t.Fatal(rev,e)}
  p,e:=b.PreparePlatformLabPublication(rev,rows[0].ID);if e!=nil{t.Fatal(e)}
- first,e:=r.Publish(ctx,p);if e!=nil||first.Revision!=6||first.Replayed{t.Fatal(first,e)}
- replay,e:=r.Publish(ctx,p);if e!=nil||replay.Revision!=6||!replay.Replayed{t.Fatal(replay,e)}
+ j,e:=OpenPlatformPublicationJournal(filepath.Join(t.TempDir(),"intent.json"));if e!=nil{t.Fatal(e)}
+ if e=j.Stage(p);e!=nil{t.Fatal(e)}
+ first,e:=j.Replay(ctx,r);if e!=nil||first.Revision!=6||first.Replayed{t.Fatal(first,e)}
+ j,e=OpenPlatformPublicationJournal(j.path);if e!=nil{t.Fatal(e)}
+ replay,e:=j.Replay(ctx,r);if e!=nil||replay.Revision!=6||!replay.Replayed{t.Fatal(replay,e)}
  stale,e:=b.PreparePlatformLabPublication(rev,rows[0].ID);if e!=nil{t.Fatal(e)}
  if _,e=r.Publish(ctx,stale);e==nil{t.Fatal("stale revision accepted")}
  rev,raw,e:=r.Read(ctx);if e!=nil||rev!=6||string(raw)!=string(p.snapshot){t.Fatal(rev,e)}

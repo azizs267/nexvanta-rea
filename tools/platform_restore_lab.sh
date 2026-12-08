@@ -55,6 +55,9 @@ SET ROLE nx_platform_delivery_lab;
 DO $$
 BEGIN
  IF EXISTS(SELECT 1 FROM nx_platform_tx_lab.claim_notice()) THEN RAISE EXCEPTION 'worker restore claim'; END IF;
+ IF NOT has_function_privilege(current_user,'nx_platform_tx_lab.finish_receipted_notice(uuid,integer,uuid,uuid)','EXECUTE') THEN RAISE EXCEPTION 'receipt completion grant lost'; END IF;
+ IF has_function_privilege(current_user,'nx_platform_tx_lab.finish_notice(uuid,integer,uuid,boolean)','EXECUTE') THEN RAISE EXCEPTION 'boolean completion restored'; END IF;
+ IF nx_platform_tx_lab.finish_receipted_notice('00000000-0000-0000-0000-000000000007',2,gen_random_uuid(),gen_random_uuid()) THEN RAISE EXCEPTION 'invalid restored completion'; END IF;
  BEGIN
   PERFORM nx_platform_tx_lab.claim_notice_unchecked();
   RAISE EXCEPTION 'restored bypass';
