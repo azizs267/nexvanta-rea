@@ -14,6 +14,8 @@ type RestartInvestigationReport struct {
  Unexpected24h int `json:"unexpected_candidates_24h"`
  UnassignedRecords []uint64 `json:"unassigned_records"`
  Boots []RestartBootDossier `json:"boots"`
+ SignatureKnowledgeVersion string `json:"signature_knowledge_version"`
+ RepeatedSignatures []RestartSignaturePattern `json:"repeated_signatures"`
  Limitation string `json:"limitation"`
 }
 type RestartBootDossier struct{
@@ -25,6 +27,9 @@ type RestartBootDossier struct{
  InitiatedRecords []uint64 `json:"initiated_records"`
  BugcheckCodes []uint32 `json:"reported_bugcheck_codes"`
  FailureMode string `json:"failure_mode_review"`
+ SignatureStatus string `json:"signature_status"`
+ Signatures []RestartSignatureReview `json:"signatures"`
+ UpdateContext *RestartUpdateContext `json:"update_context,omitempty"`
  Context []UnifiedDiagnosticFinding `json:"context"`
  MissingEvidence []string `json:"missing_evidence"`
  NextCheck string `json:"next_check"`
@@ -35,7 +40,7 @@ func restartIntersects(a,b []uint64)bool{
 }
 func makeRestartInvestigation(d Device,u UnifiedDiagnosticReport,now time.Time)*RestartInvestigationReport{
  if d.Disabled{return nil}
- r:=&RestartInvestigationReport{Status:"evidence_unavailable",SourceClass:"unknown",RootCause:"unknown",Boots:[]RestartBootDossier{},UnassignedRecords:[]uint64{},
+ r:=&RestartInvestigationReport{Status:"evidence_unavailable",SourceClass:"unknown",RootCause:"unknown",Boots:[]RestartBootDossier{},UnassignedRecords:[]uint64{},SignatureKnowledgeVersion:restartSignatureVersion,RepeatedSignatures:[]RestartSignaturePattern{},
   Limitation:"Bounded candidate associations, not confirmed reboot counts or root cause. Boot observation is not failure onset. Context is not causal evidence; no inference of security compromise, power failure or hardware fault. No automated remediation."}
  for _,c:=range u.Coverage{if c.Stream=="system"{r.SourceClass=c.Status;break}}
  if (r.SourceClass!="native"&&r.SourceClass!="synthetic")||d.Reliability==nil{return r}
@@ -85,7 +90,9 @@ func makeRestartInvestigation(d Device,u UnifiedDiagnosticReport,now time.Time)*
     }
    }
   }
-  r.Boots=append(r.Boots,x)
+  x.SignatureStatus,x.Signatures=reviewRestartSignatures(x,snapshot.Events)
+ r.Boots=append(r.Boots,x)
  }
+ enrichRestartPatterns(r,d.Reliability,now)
  return r
 }
