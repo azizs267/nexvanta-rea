@@ -163,6 +163,10 @@ func sendNotification(ctx context.Context, c *http.Client, target string, n Noti
 // An accepted HTTP request followed by process failure before commit can replay.
 func deliverOne(ctx context.Context, s *store, c *http.Client, target string, now time.Time) (bool, error) {
 	s.mu.Lock()
+	binding:=digest([]byte(target))
+	channelBefore:=s.s.DeliveryChannel
+	allowed,err:=channelBefore.Allow(binding,now)
+	if err!=nil||!allowed{s.mu.Unlock();return false,err}
 	var selected *Notification
 	for _, n := range s.s.Notifications {
 		if n.Status == "pending" && !n.NextAttempt.After(now) {
@@ -192,6 +196,7 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 	result := sendNotification(ctx, c, target, *selected)
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.s.DeliveryChannel!=channelBefore{return true,errors.New("delivery channel changed concurrently")}
 	next := clone(s.s)
 	next.Notifications = append([]Notification(nil), s.s.Notifications...)
 	for i, n := range next.Notifications {
@@ -215,6 +220,9 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 		audit,e:=deliveryaudit.RecordAttempt(n.DeliveryAudit,selected.Attempts,n.Status,result.label,now)
 		if e!=nil{return true,e}
 		n.DeliveryAudit=audit
+		channel,e:=channelBefore.Record(binding,deliveryChannelOutcome(result),now)
+		if e!=nil{return true,e}
+		next.DeliveryChannel=channel
 		next.Notifications[i] = n
 		return true, s.save(next)
 	}

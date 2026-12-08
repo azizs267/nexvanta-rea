@@ -1,0 +1,7 @@
+# S8.7.6 — Delivery channel health and circuit breaker (candidate)
+
+Depends on #41 head f142eb4e003b65c344904ce44696c6f448109ae3. CI 48182861146 failed with zero recorded job steps. No merge before cumulative checks.
+
+Actual v1 worker checks persisted circuit state before selecting a notification. Three consecutive retryable outcomes (transport, HTTP 408/429/5xx) open a 30-second hold from attempt start. No delivery attempt or audit mutation while held. After hold, next normally eligible queued item is a recovery probe under existing single-worker assumption; retryable failure reopens, accepted response closes, nonretryable HTTP response closes but is classified as rejected, local failure while probing retains hold. Individual retry budgets and sibling ordering unchanged. State and delivery result/audit commit together; restart retains state for same target fingerprint, target change starts new observation epoch on next committed outcome. Invalid state stops worker. Fingerprint not exposed in report; not a secret or tamper evidence. No synthetic probes, live worker heartbeat or uptime guarantee. Admin read-only GET /lab/delivery-channel and /lab/delivery-channel-report, linked from Alert Center. Counters are committed outcomes only, not lifetime network sends. No new agent, V2 integration, migration, external provider or deployment.
+
+Standalone channelhealth Go race tests and Windows amd64 compile-only test build passed locally; exact blobs compared before commit. Application worker/restart/auth tests added, not executed. Production NO-GO.
