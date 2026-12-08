@@ -275,6 +275,11 @@ jobs:
           NEXVANTA_RESTORE_DRILL: '1'
         run: bash tools/postgres_restore_drill.sh "$PG_CONTAINER"
 
+      - name: Isolated platform transactional storage contract
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash tools/platform_transaction_lab.sh "$PG_CONTAINER"
+
   native-windows:
     runs-on: windows-2022
     timeout-minutes: 15
