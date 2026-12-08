@@ -34,7 +34,7 @@ func(b *SessionBroker)PlatformSessionOverview()PlatformSessionOverview{
  for _,x:=range a.alerts{if x.Code!=""{r.Alerts=append(r.Alerts,x)}}
  for _,n:=range a.notices{
   if n.ID==0{continue}
-  switch n.State{case "pending":r.Queue.Pending++;case "in_flight":r.Queue.InFlight++;case "dead":r.Queue.Dead++}
+  switch n.State{case "pending":r.Queue.Pending++;case "in_flight":r.Queue.InFlight++;case "dead":r.Queue.Dead++;case "reconciliation_required":r.Queue.ReconciliationRequired++}
  }
  a.mu.Unlock()
  r.Health=EvaluateSessionHealth(s,now)
@@ -50,7 +50,7 @@ var platformDashboardTemplate=template.Must(template.New("platform").Parse(`<!do
 <section><h2>Early warnings</h2><p>State: {{.Risk.State}}</p>{{range .Risk.Warnings}}<p><strong>{{.Code}} — {{.Stage}} / {{.Severity}}</strong> — {{.RecommendedAction}}</p><p>{{range .Evidence}}{{.Metric}}={{.Count}}; {{end}}</p>{{else}}<p>No warning rules returned.</p>{{end}}<p class="muted">{{.Risk.Limitation}}</p></section>
 <section><h2>Completed observation windows</h2><table><thead><tr><th>Start (UTC)</th><th>Evidence</th><th>Admissions</th><th>Pressure</th><th>Provider failures</th><th>Verification failures</th></tr></thead><tbody>{{range .History.Windows}}<tr><td>{{.Start}}</td><td>{{.State}}</td>{{if eq .State "observed"}}<td>{{.Admitted}}</td><td>{{.Pressure}}</td><td>{{.ProviderFailure}}</td><td>{{.VerificationFailure}}</td>{{else}}<td colspan="4">Unavailable</td>{{end}}</tr>{{end}}</tbody></table><p class="muted">{{.History.Limitation}}</p></section>
 <section><h2>Retained open alerts</h2><p>Last lifecycle poll state, not a fresh transition scan.</p><table><thead><tr><th>Issue</th><th>Stage</th><th>Revision</th><th>Acknowledgment</th><th>Receiver acceptance</th><th>Reminders queued</th></tr></thead><tbody>{{range .Alerts}}<tr><td>{{.Code}}</td><td>{{.Stage}}</td><td>{{.Revision}}</td><td>{{if .AcknowledgedAt.IsZero}}Not acknowledged{{else}}{{.AcknowledgedAt}}{{end}}</td><td>{{if .LastAcceptedAt.IsZero}}Not recorded for latest notice{{else}}{{.LastAcceptedAt}}{{end}}</td><td>{{.Reminders}}</td></tr>{{else}}<tr><td colspan="6">No retained open alerts; not proof of health.</td></tr>{{end}}</tbody></table></section>
-<section><h2>Notification queue</h2><p>Pending {{.Queue.Pending}} • In flight {{.Queue.InFlight}} • Dead letters {{.Queue.Dead}} • Capacity {{.Queue.Capacity}}</p><p>In-flight status may include expired leases until the next claim. Receiver acceptance is not administrator acknowledgment.</p></section>
+<section><h2>Notification queue</h2><p>Pending {{.Queue.Pending}} • In flight {{.Queue.InFlight}} • Dead letters {{.Queue.Dead}} • Reconciliation required {{.Queue.ReconciliationRequired}} • Capacity {{.Queue.Capacity}}</p><p>In-flight status may include expired leases until the next claim. Receiver acceptance is not administrator acknowledgment.</p></section>
 <p>Not tenant data. No persistent audit, cross-replica aggregation, external delivery, confirmed root cause or automated remediation. Production NO-GO.</p></main></body></html>`))
 
 // NewPlatformDashboardHandler requires an independently configured TLS server
