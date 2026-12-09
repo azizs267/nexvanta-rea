@@ -162,6 +162,7 @@ func sendNotification(ctx context.Context, c *http.Client, target string, n Noti
 // One worker per serving process; server directory must have one writer.
 // An accepted HTTP request followed by process failure before commit can replay.
 func deliverOne(ctx context.Context, s *store, c *http.Client, target string, now time.Time) (bool, error) {
+	if ctx.Err()!=nil{return false,ctx.Err()}
 	s.mu.Lock()
 	binding:=digest([]byte(target))
 	channelBefore:=s.s.DeliveryChannel

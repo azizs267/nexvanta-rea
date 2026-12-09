@@ -859,7 +859,7 @@ func main() {
 						log.Print("notification worker stopped: state or persistence failure")
 						return
 					}
-					time.Sleep(time.Second)
+					select {case <-ctx.Done():return;case <-time.After(time.Second):}
 				}
 			}()
 			log.Print("Loopback-only lab with notification worker: ", origin)
