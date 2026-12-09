@@ -190,3 +190,15 @@ func TestReceiverBindingResetsOnlyOnIdentityChange(t *testing.T) {
 		t.Fatal("invalid receiver identity accepted")
 	}
 }
+
+func TestExpiredLeaseIsVisibleAsRecoverable(t *testing.T) {
+	now := time.Now().UTC()
+	s, _, ok, err := Begin(State{}, "n", now)
+	if err != nil || !ok {
+		t.Fatal(err)
+	}
+	r := BuildReport(s, 1, 1, nil, now.Add(AttemptLease))
+	if r.Status != "attempt_lease_expired" || r.InFlightNotification || !r.LeaseExpired {
+		t.Fatal(r)
+	}
+}

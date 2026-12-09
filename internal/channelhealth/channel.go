@@ -244,6 +244,7 @@ type Report struct {
 	Due                   int        `json:"due_notifications"`
 	OldestPendingAt       *time.Time `json:"oldest_pending_at,omitempty"`
 	InFlightNotification bool       `json:"attempt_in_flight"`
+	LeaseExpired         bool       `json:"attempt_lease_expired"`
 	InFlightUntil         *time.Time `json:"attempt_lease_until,omitempty"`
 	NextProbeAt           *time.Time `json:"next_probe_at,omitempty"`
 	LastAttemptAt         *time.Time `json:"last_attempt_at,omitempty"`
@@ -260,10 +261,14 @@ func BuildReport(current State, pending, due int, oldest *time.Time, now time.Ti
 	switch {
 	case s.Circuit == "open":
 		status = "circuit_open"
+	case s.Circuit == "half_open" && !s.InFlightUntil.IsZero() && !now.Before(s.InFlightUntil):
+		status = "probe_lease_expired"
 	case s.Circuit == "half_open":
 		status = "probe_in_progress"
 	case !s.InFlightUntil.IsZero() && now.Before(s.InFlightUntil):
 		status = "attempt_in_progress"
+	case !s.InFlightUntil.IsZero():
+		status = "attempt_lease_expired"
 	case s.ConsecutiveFailures > 0:
 		status = "degraded"
 	case s.LastOutcome == string(Rejected):
@@ -273,7 +278,7 @@ func BuildReport(current State, pending, due int, oldest *time.Time, now time.Ti
 	case s.LastOutcome == string(NotSent):
 		status = "local_error"
 	}
-	r := Report{Status: status, Circuit: s.Circuit, AsOf: now, ConsecutiveFailures: s.ConsecutiveFailures, ConsecutiveSuccesses: s.ConsecutiveSuccesses, OpenCount: s.OpenCount, Pending: pending, Due: due, OldestPendingAt: oldest, InFlightNotification: !s.InFlightUntil.IsZero() && now.Before(s.InFlightUntil), LastOutcome: s.LastOutcome, Limitation: "Single configured loopback notification receiver only. HTTP 2xx means receiver acceptance, not human delivery. 4xx/redirect responses prove reachability but reject the notification. Circuit state is stored in the same lab state file; not a distributed lease or independent monitoring service."}
+	r := Report{Status: status, Circuit: s.Circuit, AsOf: now, ConsecutiveFailures: s.ConsecutiveFailures, ConsecutiveSuccesses: s.ConsecutiveSuccesses, OpenCount: s.OpenCount, Pending: pending, Due: due, OldestPendingAt: oldest, InFlightNotification: !s.InFlightUntil.IsZero() && now.Before(s.InFlightUntil), LeaseExpired: !s.InFlightUntil.IsZero() && !now.Before(s.InFlightUntil), LastOutcome: s.LastOutcome, Limitation: "Single configured loopback notification receiver only. HTTP 2xx means receiver acceptance, not human delivery. 4xx/redirect responses prove reachability but reject the notification. Circuit state is stored in the same lab state file; not a distributed lease or independent monitoring service."}
 	if !s.InFlightUntil.IsZero() {
 		v := s.InFlightUntil
 		r.InFlightUntil = &v
