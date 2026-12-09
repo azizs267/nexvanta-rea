@@ -633,6 +633,7 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("POST /lab/diagnostic-incidents/{device}/{incident}/lifecycle", a.changeDiagnosticLifecycle)
 	m.HandleFunc("GET /lab/diagnostic-incidents-report", a.diagnosticIncidentsPage)
 	m.HandleFunc("GET /lab/delivery-archive", a.getDeliveryArchive)
+	m.HandleFunc("GET /lab/incident-delivery", a.getIncidentDelivery)
 	m.HandleFunc("GET /lab/delivery-archive-report", a.deliveryArchivePage)
 	m.HandleFunc("GET /lab/delivery-channel-health", a.getDeliveryChannelHealth)
 	m.HandleFunc("GET /lab/delivery-channel-health-report", a.deliveryChannelHealthPage)
