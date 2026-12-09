@@ -204,7 +204,13 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 	// Persist a single channel-wide lease before network I/O. A second worker
 	// cannot dispatch while this lease is active; an expired lease is recoverable.
 	next := clone(s.s)
-	channel, attempt, allowed, err := channelhealth.Begin(next.DeliveryChannel, selected.ID, now)
+	receiverKey := digest([]byte(target))
+	boundChannel, err := channelhealth.Bind(next.DeliveryChannel, receiverKey)
+	if err != nil {
+		s.mu.Unlock()
+		return false, err
+	}
+	channel, attempt, allowed, err := channelhealth.Begin(boundChannel, selected.ID, now)
 	if err != nil {
 		s.mu.Unlock()
 		return false, err

@@ -169,3 +169,24 @@ func TestCooldownIsBounded(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestReceiverBindingResetsOnlyOnIdentityChange(t *testing.T) {
+	first := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	second := "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	state, err := Bind(State{}, first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state.ConsecutiveFailures = 2
+	same, err := Bind(state, first)
+	if err != nil || same.ConsecutiveFailures != 2 {
+		t.Fatal(same, err)
+	}
+	changed, err := Bind(state, second)
+	if err != nil || changed.ConsecutiveFailures != 0 || changed.Circuit != "closed" || changed.ReceiverKey != second {
+		t.Fatal(changed, err)
+	}
+	if _, err = Bind(State{}, "not-a-digest"); err == nil {
+		t.Fatal("invalid receiver identity accepted")
+	}
+}

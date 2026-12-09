@@ -1,8 +1,10 @@
 package channelhealth
 
 import (
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -23,6 +25,7 @@ const (
 )
 
 type State struct {
+	ReceiverKey           string    `json:"receiver_key,omitempty"`
 	Circuit               string    `json:"circuit,omitempty"`
 	ConsecutiveFailures   int       `json:"consecutive_failures,omitempty"`
 	ConsecutiveSuccesses  int       `json:"consecutive_successes,omitempty"`
@@ -53,8 +56,40 @@ func normalized(s State) State {
 
 func validTime(v, now time.Time) bool { return v.IsZero() || !v.After(now) }
 
+func validReceiverKey(key string) bool {
+	if len(key) != 64 {
+		return false
+	}
+	_, err := hex.DecodeString(key)
+	return err == nil && key == strings.ToLower(key)
+}
+
+// Bind scopes persisted breaker state to the validated receiver URL digest.
+// A deliberate receiver change starts a fresh channel-health epoch.
+func Bind(current State, receiverKey string) (State, error) {
+	if !validReceiverKey(receiverKey) {
+		return current, errors.New("invalid notification receiver identity")
+	}
+	if current.ReceiverKey == "" {
+		if current != (State{}) {
+			return current, errors.New("unbound notification channel state is not empty")
+		}
+		return State{ReceiverKey: receiverKey, Circuit: "closed"}, nil
+	}
+	if !validReceiverKey(current.ReceiverKey) {
+		return current, errors.New("invalid persisted notification receiver identity")
+	}
+	if current.ReceiverKey != receiverKey {
+		return State{ReceiverKey: receiverKey, Circuit: "closed"}, nil
+	}
+	return current, nil
+}
+
 func validate(s State, now time.Time) error {
 	s = normalized(s)
+	if s.ReceiverKey != "" && !validReceiverKey(s.ReceiverKey) {
+		return errors.New("invalid persisted notification receiver identity")
+	}
 	if s.Circuit != "closed" && s.Circuit != "open" && s.Circuit != "half_open" {
 		return errors.New("invalid notification circuit state")
 	}

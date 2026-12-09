@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -38,6 +39,11 @@ func TestNotificationChannelCircuitBreakerAndProbeRecovery(t *testing.T) {
 	}
 	if s.s.DeliveryChannel.Circuit != "open" || s.s.DeliveryChannel.ConsecutiveFailures != 3 || calls != 3 {
 		t.Fatal(s.s.DeliveryChannel, calls)
+	}
+	// The open state survives a process/store reload before the probe deadline.
+	s, err = loadStore(s.dir)
+	if err != nil || s.s.DeliveryChannel.Circuit != "open" {
+		t.Fatal(s.s.DeliveryChannel, err)
 	}
 	for _, offset := range []time.Duration{35 * time.Second, 44 * time.Second} {
 		if ok, err := deliverOne(context.Background(), s, client, target, now.Add(offset)); ok || err != nil || calls != 3 {
@@ -105,5 +111,28 @@ func TestDeliveryChannelHealthAuthorizationAndReport(t *testing.T) {
 				t.Fatal(err, string(body))
 			}
 		}
+	}
+}
+
+func TestNotificationReceiverChangeResetsOldCircuit(t *testing.T) {
+	now := time.Now().UTC()
+	s := notifyStore(t, now)
+	oldTarget := "http://127.0.0.1:19001/notifications"
+	s.s.DeliveryChannel = channelhealth.State{
+		ReceiverKey: digest([]byte(oldTarget)), Circuit: "open",
+		ConsecutiveFailures: 3, OpenCount: 1, NextProbeAt: now.Add(time.Hour),
+	}
+	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer receiver.Close()
+	target := receiver.URL + "/notifications"
+	client, err := notificationClient(target)
+	if err != nil { t.Fatal(err) }
+	if ok, err := deliverOne(context.Background(), s, client, target, now); !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if s.s.DeliveryChannel.ReceiverKey != digest([]byte(target)) || s.s.DeliveryChannel.Circuit != "closed" || s.s.Notifications[0].Status != "delivered" {
+		t.Fatal(s.s.DeliveryChannel, s.s.Notifications)
 	}
 }
