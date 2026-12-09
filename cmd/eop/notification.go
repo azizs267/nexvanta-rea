@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"eop.local/s1lab/internal/deliveryaudit"
 	"encoding/json"
 	"errors"
 	"net"
@@ -13,9 +14,11 @@ import (
 )
 
 const notificationLimit = 256
-const notificationAttempts = 5
+const notificationAttempts = deliveryaudit.MaxAttempts
 
 type Notification struct {
+	DeliveryAudit deliveryaudit.Audit `json:"delivery_audit"`
+	HardwareSLADueAt *time.Time `json:"hardware_sla_due_at,omitempty"`
 	SecuritySLADueAt *time.Time `json:"security_sla_due_at,omitempty"`
 	SecurityCVE string `json:"security_cve,omitempty"`
 	SecurityMatched int `json:"security_matched,omitempty"`
@@ -61,6 +64,8 @@ func queueIncidentTransition(n *State, before, after Device, now time.Time) erro
 }
 
 func appendNotification(n *State, item Notification) error {
+	if len(n.DeliveryArchive.Records)>deliveryaudit.ArchiveLimit {return errors.New("delivery archive exceeds limit")}
+	for _,old:=range n.DeliveryArchive.Records {if old.ID==item.ID{return errors.New("notification identity retained in archive")}}
 	q := append([]Notification(nil), n.Notifications...)
 	for _, old := range q {
 		if old.ID == item.ID {
@@ -78,6 +83,9 @@ func appendNotification(n *State, item Notification) error {
 		if remove < 0 {
 			return errors.New("notification outbox full")
 		}
+		archive,e:=n.DeliveryArchive.Add(projectDeliveryRecord(q[remove]),item.CreatedAt)
+		if e!=nil{return e}
+		n.DeliveryArchive=archive
 		q = append(q[:remove], q[remove+1:]...)
 	}
 	n.Notifications = append(q, item)
@@ -124,6 +132,10 @@ func sendNotification(ctx context.Context, c *http.Client, target string, n Noti
 		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "scope": "security_review", "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "cve_id": n.SecurityCVE, "devices_with_potential_match": n.SecurityMatched, "evidence_at": n.EvidenceAt, "created_at": n.CreatedAt, "limitation": "Potential exact advisory match; vulnerability and exploitability not verified."}
 	} else if n.Rule == fleetIncidentRule {
 		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "scope": "fleet", "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "affected_devices": n.FleetAffected, "evidence_at": n.EvidenceAt, "created_at": n.CreatedAt, "limitation": "Common observed crash signature; root cause unknown. Review authorized fleet incident report."}
+	} else if isHardwareOpeningRule(n.Rule) && isHardwareSLAMilestone(n.Kind) {
+		body = map[string]any{"notification_id":n.ID,"incident_id":n.IncidentID,"maintenance_task_id":n.IncidentID,"device_id":n.DeviceID,"scope":"hardware_sla","source":n.Source,"kind":n.Kind,"severity":n.Severity,"rule":n.Rule,"due_at":n.HardwareSLADueAt,"created_at":n.CreatedAt,"limitation":"Historical investigation workflow deadline breach, not a current hardware fault. Review current task status."}
+	} else if isHardwareOpeningRule(n.Rule) {
+		body = map[string]any{"notification_id":n.ID,"incident_id":n.IncidentID,"maintenance_task_id":n.IncidentID,"device_id":n.DeviceID,"scope":"hardware_investigation","source":n.Source,"kind":n.Kind,"severity":n.Severity,"rule":n.Rule,"evidence_at":n.EvidenceAt,"created_at":n.CreatedAt,"limitation":"Historical correlated hardware investigation proposal; not a confirmed fault or prediction. Review current authorized maintenance evidence."}
 	} else if n.Rule != "" {
 		body = map[string]any{"notification_id": n.ID, "incident_id": n.IncidentID, "device_id": n.DeviceID, "source": n.Source, "kind": n.Kind, "severity": n.Severity, "rule": n.Rule, "evidence_at": n.EvidenceAt, "created_at": n.CreatedAt, "limitation": "Repeated diagnostic markers; root cause unknown. Review authorized diagnostic incident report."}
 	}
@@ -150,7 +162,12 @@ func sendNotification(ctx context.Context, c *http.Client, target string, n Noti
 // One worker per serving process; server directory must have one writer.
 // An accepted HTTP request followed by process failure before commit can replay.
 func deliverOne(ctx context.Context, s *store, c *http.Client, target string, now time.Time) (bool, error) {
+	if ctx.Err()!=nil{return false,ctx.Err()}
 	s.mu.Lock()
+	binding:=digest([]byte(target))
+	channelBefore:=s.s.DeliveryChannel
+	allowed,err:=channelBefore.Allow(binding,now)
+	if err!=nil||!allowed{s.mu.Unlock();return false,err}
 	var selected *Notification
 	for _, n := range s.s.Notifications {
 		if n.Status == "pending" && !n.NextAttempt.After(now) {
@@ -166,6 +183,7 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 				}
 			}
 			if !blocked {
+				if !deliveryaudit.CanAttempt(n.DeliveryAudit,n.Attempts,now) {s.mu.Unlock();return false,errors.New("invalid delivery audit; worker stopped")}
 				v := n
 				selected = &v
 				break
@@ -179,13 +197,14 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 	result := sendNotification(ctx, c, target, *selected)
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.s.DeliveryChannel!=channelBefore{return true,errors.New("delivery channel changed concurrently")}
 	next := clone(s.s)
 	next.Notifications = append([]Notification(nil), s.s.Notifications...)
 	for i, n := range next.Notifications {
 		if n.ID != selected.ID {
 			continue
 		}
-		if n.Status != "pending" || n.Attempts != selected.Attempts {
+		if n.Status != "pending" || n.Attempts != selected.Attempts || n.DeliveryAudit.Revision != selected.DeliveryAudit.Revision {
 			return true, errors.New("notification changed concurrently")
 		}
 		n.Attempts++
@@ -199,6 +218,12 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 		} else {
 			n.NextAttempt = now.Add(time.Duration(1<<uint(n.Attempts-1)) * 5 * time.Second)
 		}
+		audit,e:=deliveryaudit.RecordAttempt(n.DeliveryAudit,selected.Attempts,n.Status,result.label,now)
+		if e!=nil{return true,e}
+		n.DeliveryAudit=audit
+		channel,e:=channelBefore.Record(binding,deliveryChannelOutcome(result),now)
+		if e!=nil{return true,e}
+		next.DeliveryChannel=channel
 		next.Notifications[i] = n
 		return true, s.save(next)
 	}
