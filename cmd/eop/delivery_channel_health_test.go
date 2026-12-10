@@ -44,6 +44,8 @@ func TestNotificationChannelCircuitBreakerAndProbeRecovery(t *testing.T) {
 	if err != nil || s.s.DeliveryChannel.Circuit != "open" {
 		t.Fatal(s.s.DeliveryChannel, err)
 	}
+	history := channelhealth.BuildHistory(s.s.DeliveryChannelHistory, now.Add(15*time.Second))
+	if history.Active != 1 || len(history.Episodes) != 1 || history.Episodes[0].UnavailableAttempts != 3 || history.Episodes[0].BreakerOpenedAt == nil { t.Fatal(history) }
 	for _, offset := range []time.Duration{35 * time.Second, 44 * time.Second} {
 		if ok, err := deliverOne(context.Background(), s, client, target, now.Add(offset)); ok || err != nil || calls != 3 {
 			t.Fatal("circuit did not suppress request", ok, err, calls)
@@ -55,6 +57,8 @@ func TestNotificationChannelCircuitBreakerAndProbeRecovery(t *testing.T) {
 	if calls != 4 || s.s.Notifications[0].Status != "delivered" || s.s.DeliveryChannel.Circuit != "closed" || s.s.DeliveryChannel.ConsecutiveFailures != 0 {
 		t.Fatal(calls, s.s.Notifications, s.s.DeliveryChannel)
 	}
+	history = channelhealth.BuildHistory(s.s.DeliveryChannelHistory, now.Add(45*time.Second))
+	if history.AcceptedRecoveries != 1 || history.Active != 0 || history.Episodes[0].ObservationSpanSeconds != 45 { t.Fatal(history) }
 }
 
 func TestDeliveryChannelHealthAuthorizationAndReport(t *testing.T) {
@@ -77,7 +81,7 @@ func TestDeliveryChannelHealthAuthorizationAndReport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/lab/delivery-channel-health", "/lab/delivery-channel-health-report"} {
+	for _, path := range []string{"/lab/delivery-channel-health", "/lab/delivery-channel-health-report", "/lab/delivery-channel-history"} {
 		response, err := client.Get(server.URL + path)
 		if err != nil {
 			t.Fatal(err)
@@ -96,7 +100,12 @@ func TestDeliveryChannelHealthAuthorizationAndReport(t *testing.T) {
 			response.Body.Close()
 			t.Fatal(path, response.StatusCode, response.Header)
 		}
-		if strings.HasSuffix(path, "-health") {
+		if strings.HasSuffix(path, "-history") {
+			var report channelhealth.HistoryReport
+			err = json.NewDecoder(response.Body).Decode(&report)
+			response.Body.Close()
+			if err != nil || report.Status != "no_retained_episodes" { t.Fatal(report, err) }
+		} else if strings.HasSuffix(path, "-health") {
 			var report channelhealth.Report
 			err = json.NewDecoder(response.Body).Decode(&report)
 			response.Body.Close()
