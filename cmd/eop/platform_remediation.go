@@ -97,7 +97,7 @@ func recoveryPlanLocked(s *store,now time.Time)WorkerRecoveryPlan{
  if w.attempts>=workerRecoveryBudget{return reject("process_restart_budget_exhausted")}
  if !w.lastAuthorized.IsZero()&&now.Sub(w.lastAuthorized)<workerRecoveryCooldown{return reject("restart_cooldown")}
  if !validRecoveryLedger(s.s.WorkerRecovery,now)||s.s.WorkerRecovery.Sequence==^uint64(0){return reject("invalid_or_exhausted_recovery_audit")}
- for _,r:=range s.s.WorkerRecovery.Records{if r.StopToken==w.stopToken{return reject("stop_token_already_consumed")}}
+ for _,r:=range s.s.WorkerRecovery.Records{if r.StopToken==w.stopToken{return reject("stop_token_already_consumed")};if r.Status=="restart_authorized"{return reject("previous_recovery_verification_pending")}}
  channel:=s.s.DeliveryChannel
  if channelhealth.ValidateState(channel,now)!=nil{return reject("invalid_channel_state")}
  if !channel.InFlightUntil.IsZero(){return reject("unresolved_delivery_lease")}

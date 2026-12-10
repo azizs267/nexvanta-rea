@@ -51,3 +51,16 @@ func TestRecoveryDisabledAndAuthorization(t *testing.T){
  }
  s:=&store{};if recoveryPlanLocked(s,time.Now()).Eligible{t.Fatal("disabled worker eligible")}
 }
+
+func TestRecoveryUnresolvedLeaseAndStaleToken(t *testing.T){
+ s:=stoppedRecoveryFixture(t);now:=time.Now().UTC()
+ if _,code:=applyWorkerRecoveryLocked(s,WorkerRecoveryRequest{workerRecoveryPolicy,uuid(),true},now);code!=409{t.Fatal(code)}
+ s.s.DeliveryChannel.InFlightNotification="n";s.s.DeliveryChannel.InFlightUntil=now.Add(-time.Second);s.s.DeliveryChannel.Revision=1
+ if p:=recoveryPlanLocked(s,now);p.Eligible||p.Reason!="unresolved_delivery_lease"{t.Fatal(p)}
+ s.s.DeliveryChannel.InFlightNotification="";s.s.DeliveryChannel.InFlightUntil=time.Time{}
+ s.s.WorkerRecovery=WorkerRecoveryLedger{Sequence:1,Records:[]WorkerRecoveryRecord{{ID:1,StopToken:uuid(),AuthorizedAt:now.Add(-time.Minute),Status:"restart_authorized"}}}
+ if p:=recoveryPlanLocked(s,now);p.Eligible||p.Reason!="previous_recovery_verification_pending"{t.Fatal(p)}
+ if err:=scanWorkerRecovery(s);err!=nil{t.Fatal(err)}
+ if s.s.WorkerRecovery.Records[0].Status!="execution_unverified_after_process_change"{t.Fatal(s.s.WorkerRecovery)}
+ if p:=recoveryPlanLocked(s,time.Now().UTC());!p.Eligible{t.Fatal(p)}
+}
