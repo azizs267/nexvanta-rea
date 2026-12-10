@@ -27,6 +27,7 @@ type History struct {
  IncidentCursor
  Enabled bool `json:"enabled"`
  Rows []HistoryRow `json:"rows"`
+ RestartSummary *RestartHistorySummary `json:"restart_summary,omitempty"`
  Limitation string `json:"limitation"`
 }
 type historyEvidence struct {
@@ -68,6 +69,7 @@ func makeHistory(device,kind string,key IncidentCursor,enabled bool,rows []histo
   r.ActionAt=r.ActionAt.UTC();if r.ObservedAt!=nil{stamp:=r.ObservedAt.UTC();r.ObservedAt=&stamp}
   out.Rows=append(out.Rows,r);copyRow:=v;prior=&copyRow
  }
+ out.RestartSummary=summarizeRestartHistory(out)
  return out,nil
 }
 // ReadHistory deliberately selects only receipt-presence/equality flags;
