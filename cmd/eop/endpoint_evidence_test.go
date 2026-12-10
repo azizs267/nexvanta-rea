@@ -13,7 +13,10 @@ import (
 func TestEndpointEvidenceRequestHTTP(t *testing.T){
  dir,a,srv,c,tok:=lab(t)
  dev,dc,_:=device(t,dir,srv,c,tok)
- other,_,_:=device(t,dir,srv,c,tok)
+ // Enrollment tokens are single-use. Seed a second device identity in the
+ // isolated test store instead of attempting to reuse the enrollment token.
+ otherID:=uuid()
+ a.s.mu.Lock();state:=clone(a.s.s);state.Devices[otherID]=Device{ID:otherID};seedErr:=a.s.saveRaw(state);a.s.mu.Unlock();if seedErr!=nil{t.Fatal(seedErr)}
  pw,err:=read(dir,"admin-password");if err!=nil{t.Fatal(err)}
  call:=func(method,path,body string,auth,browser bool,want int,out any){
   t.Helper()
@@ -41,7 +44,7 @@ func TestEndpointEvidenceRequestHTTP(t *testing.T){
  transition:=base+"/1/transition"
  finish:=`{"expected_revision":1,"action":"reassess"}`
  call("POST",transition,finish,true,false,409,nil)
- call("POST","/lab/endpoint-evidence/"+other.DeviceID+"/1/transition",finish,true,false,404,nil)
+ call("POST","/lab/endpoint-evidence/"+otherID+"/1/transition",finish,true,false,404,nil)
  status(t,dc,srv.URL+"/lab/agent/performance","",j(t,old.Performance.Snapshot),200)
  call("POST",transition,finish,true,false,409,nil)
  fresh:=earlyWarningFixture(time.Now().UTC(),dev.DeviceID)
