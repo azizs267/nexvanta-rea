@@ -126,6 +126,7 @@ type Device struct {
 	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
 }
 type State struct {
+ PlatformPreventive selfhealth.PreventiveLedger `json:"platform_preventive,omitempty"`
  PlatformIncidents selfhealth.Ledger `json:"platform_incidents,omitempty"`
 	DeliveryArchive deliveryaudit.Archive `json:"delivery_archive"`
 	DeliveryChannel channelhealth.State `json:"delivery_channel_health,omitempty"`
@@ -153,6 +154,8 @@ type store struct {
  healthEpoch string
  incidentScanAt time.Time
  incidentScanStatus string
+ preventiveScanAt time.Time
+ preventiveScanStatus string
 	mu  sync.Mutex
 	dir string
 	s   State
@@ -655,6 +658,9 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/notification-backlog", a.getBacklog)
 	m.HandleFunc("GET /lab/platform-health", a.getPlatformHealth)
  m.HandleFunc("GET /lab/platform-risk",a.getPlatformRisk)
+ m.HandleFunc("GET /lab/platform-preventive",a.getPlatformPreventive)
+ m.HandleFunc("GET /lab/platform-preventive-report",a.platformPreventivePage)
+ m.HandleFunc("POST /lab/platform-preventive/{id}/workflow",a.changePlatformPreventive)
  m.HandleFunc("GET /lab/platform-risk-report",a.platformRiskPage)
  m.HandleFunc("GET /lab/platform-incidents",a.getPlatformIncidents)
  m.HandleFunc("GET /lab/platform-correlation",a.getPlatformCorrelation)
