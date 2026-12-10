@@ -126,6 +126,7 @@ type Device struct {
 type State struct {
 	DeliveryArchive deliveryaudit.Archive `json:"delivery_archive"`
 	DeliveryChannel channelhealth.State `json:"delivery_channel_health,omitempty"`
+	DeliveryChannelHistory channelhealth.History `json:"delivery_channel_history,omitempty"`
 	AIPolicy AIPolicy `json:"ai_policy"`
 	AIAudit []AIAuditRecord `json:"ai_audit,omitempty"`
 	SecurityIncidents []SecurityIncident `json:"security_incidents,omitempty"`
@@ -636,6 +637,7 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/incident-delivery", a.getIncidentDelivery)
 	m.HandleFunc("GET /lab/delivery-archive-report", a.deliveryArchivePage)
 	m.HandleFunc("GET /lab/delivery-channel-health", a.getDeliveryChannelHealth)
+	m.HandleFunc("GET /lab/delivery-channel-history", a.getDeliveryChannelHistory)
 	m.HandleFunc("GET /lab/delivery-channel-health-report", a.deliveryChannelHealthPage)
 	m.HandleFunc("GET /lab/alert-center", a.getAlertCenter)
 	m.HandleFunc("GET /lab/alert-center-report", a.alertCenterPage)

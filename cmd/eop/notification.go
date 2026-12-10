@@ -205,6 +205,10 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 	// cannot dispatch while this lease is active; an expired lease is recoverable.
 	next := clone(s.s)
 	receiverKey := digest([]byte(target))
+	if next.DeliveryChannel.ReceiverKey != receiverKey && !next.DeliveryChannel.InFlightUntil.IsZero() && now.Before(next.DeliveryChannel.InFlightUntil) {
+		s.mu.Unlock()
+		return false, nil
+	}
 	boundChannel, err := channelhealth.Bind(next.DeliveryChannel, receiverKey)
 	if err != nil {
 		s.mu.Unlock()
@@ -220,6 +224,8 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 		return false, nil
 	}
 	next.DeliveryChannel = channel
+	next.DeliveryChannelHistory, err = channelhealth.BindHistory(next.DeliveryChannelHistory, receiverKey, now)
+	if err != nil { s.mu.Unlock(); return false, err }
 	if err = s.save(next); err != nil {
 		s.mu.Unlock()
 		return false, err
@@ -232,11 +238,14 @@ func deliverOne(ctx context.Context, s *store, c *http.Client, target string, no
 	defer s.mu.Unlock()
 	next = clone(s.s)
 	next.Notifications = append([]Notification(nil), s.s.Notifications...)
+	if next.DeliveryChannel.ReceiverKey != receiverKey { return true, errors.New("notification receiver changed") }
 	channel, err = channelhealth.Complete(next.DeliveryChannel, attempt, result.channelOutcome, now)
 	if err != nil {
 		return true, err
 	}
 	next.DeliveryChannel = channel
+	next.DeliveryChannelHistory, err = channelhealth.Observe(next.DeliveryChannelHistory, receiverKey, selected.IncidentID, result.channelOutcome, channel.Circuit, now)
+	if err != nil { return true, err }
 	for i, n := range next.Notifications {
 		if n.ID != selected.ID {
 			continue
