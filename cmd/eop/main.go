@@ -126,6 +126,7 @@ type Device struct {
 	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
 }
 type State struct {
+ PlatformActions selfhealth.ActionLedger `json:"platform_actions,omitempty"`
  PlatformPreventive selfhealth.PreventiveLedger `json:"platform_preventive,omitempty"`
  PlatformIncidents selfhealth.Ledger `json:"platform_incidents,omitempty"`
 	DeliveryArchive deliveryaudit.Archive `json:"delivery_archive"`
@@ -377,7 +378,13 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "approve_minimized_sharing"}
 	case *DiagnosticAssistantRequest:
 		fields = []string{"question", "device_id"}
-	case *NotificationRedriveRequest:
+	case *selfhealth.PreventiveAction:
+ fields=[]string{"expected_revision","action","assignee"}
+ case *selfhealth.ProposalRequest:
+ fields=[]string{"task_id","task_revision","action"}
+ case *selfhealth.ProposalTransition:
+ fields=[]string{"expected_revision","action"}
+ case *NotificationRedriveRequest:
 		fields = []string{"expected_revision","reason"}
 	case *MaintenanceRequest:
 		fields = []string{"expected_revision", "action", "assignee", "disposition"}
@@ -658,6 +665,10 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/notification-backlog", a.getBacklog)
 	m.HandleFunc("GET /lab/platform-health", a.getPlatformHealth)
  m.HandleFunc("GET /lab/platform-command",a.getPlatformCommand)
+ m.HandleFunc("GET /lab/platform-actions",a.getPlatformActions)
+ m.HandleFunc("GET /lab/platform-actions-report",a.platformActionsPage)
+ m.HandleFunc("POST /lab/platform-actions",a.proposePlatformAction)
+ m.HandleFunc("POST /lab/platform-actions/{id}/transition",a.advancePlatformAction)
  m.HandleFunc("GET /lab/platform-command-report",a.platformCommandPage)
  m.HandleFunc("GET /lab/platform-risk",a.getPlatformRisk)
  m.HandleFunc("GET /lab/platform-preventive",a.getPlatformPreventive)
