@@ -43,6 +43,7 @@ type Session struct {
  Captures []Capture `json:"captures"`
  CaptureEvicted uint64 `json:"capture_evicted"`
  Notes []Note `json:"notes"`
+ Case *Case `json:"case,omitempty"`
 }
 type Ledger struct {
  Sequence uint64 `json:"sequence"`
@@ -84,10 +85,13 @@ func validCapture(c Capture,now time.Time)bool{
 func Validate(l Ledger,now time.Time)bool{
  if now.IsZero()||len(l.Sessions)>MaxSessions||uint64(len(l.Sessions))>l.Sequence||l.Sequence-uint64(len(l.Sessions))!=l.Evicted{return false}
  var lastID uint64
+ activeCases:=map[uint64]bool{}
  for _,s:=range l.Sessions{
   if s.ID==0||s.ID<=lastID||s.ID>l.Sequence||s.CreatedAt.IsZero()||s.UpdatedAt.Before(s.CreatedAt)||s.UpdatedAt.After(now)||len(s.Captures)==0||len(s.Captures)>MaxCaptures||len(s.Notes)>MaxNotes{return false};lastID=s.ID
   if _,ok:=Question(s.Scope);!ok{return false}
   count:=uint64(len(s.Captures)+len(s.Notes))
+  if !validCase(s){return false}
+  if s.Case!=nil{count+=uint64(1+len(s.Case.Assessments));if s.ClosedAt==nil{if activeCases[s.Case.Link.IncidentID]{return false};activeCases[s.Case.Link.IncidentID]=true}}
   if s.ClosedAt!=nil{if !s.ClosedAt.Equal(s.UpdatedAt){return false};count++}
   if s.CaptureEvicted>^uint64(0)-count||s.Revision!=s.CaptureEvicted+count||(s.CaptureEvicted>0&&len(s.Captures)!=MaxCaptures){return false}
   var last time.Time
