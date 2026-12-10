@@ -80,7 +80,7 @@ func Bind(current State, receiverKey string) (State, error) {
 		return current, errors.New("invalid persisted notification receiver identity")
 	}
 	if current.ReceiverKey != receiverKey {
-		return State{ReceiverKey: receiverKey, Circuit: "closed"}, nil
+		return State{ReceiverKey: receiverKey, Circuit: "closed", Revision: current.Revision}, nil
 	}
 	return current, nil
 }
