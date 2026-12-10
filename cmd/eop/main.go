@@ -386,6 +386,8 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
  fields=[]string{"expected_sequence","expected_review_count","reason","confirm"}
  case *WorkerRecoveryRequest:
  fields=[]string{"policy","expected_stop_token","confirm"}
+ case *selfhealth.PlaybookProposalRequest:
+ fields=[]string{"task_id","task_revision","action","playbook_id"}
  case *selfhealth.ProposalRequest:
  fields=[]string{"task_id","task_revision","action"}
  case *selfhealth.ProposalTransition:
@@ -672,6 +674,9 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/platform-health", a.getPlatformHealth)
  m.HandleFunc("GET /lab/platform-command",a.getPlatformCommand)
  m.HandleFunc("GET /lab/platform-actions",a.getPlatformActions)
+ m.HandleFunc("GET /lab/platform-playbooks",a.getPlaybooks)
+ m.HandleFunc("GET /lab/platform-playbooks-report",a.playbooksPage)
+ m.HandleFunc("POST /lab/platform-playbooks/proposals",a.proposePlaybookAction)
  m.HandleFunc("GET /lab/platform-remediation",a.getWorkerRecovery)
  m.HandleFunc("GET /lab/platform-remediation-knowledge",a.getRemediationKnowledge)
  m.HandleFunc("GET /lab/platform-remediation-knowledge-report",a.remediationKnowledgePage)
