@@ -25,3 +25,16 @@ func TestFollowupAndCompletionDiscontinuity(t *testing.T){
  if f:=Followups(l,inc,true,0,now);len(f)!=1||f[0].Status!="same_symptom_returned"||f[0].IncidentID!=4{t.Fatal(f)}
  if l.Records[0].Status!="sampled_improvement"{t.Fatal("history rewritten")}
 }
+
+func TestObjectiveTimeoutAndFullActiveCapacity(t *testing.T){
+ l,v,n:=lifecycleFixture(t)
+ end:=Sample{n.Add(ObservationTimeout),"epoch",14,8,0,n.Add(ObservationTimeout)}
+ if _,e:=FinishObjective(l,1,1,end,true);e==nil{t.Fatal("expired finish")}
+ if next,e:=StopObjective(l,1,1,"interrupted","observation_timeout",end.At);e!=nil||next.Records[0].StopReason!="observation_timeout"{t.Fatal(next,e)}
+ l=Objectives{}
+ for _,component:=range []string{"persistence","ingestion","notification_worker","security_sla_worker","hardware_sla_worker","backlog_worker"}{for _,rule:=range []string{"worker_stopped","worker_stale","repeated_failure","repeated_blocked"}{
+  v.Component=component;v.Rule=rule;var e error;l,e=StartObjective(l,v,n);if e!=nil{t.Fatal(e)}
+ }}
+ if len(l.Records)!=ObservationLimit{t.Fatal(l)}
+ if next,e:=StartObjective(l,v,n);e==nil||next.Evicted!=0||len(next.Records)!=ObservationLimit{t.Fatal(next,e)}
+}

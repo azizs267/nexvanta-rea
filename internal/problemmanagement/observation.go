@@ -78,7 +78,7 @@ func StartObjective(l Objectives,v Objective,now time.Time)(Objectives,error){
 func FinishObjective(l Objectives,id,revision uint64,end Sample,sourceClear bool)(Objectives,error){
  if !ValidateObjectives(l,end.At)||!sampleValid(end,end.At){return l,errors.New("invalid evidence")}
  for i,v:=range l.Records{if v.ID==id{
-  if v.Revision!=revision||v.Status!="observing"||end.At.Sub(v.Start.At)<ObservationWindow{return l,errors.New("objective not eligible")}
+  if v.Revision!=revision||v.Status!="observing"||end.At.Sub(v.Start.At)<ObservationWindow||end.At.Sub(v.Start.At)>=ObservationTimeout{return l,errors.New("objective not eligible")}
   v.Revision++;v.Status="not_verified";if sourceClear&&observed(v.Start,end){v.Status="sampled_improvement"};v.End=&end;v.EndSourceClear=sourceClear
   next:=l;next.Records=append([]Objective{},l.Records...);next.Records[i]=v;return next,nil
  }};return l,errors.New("objective not found")
