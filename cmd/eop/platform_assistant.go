@@ -58,21 +58,24 @@ func makePlatformAssistant(s *store,in DiagnosticAssistantRequest,scope string)(
   source:="current_observation"
   switch row.Status{case "not_configured","not_observed","clock_conflict","stale":source="coverage"}
   if source=="current_observation"&&row.Completed>0{hasEvidence=true}
-  add("/lab/platform-health-report#"+row.Component,source,fmt.Sprintf("%s: %s; process completions %d; failures %d; blocked %d. Counts are process-local.",row.Component,row.Status,row.Completed,row.Failures,row.Blocked))
+  add("/lab/platform-health-report",source,fmt.Sprintf("%s: %s; process completions %d; failures %d; blocked %d. Counts are process-local.",row.Component,row.Status,row.Completed,row.Failures,row.Blocked))
  }
  for _,row:=range v.Risk.Rows{
   if !relevant(row.Component){continue}
   source:="completed_windows"
   if row.LatencyStatus=="insufficient_evidence"||row.FailureStatus=="insufficient_evidence"||row.LatencyStatus=="invalid_window"||row.FailureStatus=="invalid_window"{source="window_coverage"}
   if row.LatencyStatus=="latency_growth"||row.FailureStatus=="failure_frequency_growth"{hasEvidence=true}
-  add("/lab/platform-risk-report#"+row.Component,source,fmt.Sprintf("%s: latency %s; failure frequency %s; completed window end %s.",row.Component,row.LatencyStatus,row.FailureStatus,v.Risk.WindowEnd.UTC().Format("2006-01-02T15:04:05Z")))
+  add("/lab/platform-risk-report",source,fmt.Sprintf("%s: latency %s; failure frequency %s; completed window end %s.",row.Component,row.LatencyStatus,row.FailureStatus,v.Risk.WindowEnd.UTC().Format("2006-01-02T15:04:05Z")))
  }
  // Use only the validated retained ledger and qualifying current links.
  incidentComponents:=map[uint64]string{}
  for _,i:=range v.ActiveIncidents{incidentComponents[i.ID]=i.Component;if relevant(i.Component){hasEvidence=true;add("/lab/platform-incidents", "retained_incident",fmt.Sprintf("Incident #%d: %s / %s. Detection time %s; actual onset and cause unknown.",i.ID,i.Component,i.Rule,i.OpenedAt.UTC().Format("2006-01-02T15:04:05Z")))}}
+ relatedUpstream:=map[string]bool{}
  if v.Correlation.Status=="review_summary"{for _,link:=range v.Correlation.Links{
   if !relevant(incidentComponents[link.UpstreamID])&&!relevant(link.Downstream){continue}
-  add("/lab/platform-correlation","dependency_hypothesis",fmt.Sprintf("Incident #%d and #%d (%s): %s; detection gap %d seconds. Association is not causal proof.",link.UpstreamID,link.DownstreamID,link.Downstream,link.Classification,link.DetectionGapSeconds))
+  upstream:=incidentComponents[link.UpstreamID]
+  relatedUpstream[upstream]=true
+  add("/lab/platform-correlation","dependency_hypothesis",fmt.Sprintf("Incident #%d (%s) and #%d (%s): %s; detection gap %d seconds. Association is not causal proof.",link.UpstreamID,upstream,link.DownstreamID,link.Downstream,link.Classification,link.DetectionGapSeconds))
  }}
  if notification{
   add("/lab/platform-remediation","safety_policy",fmt.Sprintf("Remediation circuit: %s; pending verification %d.",v.RemediationCircuit.Status,v.RemediationCircuit.Pending))
@@ -81,7 +84,7 @@ func makePlatformAssistant(s *store,in DiagnosticAssistantRequest,scope string)(
  }
  // Preserve priority order for recommended checks, but keep history as context.
  for _,row:=range v.Review{
-  if !relevant(row.Scope)&&!(notification&&(row.Scope=="notification_queue"||row.Scope=="delivery_channel"||row.Scope=="delivery_channel_history"||row.Scope=="notification_worker_recovery"))&&row.Evidence!="coverage"{continue}
+  if !relevant(row.Scope)&&!relatedUpstream[row.Scope]&&!(notification&&(row.Scope=="notification_queue"||row.Scope=="delivery_channel"||row.Scope=="delivery_channel_history"||row.Scope=="notification_worker_recovery"))&&row.Evidence!="coverage"{continue}
   next(row.NextCheck)
  }
  for _,t:=range v.Tasks{if relevant(t.Component){hasEvidence=true;add("/lab/platform-preventive","retained_task",fmt.Sprintf("Task #%d rev %d: %s / %s; stage %s; reassessment %s.",t.ID,t.Revision,t.Component,t.Rule,t.Stage,t.Reassessment))}}

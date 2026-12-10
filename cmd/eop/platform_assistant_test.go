@@ -32,6 +32,8 @@ func TestPlatformAssistantCurrentAndRetainedEvidence(t *testing.T){
  if code!=200||r.Status!="answered"{t.Fatal(code,r)}
  found:=map[string]bool{};for _,f:=range r.Facts{found[f.SourceClass]=true}
  if !found["dependency_hypothesis"]||!found["retained_incident"]||!found["investigation_guidance"]{t.Fatal(found,r)}
+ for _,f:=range r.Facts{if f.SourceClass=="dependency_hypothesis"&&!strings.Contains(f.Statement,"(persistence)"){t.Fatal(f)}}
+ if len(r.NextChecks)==0{t.Fatal("missing investigation guidance")}
  s.incidentScanAt=now.Add(-time.Minute)
  r,_=makePlatformAssistant(s,DiagnosticAssistantRequest{"notification investigation",""},"notification_worker")
  for _,f:=range r.Facts{if f.SourceClass=="dependency_hypothesis"{t.Fatal("stale hypothesis emitted",f)}}
@@ -55,4 +57,18 @@ func TestPlatformAssistantAuthorizedLocalOnlyAPI(t *testing.T){
   if tc.code==200{var r DiagnosticAssistantAnswer;err=json.NewDecoder(res.Body).Decode(&r);if err!=nil||r.Mode!="local_platform_deterministic"||r.ProviderStatus!="local_only"||r.ProviderPlan!=nil||res.Header.Get("Cache-Control")!="no-store"{res.Body.Close();t.Fatal(r,err)}}
   res.Body.Close()
  }
+}
+
+func TestPlatformAssistantHistoricalEvidenceNotCurrentCause(t *testing.T){
+ now:=time.Now().UTC()
+ s:=&store{s:State{WorkerRecovery:WorkerRecoveryLedger{Sequence:2,Records:[]WorkerRecoveryRecord{recoveryOutcome(1,"worker_stopped_again",now.Add(-3*time.Minute)),recoveryOutcome(2,"worker_stopped_again",now.Add(-2*time.Minute))}}}}
+ r,code:=makePlatformAssistant(s,DiagnosticAssistantRequest{"notification investigation",""},"notification_worker")
+ if code!=200||r.Status!="evidence_unavailable"{t.Fatal(code,r)}
+ history,safety:=false,false
+ for _,f:=range r.Facts{
+  if f.SourceClass=="retained_history"&&strings.Contains(f.Statement,"stopped again 2"){history=true}
+  if f.SourceClass=="safety_policy"&&strings.Contains(f.Statement,"open"){safety=true}
+  if f.SourceClass=="dependency_hypothesis"{t.Fatal("historical outcome treated as current causal evidence")}
+ }
+ if !history||!safety{t.Fatal(r)}
 }
