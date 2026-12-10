@@ -16,6 +16,7 @@ type RestartInvestigationReport struct {
  Boots []RestartBootDossier `json:"boots"`
  SignatureKnowledgeVersion string `json:"signature_knowledge_version"`
  RepeatedSignatures []RestartSignaturePattern `json:"repeated_signatures"`
+ MaintenanceContext *RestartMaintenanceContext `json:"maintenance_context,omitempty"`
  ReviewQueue []RestartReviewTask `json:"review_queue"`
  ReviewQueueTotal int `json:"review_queue_total"`
  ReviewQueueTruncated bool `json:"review_queue_truncated"`
