@@ -43,15 +43,22 @@ func TestCaseResponsibilityReviewedCloseHTTP(t *testing.T){
  call(base+"/responsibility",acceptance,true,false,200,&v)
  if v.Revision!=6||!diagnosticsession.ReviewResponsibility(v).OwnerAccepted{t.Fatal(v)}
  call(base+"/responsibility",acceptance,true,false,409,nil)
+ preflight:=func(want string){
+  t.Helper();req,e:=http.NewRequest("GET",srv.URL+base+"/closure-review",nil);if e!=nil{t.Fatal(e)};req.SetBasicAuth("lab-admin",string(pw));res,e:=c.Do(req);if e!=nil{t.Fatal(e)};defer res.Body.Close();var v CaseClosurePreflight
+  if res.StatusCode!=200||json.NewDecoder(res.Body).Decode(&v)!=nil||v.Status!=want{t.Fatal(res.StatusCode,v)}
+ }
  closeBody:=`{"expected_revision":6,"confirm":true}`
+ preflight("requirements_not_met")
  call(base+"/reviewed-close",closeBody,true,false,409,nil)
  a.s.mu.Lock()
  for j:=0;j<2;j++{at:=time.Now().UTC();a.s.health.Begin(selfhealth.Persistence,at);a.s.health.Finish(selfhealth.Persistence,selfhealth.OK,at,at)}
  a.s.incidentScanAt=time.Now().UTC();a.s.incidentScanStatus="completed"
  a.s.mu.Unlock()
+ preflight("eligible_at_snapshot")
  call(base+"/reviewed-close",`{"expected_revision":6,"confirm":false}`,true,false,409,nil)
  call(base+"/reviewed-close",closeBody,true,false,200,&v)
  if v.Revision!=7||v.ClosedAt==nil||v.Case.Closure==nil{t.Fatal(v)}
+ preflight("reviewed_closed")
  call(base+"/reviewed-close",closeBody,true,false,409,nil)
  restored,err:=loadStore(dir);if err!=nil{t.Fatal(err)}
  if !diagnosticsession.Validate(restored.s.DiagnosticSessions,time.Now().UTC())||restored.s.DiagnosticSessions.Sessions[0].Case.Closure==nil||len(restored.s.PlatformIncidents.History)!=1||restored.s.PlatformPreventive.Sequence!=0{t.Fatal("closure audit not retained or independent source mutated")}
