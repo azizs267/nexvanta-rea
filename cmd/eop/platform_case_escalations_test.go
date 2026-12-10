@@ -66,3 +66,23 @@ func TestCaseEscalationReceiverPayload(t *testing.T){
   if body["scope"]!="diagnostic_case_sla"||body["kind"]!="ownership_overdue"||body["due_at"]==nil||len(body)!=10{t.Fatal(body)}
  default:t.Fatal("missing payload")}
 }
+
+func TestCaseEscalationCollisionAndReload(t *testing.T){
+ now:=time.Now().UTC()
+ s:=caseNoticeFixture(t,now)
+ id,group:=caseNoticeIdentity(1,"ownership")
+ s.Notifications=[]Notification{{ID:id,IncidentID:group,Status:"pending"}}
+ next,count,deferred,e:=queueCaseEscalations(s,now)
+ if e!=nil||count!=0||!deferred||len(next.DiagnosticSessions.Sessions[0].Case.Notices)!=0{t.Fatal(count,deferred,e)}
+ s.Notifications=nil
+ dir,a,_,_,_:=lab(t)
+ a.s.mu.Lock()
+ state:=clone(a.s.s);state.DiagnosticSessions=s.DiagnosticSessions
+ e=a.s.saveRaw(state);a.s.mu.Unlock();if e!=nil{t.Fatal(e)}
+ if e=scanCaseEscalations(a.s);e!=nil{t.Fatal(e)}
+ restored,e:=loadStore(dir);if e!=nil{t.Fatal(e)}
+ if len(restored.s.Notifications)!=1||len(restored.s.DiagnosticSessions.Sessions[0].Case.Notices)!=1||restored.s.Notifications[0].ID!=id||a.s.caseScanStatus!="deferred"{t.Fatal("notice and marker not durably committed")}
+ rows,ok:=diagnosticsession.CaseQueue(restored.s.DiagnosticSessions,time.Now().UTC());if !ok{t.Fatal("invalid restored cases")}
+ report:=buildCaseAccountability(restored,rows,time.Now().UTC())
+ if report.Queued!=1||report.Pending!=1||report.Unqueued!=2||report.ScanStatus!="not_observed"{t.Fatal(report)}
+}

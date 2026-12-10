@@ -36,6 +36,7 @@ func queueCaseEscalations(state State,now time.Time)(State,int,bool,error){
    candidate:=state
    if err=appendNotification(&candidate,Notification{ID:id,IncidentID:group,Rule:caseSLARule,Source:r.Component,Kind:req.Kind+"_overdue",Severity:severity,CaseSLADueAt:&due,EvidenceAt:now,CreatedAt:now,Status:"pending",NextAttempt:now});err!=nil{blocked=true;break}
    candidate.DiagnosticSessions=next;state=candidate;queued++
+   for _,other:=range r.Requirements{if other.Kind!=req.Kind&&other.Status=="overdue"&&other.NoticeQueuedAt==nil{blocked=true;break}}
    break
   }
  }
