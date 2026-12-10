@@ -17,6 +17,8 @@ type RestartInvestigationReport struct {
  SignatureKnowledgeVersion string `json:"signature_knowledge_version"`
  RepeatedSignatures []RestartSignaturePattern `json:"repeated_signatures"`
  ReviewQueue []RestartReviewTask `json:"review_queue"`
+ ReviewQueueTotal int `json:"review_queue_total"`
+ ReviewQueueTruncated bool `json:"review_queue_truncated"`
  Limitation string `json:"limitation"`
 }
 type RestartBootDossier struct{
@@ -95,7 +97,10 @@ func makeRestartInvestigation(d Device,u UnifiedDiagnosticReport,now time.Time)*
  r.Boots=append(r.Boots,x)
  }
  enrichRestartPatterns(r,d.Reliability,now)
- r.ReviewQueue=buildRestartReviewQueue(r)
+ r.ReviewQueue=collectRestartReviewTasks(r)
+ r.ReviewQueueTotal=len(r.ReviewQueue)
+ r.ReviewQueueTruncated=r.ReviewQueueTotal>restartReviewLimit
+ if r.ReviewQueueTruncated{r.ReviewQueue=r.ReviewQueue[:restartReviewLimit]}
  return r
 }
 
@@ -106,32 +111,60 @@ func makeRestartInvestigation(d Device,u UnifiedDiagnosticReport,now time.Time)*
   EvidenceRecords []uint64 `json:"evidence_records"`
   Check string `json:"check"`
  }
+
+ const restartReviewLimit = 32
+
+ // Return a deterministic, distinct evidence list without modifying the dossier.
+ func restartReviewRecords(groups ...[]uint64) []uint64 {
+  out:=[]uint64{}
+  seen:=map[uint64]bool{}
+  for _,group:=range groups{
+   for _,id:=range group{
+    if id!=0&&!seen[id]{out=append(out,id);seen[id]=true}
+   }
+  }
+  sort.Slice(out,func(i,j int)bool{return out[i]<out[j]})
+  return out
+ }
+
  func buildRestartReviewQueue(r *RestartInvestigationReport) []RestartReviewTask {
+  out:=collectRestartReviewTasks(r)
+  if len(out)>restartReviewLimit{return out[:restartReviewLimit]}
+  return out
+ }
+
+ func collectRestartReviewTasks(r *RestartInvestigationReport) []RestartReviewTask {
   out:=[]RestartReviewTask{}
   if r==nil{return out}
   if len(r.UnassignedRecords)>0{
-   return append(out,RestartReviewTask{"resolve_association",[]uint64{},r.UnassignedRecords,"Resolve unassigned markers and boot boundaries before prioritizing failure evidence."})
+   return append(out,RestartReviewTask{"resolve_association",[]uint64{},restartReviewRecords(r.UnassignedRecords),"Resolve unassigned markers and boot boundaries before prioritizing failure evidence."})
   }
   for _,b:=range r.Boots{
    if b.Classification=="conflicting_restart_evidence"||b.Classification=="ambiguous_boot_anchors"||b.SignatureStatus=="multiple_reported_codes_unresolved"{
-    out=append(out,RestartReviewTask{"resolve_conflict",b.BootRecords,b.BugcheckRecords,"Reconcile original event records and boot identity before interpreting stop codes."})
+    out=append(out,RestartReviewTask{"resolve_conflict",restartReviewRecords(b.BootRecords),restartReviewRecords(b.UncleanRecords,b.BugcheckRecords,b.InitiatedRecords),"Reconcile original event records and boot identity before interpreting failure markers."})
    }
   }
   for _,p:=range r.RepeatedSignatures{
-   out=append(out,RestartReviewTask{"compare_repeated_signature",p.BootRecords,[]uint64{},p.NextCheck})
+   var evidence []uint64
+   for _,b:=range r.Boots{
+    if b.Classification=="bugcheck_associated"&&b.SignatureStatus=="single_reported_code"&&len(b.Signatures)==1&&b.Signatures[0].Code==p.Code&&restartIntersects(b.BootRecords,p.BootRecords){
+     evidence=append(evidence,b.Signatures[0].RecordIDs...)
+    }
+   }
+   out=append(out,RestartReviewTask{"compare_repeated_signature",restartReviewRecords(p.BootRecords),restartReviewRecords(evidence),p.NextCheck})
   }
   for _,b:=range r.Boots{
+   anchors:=restartReviewRecords(b.BootRecords)
    switch {
    case b.Classification=="bugcheck_associated"&&b.SignatureStatus=="single_reported_code"&&len(b.Signatures)==1:
-    out=append(out,RestartReviewTask{"inspect_stop_code",b.BootRecords,b.Signatures[0].RecordIDs,b.Signatures[0].NextCheck})
+    out=append(out,RestartReviewTask{"inspect_stop_code",anchors,restartReviewRecords(b.Signatures[0].RecordIDs),b.Signatures[0].NextCheck})
    case b.Classification=="bugcheck_associated"&&b.SignatureStatus=="numeric_code_unavailable":
-    out=append(out,RestartReviewTask{"obtain_stop_code",b.BootRecords,b.BugcheckRecords,b.NextCheck})
+    out=append(out,RestartReviewTask{"obtain_stop_code",anchors,restartReviewRecords(b.BugcheckRecords),b.NextCheck})
    case b.Classification=="unclean_associated":
-    out=append(out,RestartReviewTask{"inspect_unclean_shutdown",b.BootRecords,b.UncleanRecords,b.NextCheck})
+    out=append(out,RestartReviewTask{"inspect_unclean_shutdown",anchors,restartReviewRecords(b.UncleanRecords),b.NextCheck})
    case b.Classification=="restart_intent_observed":
-    out=append(out,RestartReviewTask{"verify_restart_intent",b.BootRecords,b.InitiatedRecords,b.NextCheck})
+    out=append(out,RestartReviewTask{"verify_restart_intent",anchors,restartReviewRecords(b.InitiatedRecords),b.NextCheck})
    }
   }
-  if len(out)>32{return out[:32]}
   return out
  }
