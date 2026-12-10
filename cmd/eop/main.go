@@ -380,7 +380,9 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "source", "as_of", "advisories"}
 	case *AIPolicyRequest:
 		fields = []string{"expected_revision", "approve_minimized_sharing"}
-	case *DiagnosticCaseAttach:
+	case *diagnosticsession.CaseOperation:
+ fields=[]string{"expected_revision","action","owner","milestone"}
+ case *DiagnosticCaseAttach:
  fields=[]string{"expected_revision","incident_id","task_id"}
  case *diagnosticsession.AssessmentRequest:
  fields=[]string{"expected_revision","classification","rationale"}
@@ -737,6 +739,9 @@ func (a *app) routes() http.Handler {
  m.HandleFunc("GET /lab/diagnostic-sessions-report",a.diagnosticSessionsPage)
  m.HandleFunc("GET /lab/diagnostic-session-report/{id}",a.diagnosticSessionPage)
  m.HandleFunc("POST /lab/diagnostic-sessions/{id}/case",a.attachDiagnosticCase)
+ m.HandleFunc("POST /lab/diagnostic-sessions/{id}/operations",a.changeCaseOperations)
+ m.HandleFunc("GET /lab/diagnostic-case-queue",a.getCaseQueue)
+ m.HandleFunc("GET /lab/diagnostic-case-queue-report",a.caseQueuePage)
  m.HandleFunc("POST /lab/diagnostic-sessions/{id}/assessment",a.assessDiagnosticCase)
  m.HandleFunc("GET /lab/diagnostic-sessions/{id}/dossier",a.getDiagnosticDossier)
  m.HandleFunc("GET /lab/diagnostic-dossier-report/{id}",a.diagnosticDossierPage)
