@@ -51,10 +51,10 @@ func makeExecutiveReport(s *store,r selfhealth.RiskReport)ExecutiveReport{
   add("platform","all","follow-up coverage changed or unavailable","objectives",pp,"observed",v.CoverageChanged+v.Unavailable,3)
  }
  if v:=platform.Cases;v!=nil{
-  add("platform cases","all","overdue","incident records",pp,"observed",v.Overdue,2)
-  add("platform cases","all","owner acceptance missing","incident records",pp,"observed",v.Unaccepted,2)
+  add("platform cases","all","overdue","cases",pp,"observed",v.Overdue,2)
+  add("platform cases","all","owner acceptance missing","cases",pp,"observed",v.Unaccepted,2)
   add("platform cases","all","unacknowledged","notices",pp,"observed",v.Unacknowledged,2)
- }else{add("platform cases","all","case evidence","incident records",pp,"unavailable",0,2)}
+ }else{add("platform cases","all","case evidence","cases",pp,"unavailable",0,2)}
  if v:=platform.Maintenance;v!=nil{
   add("platform maintenance","all","active","tasks",pp,"observed",v.Active,2)
   add("platform maintenance","all","baseline restoration closures","tasks",pp,"observed",v.Restored,0)
@@ -80,7 +80,7 @@ func makeExecutiveReport(s *store,r selfhealth.RiskReport)ExecutiveReport{
   add("endpoint reliability",v.Source,"diagnostic recurrence observed","incident records",fp,"observed",v.Recurrence,1)
   add("endpoint reliability",v.Source,"diagnostic closed unverified","incident records",fp,"observed",v.ClosedUnverified,3)
   add("endpoint reliability",v.Source,"capacity open","incident records",fp,"observed",v.CapacityOpen,2)
-  status:="observed";if m.FleetScanStatus!="observation_summary"&&m.FleetScanStatus!="review_summary"{status="partial"}
+  status:="unavailable";switch m.FleetScanStatus{case "no_qualifying_cluster","common_signature_observed":status="observed";case "insufficient_coverage":status="partial"}
   add("endpoint reliability",v.Source,"fleet currently supported","incident records",fp,status,v.FleetSupported,2)
  }
  f:=makeFleetProactive(s.s,now)
@@ -96,7 +96,8 @@ func makeExecutiveReport(s *store,r selfhealth.RiskReport)ExecutiveReport{
  for _,v:=range sec.Sources{
   status:="unavailable";if v.AssessmentAvailable{status="observed";if v.Unassessed>0{status="partial"}}
   add("endpoint security",v.Source,"potential matching devices","devices",sp,status,v.MatchingDevices,2)
-  add("endpoint security",v.Source,"urgent review groups","CVE groups",sp,status,v.Urgent,1)
+  riskStatus:=status;if riskStatus=="observed"&&v.RiskStatus!="ready"{riskStatus="partial"}
+  add("endpoint security",v.Source,"urgent review groups","CVE groups",sp,riskStatus,v.Urgent,1)
   add("endpoint security",v.Source,"eligible unassessed","devices",sp,"observed",v.Unassessed,3)
   add("endpoint security",v.Source,"overdue incidents","incident records",sp,"observed",v.SLAOverdue,2)
  }

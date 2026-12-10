@@ -32,7 +32,7 @@ func Build(in []Metric)Report{
  for _,m:=range in{
   k:=[3]string{m.Scope,m.Source,m.Key}
   if m.Scope==""||m.Source==""||m.Key==""||seen[k]||m.Priority<0||m.Priority>3||!strings.HasPrefix(m.Path,"/lab/"){return bad};seen[k]=true
-  switch m.Unit{case "devices","incident records","tasks","objectives","CVE groups","notices","stream observations":default:return bad}
+  switch m.Unit{case "devices","incident records","tasks","objectives","cases","CVE groups","notices","stream observations":default:return bad}
   switch m.Status{case "observed","partial":if m.Count==nil||*m.Count<0{return bad};n:=*m.Count;m.Count=&n
   case "unavailable":if m.Count!=nil{return bad}
   default:return bad}
