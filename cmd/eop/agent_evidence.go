@@ -23,18 +23,20 @@ func(a *app)evidenceAgentIdentity(w http.ResponseWriter,r *http.Request,now time
  return d,true
 }
 func(a *app)pollAgentEvidence(w http.ResponseWriter,r *http.Request){
+ if r.TLS==nil||len(r.TLS.VerifiedChains)==0||len(r.TLS.PeerCertificates)==0{fail(w,401,"device certificate required");return}
+ var in AgentEvidencePoll;if !decode(w,r,&in){return}
  a.s.mu.Lock();defer a.s.mu.Unlock()
  now:=time.Now().UTC();d,ok:=a.evidenceAgentIdentity(w,r,now);if !ok{return}
- var in AgentEvidencePoll;if !decode(w,r,&in){return}
  l,job,err:=evidencerequest.Claim(a.s.s.EndpointEvidence,d.ID,in.Stream,now)
  if err!=nil{fail(w,409,"evidence poll rejected");return}
  if job!=nil{state:=clone(a.s.s);state.EndpointEvidence=l;if err=a.s.saveRaw(state);err!=nil{fail(w,503,"claim persistence unavailable");return}}
  jsonOut(w,200,AgentEvidenceOffer{Job:job})
 }
 func(a *app)reportAgentEvidence(w http.ResponseWriter,r *http.Request){
+ if r.TLS==nil||len(r.TLS.VerifiedChains)==0||len(r.TLS.PeerCertificates)==0{fail(w,401,"device certificate required");return}
+ var in AgentEvidenceResult;if !decode(w,r,&in){return}
  a.s.mu.Lock();defer a.s.mu.Unlock()
  now:=time.Now().UTC();d,ok:=a.evidenceAgentIdentity(w,r,now);if !ok{return}
- var in AgentEvidenceResult;if !decode(w,r,&in){return}
  l:=a.s.s.EndpointEvidence
  if !evidencerequest.Validate(l,now){fail(w,503,"invalid request ledger");return}
  var o *evidencerequest.Observation
@@ -50,13 +52,12 @@ func(a *app)reportAgentEvidence(w http.ResponseWriter,r *http.Request){
 func evidenceMonitorJob(cl *http.Client,id,stream string,interval time.Duration,collect func()error)monitorJob{
  var next time.Time
  return monitorJob{stream,30*time.Second,func()error{
-  now:=time.Now().UTC()
   var offer AgentEvidenceOffer
   pollErr:=post(cl,origin+"/lab/agent/evidence/poll","",AgentEvidencePoll{Stream:stream},&offer,200)
   job:=offer.Job
   if pollErr!=nil{job=nil}
-  if job!=nil&&!evidencerequest.ValidJob(*job,id,stream,time.Now().UTC()){return errors.New("invalid evidence offer")}
-  due:=next.IsZero()||!now.Before(next)
+  if job!=nil&&!evidencerequest.ValidJob(*job,id,stream,time.Now().UTC()){pollErr=errors.New("invalid evidence offer");job=nil}
+  due:=next.IsZero()||!time.Now().UTC().Before(next)
   if !due&&job==nil{return pollErr}
   err:=collect()
   if err==nil&&due{next=time.Now().Add(interval)}
