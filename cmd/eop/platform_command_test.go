@@ -7,6 +7,7 @@ import (
  "time"
 
  "eop.local/s1lab/internal/selfhealth"
+ "eop.local/s1lab/internal/backloghealth"
 )
 func TestPlatformCommandPriorityAndCoverage(t *testing.T){
  s:=&store{}
@@ -51,4 +52,13 @@ func TestPlatformCommandAuthorizationAndReadOnly(t *testing.T){
  }
  a.s.mu.Lock();defer a.s.mu.Unlock()
  if a.s.s.PlatformIncidents.Sequence!=before{t.Fatal("read changed state")}
+}
+
+func TestPlatformCommandInvalidBacklogHistoryStillShowsCurrentDelay(t *testing.T){
+ now:=time.Now().UTC()
+ s:=&store{s:State{Notifications:[]Notification{{ID:"n",IncidentID:"i",Status:"pending",Severity:"high",CreatedAt:now.Add(-6*time.Minute),NextAttempt:now}},NotificationBacklog:[]backloghealth.Sample{{At:now.Add(time.Hour)}}}}
+ r:=makePlatformCommand(s)
+ if r.QueueStatus!="invalid_history"||r.Backlog==nil||r.Backlog.Trend!="insufficient_evidence"{t.Fatal(r)}
+ found:=map[string]bool{};for _,v:=range r.Review{found[v.Key]=true}
+ if !found["queue:history"]||!found["queue:high_priority_delay"]||found["queue:backlog_growth"]{t.Fatal(found)}
 }
