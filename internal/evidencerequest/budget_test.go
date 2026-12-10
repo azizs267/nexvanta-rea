@@ -18,9 +18,9 @@ func TestFleetBudgetAndCooldown(t *testing.T){
  if _,j,e:=Claim(l,r.DeviceID,"system",at);e!=nil||j!=nil{t.Fatal("fleet cap",j,e)}
  first:=l.Records[0];l,_,e=ReportDelivery(l,first.DeviceID,first.ID,at,"failed",nil,at.Add(time.Second));if e!=nil{t.Fatal(e)}
  another:=fixture();another.DeviceID=first.DeviceID;another.Hypothesis="coverage_gap";l,_,e=Open(l,another,at.Add(2*time.Second));if e!=nil{t.Fatal(e)}
- if _,j,e=Claim(l,first.DeviceID,"system",at.Add(3*time.Second));e!=nil||j!=nil{t.Fatal("cooldown",j,e)}
- if _,j,e=Claim(l,first.DeviceID,"system",at.Add(DeviceCooldown));e!=nil||j==nil{t.Fatal("cooldown not released",j,e)}
- if _,j,e=Claim(l,r.DeviceID,"system",at.Add(3*time.Second));e!=nil||j==nil{t.Fatal("capacity not released",j,e)}
+ if _,j,e:=Claim(l,first.DeviceID,"system",at.Add(3*time.Second));e!=nil||j!=nil{t.Fatal("cooldown",j,e)}
+ if _,j,e:=Claim(l,first.DeviceID,"system",at.Add(DeviceCooldown));e!=nil||j==nil{t.Fatal("cooldown not released",j,e)}
+ if _,j,e:=Claim(l,r.DeviceID,"system",at.Add(3*time.Second));e!=nil||j==nil{t.Fatal("capacity not released",j,e)}
 }
 func TestMailboxAndSchedule(t *testing.T){
  n:=time.Now().UTC();m:=Mailbox{};id:=fixture().DeviceID;j:=Job{1,id,"system",n,n.Add(time.Minute)}
