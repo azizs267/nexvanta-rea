@@ -16,6 +16,7 @@ type RestartInvestigationReport struct {
  Boots []RestartBootDossier `json:"boots"`
  SignatureKnowledgeVersion string `json:"signature_knowledge_version"`
  RepeatedSignatures []RestartSignaturePattern `json:"repeated_signatures"`
+ ReviewQueue []RestartReviewTask `json:"review_queue"`
  Limitation string `json:"limitation"`
 }
 type RestartBootDossier struct{
@@ -40,7 +41,7 @@ func restartIntersects(a,b []uint64)bool{
 }
 func makeRestartInvestigation(d Device,u UnifiedDiagnosticReport,now time.Time)*RestartInvestigationReport{
  if d.Disabled{return nil}
- r:=&RestartInvestigationReport{Status:"evidence_unavailable",SourceClass:"unknown",RootCause:"unknown",Boots:[]RestartBootDossier{},UnassignedRecords:[]uint64{},SignatureKnowledgeVersion:restartSignatureVersion,RepeatedSignatures:[]RestartSignaturePattern{},
+ r:=&RestartInvestigationReport{Status:"evidence_unavailable",SourceClass:"unknown",RootCause:"unknown",Boots:[]RestartBootDossier{},UnassignedRecords:[]uint64{},SignatureKnowledgeVersion:restartSignatureVersion,RepeatedSignatures:[]RestartSignaturePattern{},ReviewQueue:[]RestartReviewTask{},
   Limitation:"Bounded candidate associations, not confirmed reboot counts or root cause. Boot observation is not failure onset. Context is not causal evidence; no inference of security compromise, power failure or hardware fault. No automated remediation."}
  for _,c:=range u.Coverage{if c.Stream=="system"{r.SourceClass=c.Status;break}}
  if (r.SourceClass!="native"&&r.SourceClass!="synthetic")||d.Reliability==nil{return r}
@@ -94,5 +95,43 @@ func makeRestartInvestigation(d Device,u UnifiedDiagnosticReport,now time.Time)*
  r.Boots=append(r.Boots,x)
  }
  enrichRestartPatterns(r,d.Reliability,now)
+ r.ReviewQueue=buildRestartReviewQueue(r)
  return r
 }
+
+ // RestartReviewTask is an evidence collection request, not a remediation or causal ranking.
+ type RestartReviewTask struct {
+  Kind string `json:"kind"`
+  BootRecords []uint64 `json:"boot_records"`
+  EvidenceRecords []uint64 `json:"evidence_records"`
+  Check string `json:"check"`
+ }
+ func buildRestartReviewQueue(r *RestartInvestigationReport) []RestartReviewTask {
+  out:=[]RestartReviewTask{}
+  if r==nil{return out}
+  if len(r.UnassignedRecords)>0{
+   return append(out,RestartReviewTask{"resolve_association",[]uint64{},r.UnassignedRecords,"Resolve unassigned markers and boot boundaries before prioritizing failure evidence."})
+  }
+  for _,b:=range r.Boots{
+   if b.Classification=="conflicting_restart_evidence"||b.Classification=="ambiguous_boot_anchors"||b.SignatureStatus=="multiple_reported_codes_unresolved"{
+    out=append(out,RestartReviewTask{"resolve_conflict",b.BootRecords,b.BugcheckRecords,"Reconcile original event records and boot identity before interpreting stop codes."})
+   }
+  }
+  for _,p:=range r.RepeatedSignatures{
+   out=append(out,RestartReviewTask{"compare_repeated_signature",p.BootRecords,[]uint64{},p.NextCheck})
+  }
+  for _,b:=range r.Boots{
+   switch {
+   case b.Classification=="bugcheck_associated"&&b.SignatureStatus=="single_reported_code"&&len(b.Signatures)==1:
+    out=append(out,RestartReviewTask{"inspect_stop_code",b.BootRecords,b.Signatures[0].RecordIDs,b.Signatures[0].NextCheck})
+   case b.Classification=="bugcheck_associated"&&b.SignatureStatus=="numeric_code_unavailable":
+    out=append(out,RestartReviewTask{"obtain_stop_code",b.BootRecords,b.BugcheckRecords,b.NextCheck})
+   case b.Classification=="unclean_associated":
+    out=append(out,RestartReviewTask{"inspect_unclean_shutdown",b.BootRecords,b.UncleanRecords,b.NextCheck})
+   case b.Classification=="restart_intent_observed":
+    out=append(out,RestartReviewTask{"verify_restart_intent",b.BootRecords,b.InitiatedRecords,b.NextCheck})
+   }
+  }
+  if len(out)>32{return out[:32]}
+  return out
+ }
