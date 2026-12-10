@@ -36,6 +36,7 @@ import (
 	"eop.local/s1lab/internal/backloghealth"
 	"eop.local/s1lab/internal/selfhealth"
  "eop.local/s1lab/internal/diagnosticsession"
+ "eop.local/s1lab/internal/evidencerequest"
  "eop.local/s1lab/internal/problemmanagement"
 )
 
@@ -129,6 +130,7 @@ type Device struct {
 }
 type State struct {
  DiagnosticSessions diagnosticsession.Ledger `json:"diagnostic_sessions,omitempty"`
+ EndpointEvidence evidencerequest.Ledger `json:"endpoint_evidence,omitempty"`
  ProblemObjectives problemmanagement.Objectives `json:"problem_objectives,omitempty"`
  WorkerRecovery WorkerRecoveryLedger `json:"worker_recovery,omitempty"`
  PlatformActions selfhealth.ActionLedger `json:"platform_actions,omitempty"`
@@ -386,7 +388,11 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "source", "as_of", "advisories"}
 	case *AIPolicyRequest:
 		fields = []string{"expected_revision", "approve_minimized_sharing"}
-	case *ObjectiveOpen:
+	case *EvidenceRequestOpen:
+ fields=[]string{"source","stream","hypothesis"}
+ case *EvidenceRequestTransition:
+ fields=[]string{"expected_revision","action"}
+ case *ObjectiveOpen:
  fields=[]string{"case_id","owner"}
  case *ObjectiveFinish:
  fields=[]string{"expected_revision"}
@@ -768,6 +774,10 @@ func (a *app) routes() http.Handler {
  m.HandleFunc("GET /lab/endpoint-attention-report",a.endpointAttentionPage)
  m.HandleFunc("GET /lab/endpoint-workbench/{id}",a.getEndpointWorkbench)
  m.HandleFunc("GET /lab/endpoint-workbench-report/{id}",a.endpointWorkbenchPage)
+ m.HandleFunc("GET /lab/endpoint-evidence/{id}",a.getEndpointEvidence)
+ m.HandleFunc("GET /lab/endpoint-evidence-report/{id}",a.endpointEvidencePage)
+ m.HandleFunc("POST /lab/endpoint-evidence/{id}",a.openEndpointEvidence)
+ m.HandleFunc("POST /lab/endpoint-evidence/{id}/{request}/transition",a.transitionEndpointEvidence)
  m.HandleFunc("GET /lab/platform-objectives-report",a.objectivesPage)
  m.HandleFunc("POST /lab/platform-objectives",a.openProblemObjective)
  m.HandleFunc("POST /lab/platform-objectives/{id}/finish",a.finishProblemObjective)
