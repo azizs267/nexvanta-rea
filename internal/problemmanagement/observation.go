@@ -28,6 +28,7 @@ type Objective struct {
  TaskRestoredAt time.Time `json:"task_restored_at"`
  Start Sample `json:"start"`
  End *Sample `json:"end,omitempty"`
+ EndSourceClear bool `json:"end_source_clear"`
  Status string `json:"status"`
 }
 type Objectives struct {
@@ -47,8 +48,8 @@ func ValidateObjectives(l Objectives,now time.Time)bool{
  for i,v:=range l.Records{
   if v.ID!=uint64(i+1)||v.CaseID==0||v.TaskID==0||v.IncidentID==0||!ownerValid(v.Owner)||!validIncidents([]Incident{{ID:v.IncidentID,Component:v.Component,Rule:v.Rule,Opened:v.TaskRestoredAt}},now)||!sampleValid(v.Start,now)||!v.Start.At.After(v.TaskRestoredAt){return false}
   switch v.Status{
-  case "observing":k:=v.Component+":"+v.Rule;if active[k]||v.Revision!=1||v.End!=nil{return false};active[k]=true
-  case "sampled_improvement","not_verified":if v.Revision!=2||v.End==nil||!sampleValid(*v.End,now)||!v.End.At.After(v.Start.At)||(v.Status=="sampled_improvement"&&!observed(v.Start,*v.End)){return false}
+  case "observing":k:=v.Component+":"+v.Rule;if active[k]||v.Revision!=1||v.End!=nil||v.EndSourceClear{return false};active[k]=true
+  case "sampled_improvement","not_verified":if v.Revision!=2||v.End==nil||!sampleValid(*v.End,now)||v.End.At.Sub(v.Start.At)<ObservationWindow||((v.Status=="sampled_improvement")!=(v.EndSourceClear&&observed(v.Start,*v.End))){return false}
   default:return false
   }
  };return true
@@ -56,7 +57,7 @@ func ValidateObjectives(l Objectives,now time.Time)bool{
 // Caller validates the linked case, maintenance and incident sources.
 func StartObjective(l Objectives,v Objective,now time.Time)(Objectives,error){
  if !ValidateObjectives(l,now)||len(l.Records)>=ObservationLimit||!v.Start.At.Equal(now){return l,errors.New("objective unavailable")}
- v.ID=l.Sequence+1;v.Revision=1;v.Status="observing";v.End=nil
+ v.ID=l.Sequence+1;v.Revision=1;v.Status="observing";v.End=nil;v.EndSourceClear=false
  next:=l;next.Sequence++;next.Records=append(append([]Objective{},l.Records...),v)
  if !ValidateObjectives(next,now){return l,errors.New("invalid objective")};return next,nil
 }
@@ -66,7 +67,7 @@ func FinishObjective(l Objectives,id,revision uint64,end Sample,sourceClear bool
  if !ValidateObjectives(l,end.At)||!sampleValid(end,end.At){return l,errors.New("invalid evidence")}
  for i,v:=range l.Records{if v.ID==id{
   if v.Revision!=revision||v.Status!="observing"||end.At.Sub(v.Start.At)<ObservationWindow{return l,errors.New("objective not eligible")}
-  v.Revision++;v.Status="not_verified";if sourceClear&&observed(v.Start,end){v.Status="sampled_improvement"};v.End=&end
+  v.Revision++;v.Status="not_verified";if sourceClear&&observed(v.Start,end){v.Status="sampled_improvement"};v.End=&end;v.EndSourceClear=sourceClear
   next:=l;next.Records=append([]Objective{},l.Records...);next.Records[i]=v;return next,nil
  }};return l,errors.New("objective not found")
 }
