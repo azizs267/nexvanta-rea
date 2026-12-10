@@ -388,7 +388,9 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "source", "as_of", "advisories"}
 	case *AIPolicyRequest:
 		fields = []string{"expected_revision", "approve_minimized_sharing"}
-	case *AgentEvidenceBatchPoll:
+	case *EvidenceCampaignOpen:
+ fields=[]string{"device_ids","stream","hypothesis"}
+ case *AgentEvidenceBatchPoll:
  fields=[]string{"streams"}
  case *AgentEvidencePoll:
  fields=[]string{"stream"}
@@ -784,6 +786,10 @@ func (a *app) routes() http.Handler {
  m.HandleFunc("GET /lab/endpoint-workbench/{id}",a.getEndpointWorkbench)
  m.HandleFunc("GET /lab/endpoint-workbench-report/{id}",a.endpointWorkbenchPage)
  m.HandleFunc("GET /lab/endpoint-evidence/{id}",a.getEndpointEvidence)
+ m.HandleFunc("GET /lab/evidence-campaigns",a.getEvidenceCampaigns)
+ m.HandleFunc("GET /lab/evidence-campaigns-report",a.evidenceCampaignsPage)
+ m.HandleFunc("POST /lab/evidence-campaigns",a.openEvidenceCampaign)
+ m.HandleFunc("POST /lab/evidence-campaigns/{id}/transition",a.transitionEvidenceCampaign)
  m.HandleFunc("GET /lab/endpoint-evidence-report/{id}",a.endpointEvidencePage)
  m.HandleFunc("POST /lab/endpoint-evidence/{id}",a.openEndpointEvidence)
  m.HandleFunc("POST /lab/endpoint-evidence/{id}/{request}/transition",a.transitionEndpointEvidence)
