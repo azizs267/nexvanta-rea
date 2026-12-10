@@ -63,6 +63,8 @@ func buildRecoveryCircuit(l WorkerRecoveryLedger,now time.Time)RecoveryCircuit{
   }
  }
  if out.OpenedBy!=0{out.Status="open";out.Recommendation="Review worker failure, persistence, delivery lease and receiver evidence before explicitly acknowledging the safety circuit."}
+ if out.TimedOut>0{out.Recommendation+=" Retained verification timeouts warrant scanner and worker-progress review; timeout does not establish a crash."}
+ if out.Unverified>0{out.Recommendation+=" Process-change outcomes lack execution confirmation; review retained audit before intervention."}
  return out
 }
 type RecoveryReviewRequest struct{

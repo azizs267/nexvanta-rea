@@ -3,9 +3,12 @@ package main
 import (
  "testing"
  "time"
+ "bytes"
+ "net/http"
 )
 func recoveryOutcome(id uint64,status string,at time.Time)WorkerRecoveryRecord{
  stamp:=at.Add(time.Second)
+ if status=="verification_timed_out"{stamp=at.Add(recoveryVerificationDeadline)}
  return WorkerRecoveryRecord{ID:id,StopToken:uuid(),AuthorizedAt:at,Status:status,VerifiedAt:&stamp}
 }
 func TestRecoveryCircuitPersistentReview(t *testing.T){
@@ -41,4 +44,35 @@ func TestRecoveryVerificationTimeout(t *testing.T){
  if s.s.WorkerRecovery.Records[0].Status!="verification_timed_out"{t.Fatal(s.s.WorkerRecovery)}
  if err:=scanWorkerRecovery(s);err!=nil{t.Fatal(err)}
  if c:=buildRecoveryCircuit(s.s.WorkerRecovery,time.Now().UTC());c.TimedOut!=1||c.Pending!=0{t.Fatal(c)}
+}
+
+func TestRecoveryReviewAuthorizationAndPersistence(t *testing.T){
+ dir,a,server,client,_:=lab(t)
+ now:=time.Now().UTC()
+ a.s.mu.Lock()
+ state:=clone(a.s.s)
+ state.WorkerRecovery=WorkerRecoveryLedger{Sequence:2,Records:[]WorkerRecoveryRecord{recoveryOutcome(1,"worker_stopped_again",now.Add(-3*time.Minute)),recoveryOutcome(2,"verification_timed_out",now.Add(-2*time.Minute))}}
+ err:=a.s.saveRaw(state);a.s.mu.Unlock();if err!=nil{t.Fatal(err)}
+ password,err:=read(dir,"admin-password");if err!=nil{t.Fatal(err)}
+ post:=func(auth,browser bool,body string)int{
+  req,err:=http.NewRequest(http.MethodPost,server.URL+"/lab/platform-remediation/review",bytes.NewBufferString(body));if err!=nil{t.Fatal(err)}
+  req.Header.Set("Content-Type","application/json")
+  if auth{req.SetBasicAuth("lab-admin",string(password))}
+  if browser{req.Header.Set("Origin","https://example.invalid")}
+  res,err:=client.Do(req);if err!=nil{t.Fatal(err)};defer res.Body.Close();return res.StatusCode
+ }
+ body:=`{"expected_sequence":2,"expected_review_count":0,"reason":"operator_review_completed","confirm":true}`
+ if code:=post(false,false,body);code!=401{t.Fatal(code)}
+ if code:=post(true,true,body);code!=403{t.Fatal(code)}
+ if code:=post(true,false,`{"expected_sequence":1,"expected_review_count":0,"reason":"operator_review_completed","confirm":true}`);code!=409{t.Fatal(code)}
+ if code:=post(true,false,body);code!=200{t.Fatal(code)}
+ if code:=post(true,false,body);code!=409{t.Fatal(code)}
+ restored,err:=loadStore(a.s.dir);if err!=nil{t.Fatal(err)}
+ if c:=buildRecoveryCircuit(restored.s.WorkerRecovery,time.Now());c.Status!="closed"||c.Review.Count!=1||c.TimedOut!=1{t.Fatal(c)}
+}
+func TestRecoveryReviewCannotClearPending(t *testing.T){
+ now:=time.Now().UTC()
+ l:=WorkerRecoveryLedger{Sequence:3,Records:[]WorkerRecoveryRecord{recoveryOutcome(1,"worker_stopped_again",now.Add(-3*time.Minute)),recoveryOutcome(2,"worker_stopped_again",now.Add(-2*time.Minute)),{ID:3,StopToken:uuid(),AuthorizedAt:now.Add(-time.Second),Status:"restart_authorized"}}}
+ if c:=buildRecoveryCircuit(l,now);c.Status!="open"||c.Pending!=1{t.Fatal(c)}
+ if _,ok:=reviewRecoveryCircuit(l,RecoveryReviewRequest{3,0,"operator_review_completed",true},now);ok{t.Fatal("pending verification bypassed")}
 }

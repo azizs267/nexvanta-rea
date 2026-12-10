@@ -63,6 +63,7 @@ func validRecoveryLedger(l WorkerRecoveryLedger,now time.Time)bool{
   case "restart_authorized":if r.VerifiedAt!=nil{return false}
   case "worker_progress_observed","worker_stopped_again","verification_timed_out","execution_unverified_after_process_change":
    if r.VerifiedAt==nil||r.VerifiedAt.Before(r.AuthorizedAt)||r.VerifiedAt.After(now){return false}
+   if r.Status=="verification_timed_out"&&r.VerifiedAt.Before(r.AuthorizedAt.Add(recoveryVerificationDeadline)){return false}
   default:return false
   }
  }
