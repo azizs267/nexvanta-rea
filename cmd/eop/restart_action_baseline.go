@@ -21,18 +21,17 @@ type RestartActionBaseline struct {
 func restartBaselineRows(r *RestartInvestigationReport,after,before time.Time) ([]RestartBaselineSignature,bool) {
  out:=[]RestartBaselineSignature{}
  if r==nil||len(r.UnassignedRecords)!=0||(r.Status!="candidate_review"&&r.Status!="repeated_unexpected_candidates"){return out,false}
- seen:=map[uint64]bool{}
- for _,b:=range r.Boots{
-  if !b.At.After(after)||b.At.After(before)||b.Classification!="bugcheck_associated"||b.SignatureStatus!="single_reported_code"||len(b.Signatures)!=1||len(b.BootRecords)!=1{continue}
-  s:=b.Signatures[0]
-  ids:=restartReviewRecords(s.RecordIDs)
-  anchor:=b.BootRecords[0]
-  if s.Code==0||anchor==0||seen[anchor]||len(ids)==0||len(ids)>restartBaselineLimit||len(out)>=restartBaselineLimit{return []RestartBaselineSignature{},false}
-  seen[anchor]=true
-  out=append(out,RestartBaselineSignature{Code:s.Code,BootRecord:anchor,EvidenceRecords:ids})
+ candidates:=make([]restartknowledge.Candidate,0,len(r.Boots))
+ for _,boot:=range r.Boots{
+  c:=restartknowledge.Candidate{At:boot.At,Classification:boot.Classification,SignatureStatus:boot.SignatureStatus,BootRecords:boot.BootRecords}
+  if len(boot.BootRecords)==1{
+   for _,s:=range boot.Signatures{
+    c.Signatures=append(c.Signatures,restartknowledge.Signature{Code:s.Code,BootRecord:boot.BootRecords[0],EvidenceRecords:s.RecordIDs})
+   }
+  }
+  candidates=append(candidates,c)
  }
- if !restartknowledge.Valid(out){return []RestartBaselineSignature{},false}
- return out,true
+ return restartknowledge.SelectWindow(candidates,after,before)
 }
 
 func captureRestartActionBaseline(d Device,t MaintenanceTask,now time.Time)*RestartActionBaseline{
