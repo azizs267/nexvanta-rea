@@ -8,6 +8,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"eop.local/s1lab/internal/restartknowledge"
 )
 
 const assistantQuestionLimit=512
@@ -40,7 +42,7 @@ func assistantIntent(question string) string {
 	q:=strings.ToLower(strings.Join(strings.Fields(question)," "))
 	q=strings.TrimRight(q,"?!. ")
 	switch q {
-	case "why does my system keep restarting","why is my system restarting","why is my computer restarting","mera system baar-baar restart kyu ho raha hai","mera system bar bar restart kyu ho raha hai","restart investigation":
+	case "why does my system keep restarting","why is my system restarting","why is my computer restarting","mera system baar-baar restart kyu ho raha hai","mera system bar bar restart kyu ho raha hai","restart investigation","compare restart maintenance history","restart troubleshooting":
 		return "restart"
 	case "summarize endpoint diagnostics","what is wrong with this endpoint","endpoint summary","endpoint diagnostic report":
 		return "endpoint_summary"
@@ -102,6 +104,9 @@ func makeDiagnosticAssistant(s State,in DiagnosticAssistantRequest,now time.Time
 	r.Answer="Current evidence is summarized below. Root cause remains unknown."
 	if v.Status=="evidence_unavailable" {r.Status="evidence_unavailable";r.Answer="No eligible diagnostic evidence is available; collect fresh authorized telemetry."}
 	for _,c:=range v.Coverage {add("unified-diagnostics:coverage","",fmt.Sprintf("%s: %s",c.Stream,c.Status))}
+	if r.Intent=="restart" {
+		appendRestartAssistantChecks(&r,v.RestartInvestigation)
+	}
 	n:=0
 	for i,f:=range v.Findings {
 		if r.Intent=="restart" {
@@ -110,12 +115,33 @@ func makeDiagnosticAssistant(s State,in DiagnosticAssistantRequest,now time.Time
 		// Only fixed engine evidence text; do not pass raw event content, names,
 		// device identifiers, record IDs, paths, or the original question.
 		add(fmt.Sprintf("unified-diagnostics:finding:%d",i),f.SourceClass,f.Evidence)
-		if n<8 {r.NextChecks=append(r.NextChecks,f.NextCheck)}
+		if len(r.NextChecks)<aiGatewayCheckLimit {r.NextChecks=append(r.NextChecks,f.NextCheck)}
 		n++
 	}
 	if r.Intent=="restart" && n==0 {r.Answer="No eligible restart-specific review finding is available. This does not establish that restarts did not occur; root cause is unknown."}
-	if n==0 {r.NextChecks=append(r.NextChecks,"Review evidence coverage and collect an authorized fresh snapshot.")}
+	if len(r.NextChecks)==0 {r.NextChecks=append(r.NextChecks,"Review evidence coverage and collect an authorized fresh snapshot.")}
 	return r,200
+}
+
+// Do not forward task identifiers, stop-code values, event IDs, or arbitrary
+// recommendation text to the assistant facts consumed by the planner.
+func appendRestartAssistantChecks(answer *DiagnosticAssistantAnswer,r *RestartInvestigationReport) {
+	if r==nil || (r.SourceClass!="native" && r.SourceClass!="synthetic") {return}
+	unresolved:=len(r.UnassignedRecords)>0
+	for _,b:=range r.Boots {
+		if b.Classification=="ambiguous_boot_anchors" || b.Classification=="conflicting_restart_evidence" || b.SignatureStatus=="multiple_reported_codes_unresolved" {unresolved=true}
+	}
+	status:=""
+	kinds:=[]string{}
+	if h:=r.MaintenanceContext;h!=nil && h.SourceClass==r.SourceClass && h.Status=="retained_rule_history" {
+		status=h.Recommendations.Status
+		for _,c:=range h.Recommendations.Checks {kinds=append(kinds,c.Kind)}
+	}
+	for _,c:=range restartknowledge.AssistantChecks(unresolved,status,kinds) {
+		if len(answer.Facts)>=aiGatewayFactLimit || len(answer.NextChecks)>=aiGatewayCheckLimit {break}
+		answer.Facts=append(answer.Facts,AssistantFact{"restart-knowledge:"+c.Kind,r.SourceClass,c.Fact})
+		answer.NextChecks=append(answer.NextChecks,c.Check)
+	}
 }
 
 func (a *app) askDiagnosticAssistant(w http.ResponseWriter,r *http.Request) {
@@ -132,7 +158,7 @@ func (a *app) askDiagnosticAssistant(w http.ResponseWriter,r *http.Request) {
 	jsonOut(w,200,out)
 }
 
-var diagnosticAssistantHelp=template.Must(template.New("diagnostic-assistant").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Diagnostic assistant lab</title><style>body{font:16px system-ui;max-width:900px;margin:2rem auto;padding:1rem;color:#172337}p{line-height:1.5}pre{white-space:pre-wrap;background:#eee;padding:1rem}</style><a href="/lab/management-report">Management</a><h1>Diagnostic assistant lab</h1><p>Local deterministic assistant; optional loopback planner selects evidence indices only. No direct cloud provider or arbitrary command execution. <a href="/lab/ai-gateway-status">Gateway counters</a> · <a href="/lab/ai-governance-report">AI governance</a>. Explicit lab sharing approval required before provider dispatch. Authorized API clients may POST application/json to /lab/diagnostic-assistant with question and device_id (empty for fleet). Browser submission not supported. No prompt history is stored by the assistant.</p><h2>Supported question examples</h2><ul><li>Why does my system keep restarting?</li><li>Summarize endpoint diagnostics</li><li>Has this problem happened before?</li><li>Which endpoints need preventive maintenance?</li></ul><p>Use an enrolled endpoint UUID for endpoint questions. Responses include evidence references, source class, limitations and next checks. No confirmed cause or health guarantee.</p><pre>{"question":"Which endpoints need preventive maintenance?","device_id":""}</pre></html>`))
+var diagnosticAssistantHelp=template.Must(template.New("diagnostic-assistant").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Diagnostic assistant lab</title><style>body{font:16px system-ui;max-width:900px;margin:2rem auto;padding:1rem;color:#172337}p{line-height:1.5}pre{white-space:pre-wrap;background:#eee;padding:1rem}</style><a href="/lab/management-report">Management</a><h1>Diagnostic assistant lab</h1><p>Local deterministic assistant; optional loopback planner selects evidence indices only. No direct cloud provider or arbitrary command execution. <a href="/lab/ai-gateway-status">Gateway counters</a> · <a href="/lab/ai-governance-report">AI governance</a>. Explicit lab sharing approval required before provider dispatch. Authorized API clients may POST application/json to /lab/diagnostic-assistant with question and device_id (empty for fleet). Browser submission not supported. No prompt history is stored by the assistant.</p><h2>Supported question examples</h2><ul><li>Why does my system keep restarting?</li><li>Compare restart maintenance history</li><li>Summarize endpoint diagnostics</li><li>Has this problem happened before?</li><li>Which endpoints need preventive maintenance?</li></ul><p>Use an enrolled endpoint UUID for endpoint questions. Responses include evidence references, source class, limitations and next checks. No confirmed cause or health guarantee.</p><pre>{"question":"Which endpoints need preventive maintenance?","device_id":""}</pre></html>`))
 func (a *app) diagnosticAssistantPage(w http.ResponseWriter,r *http.Request) {
 	if !a.admin(w,r) {return}
 	w.Header().Set("Content-Type","text/html; charset=utf-8")
