@@ -24,10 +24,15 @@ func TestRestartHistorySummary(t *testing.T){
  if e!=nil||h.RestartSummary==nil{t.Fatal(h,e)}
  s:=h.RestartSummary
  if s.Actions!=5||s.Persistent!=3||s.NoSignal!=3||s.Both!=3||s.LaterPersistent!=1||s.Pending!=1||s.Legacy!=1||h.Enabled{t.Fatal(s)}
+ if h.RestartGuidance==nil||h.RestartGuidance.Status!="disabled_history_only"||len(h.RestartGuidance.Checks)!=0{t.Fatal(h.RestartGuidance)}
  var b bytes.Buffer
  if e=dashboardTemplate.Execute(&b,dashboardData{View:"history",Kind:"reliability",Device:h.Device,History:&h});e!=nil||!strings.Contains(b.String(),"Restart maintenance outcome summary")||!strings.Contains(b.String(),"Later persistent observation: 1"){t.Fatal(e,b.String())}
+ h,e=makeHistory(dev(1),"reliability",IncidentCursor{"native","EW-RESTART"},true,rows)
+ if e!=nil||h.RestartGuidance==nil||h.RestartGuidance.Total!=5||h.RestartGuidance.Checks[0].Kind!="review_later_persistence"||h.RestartGuidance.Checks[0].Revision!=3{t.Fatal(h,e)}
+ b.Reset()
+ if e=dashboardTemplate.Execute(&b,dashboardData{View:"history",Kind:"reliability",Device:h.Device,History:&h});e!=nil||!strings.Contains(b.String(),"Historical troubleshooting checks")||!strings.Contains(b.String(),"Action revision 3"){t.Fatal(e,b.String())}
  h,e=makeHistory(dev(1),"reliability",IncidentCursor{"synthetic","EW-CPU"},true,nil)
- if e!=nil||h.RestartSummary!=nil{t.Fatal(h,e)}
+ if e!=nil||h.RestartSummary!=nil||h.RestartGuidance!=nil{t.Fatal(h,e)}
  h,e=makeHistory(dev(1),"reliability",IncidentCursor{"synthetic","EW-RESTART"},true,nil)
  if e!=nil||h.RestartSummary==nil||h.RestartSummary.Actions!=0{t.Fatal(h,e)}
 }

@@ -5,6 +5,8 @@ import (
  "database/sql"
  "errors"
  "time"
+
+ "eop.local/s1lab/internal/restartknowledge"
 )
 
 const HistoryLimit=64
@@ -28,6 +30,7 @@ type History struct {
  Enabled bool `json:"enabled"`
  Rows []HistoryRow `json:"rows"`
  RestartSummary *RestartHistorySummary `json:"restart_summary,omitempty"`
+ RestartGuidance *restartknowledge.HistoryGuidance `json:"restart_guidance,omitempty"`
  Limitation string `json:"limitation"`
 }
 type historyEvidence struct {
@@ -70,6 +73,12 @@ func makeHistory(device,kind string,key IncidentCursor,enabled bool,rows []histo
   out.Rows=append(out.Rows,r);copyRow:=v;prior=&copyRow
  }
  out.RestartSummary=summarizeRestartHistory(out)
+ if out.RestartSummary!=nil {
+  inputs:=make([]restartknowledge.ActionObservation,0,len(out.Rows))
+  for _,row:=range out.Rows {inputs=append(inputs,restartknowledge.ActionObservation{Revision:row.Revision,Outcome:row.Outcome,ObservedAt:row.ObservedAt})}
+  guidance:=restartknowledge.ReviewHistory(out.Enabled,inputs)
+  out.RestartGuidance=&guidance
+ }
  return out,nil
 }
 // ReadHistory deliberately selects only receipt-presence/equality flags;
