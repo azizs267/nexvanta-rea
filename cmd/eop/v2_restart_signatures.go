@@ -34,7 +34,9 @@ func readV2RestartSignatures(ctx context.Context,tx *sql.Tx,tenant,class string,
  e:=tx.QueryRowContext(ctx,`SELECT revision,action_at,action_generation,receipt_id::text,source,collected_at,accepted_at,payload
  FROM nexvanta.warning_restart_baseline_evidence($1::uuid,$2::uuid,$3::text)`,tenant,d.ID,class).Scan(&rev,&at,&gen,&base.ReceiptID,&base.Source,&base.CollectedAt,&base.AcceptedAt,&payload)
  if e==sql.ErrNoRows{return out,nil};if e!=nil{return nil,errors.New("restart baseline evidence unavailable")}
- if rev!=action.Revision||gen!=action.ActionGeneration||!at.Equal(action.ActionAt)||base.ReceiptID!=action.BaselineReceipt{return nil,errors.New("restart baseline scope mismatch")}
+ expected:=restartknowledge.ActionIdentity{Revision:action.Revision,Generation:action.ActionGeneration,At:action.ActionAt,Receipt:action.BaselineReceipt}
+ actual:=restartknowledge.ActionIdentity{Revision:rev,Generation:gen,At:at,Receipt:base.ReceiptID}
+ if !uuidRE.MatchString(base.ReceiptID)||!restartknowledge.SameActionBaseline(expected,actual,base.CollectedAt,base.AcceptedAt,now){return nil,errors.New("restart baseline scope mismatch")}
  base.Stream="system";base.Coverage="bounded"
  historical:=Device{ID:d.ID}
  if e=applyV2Evidence(&historical,class,base,payload);e!=nil{return nil,e}
