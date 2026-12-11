@@ -2,6 +2,7 @@ package main
 
 import (
  "time"
+ "eop.local/s1lab/internal/restartknowledge"
 )
 
 // RestartMaintenanceContext links retained same-rule operator assertions to
@@ -12,6 +13,7 @@ type RestartMaintenanceContext struct {
  TaskID string `json:"task_id,omitempty"`
  SourceClass string `json:"source_class"`
  Attempts []RestartMaintenanceAttempt `json:"attempts"`
+ Recommendations restartknowledge.Recommendations `json:"recommendations"`
  Limitation string `json:"limitation"`
 }
 
@@ -29,6 +31,7 @@ func makeRestartMaintenanceContext(d Device,r *RestartInvestigationReport,now ti
   Status:"history_not_available_in_input",
   SourceClass:r.SourceClass,
   Attempts:[]RestartMaintenanceAttempt{},
+  Recommendations:restartknowledge.Recommend("history_unavailable",nil),
   Limitation:"Same endpoint, EW-RESTART warning rule and source only. New lab actions may retain a bounded stop-code baseline; older actions and unavailable evidence have no baseline. Numeric equality is not a shared cause. Operator-reported actions and outcomes are unverified. Later boot observations do not establish failure onset, recurrence of the same signature, action effectiveness or cause.",
  }
  if r.SourceClass!="native"&&r.SourceClass!="synthetic"{
@@ -64,5 +67,10 @@ func makeRestartMaintenanceContext(d Device,r *RestartInvestigationReport,now ti
   }
   out.Attempts=append(out.Attempts,item)
  }
+ inputs:=make([]restartknowledge.Attempt,0,len(out.Attempts))
+ for _,a:=range out.Attempts{
+  inputs=append(inputs,restartknowledge.Attempt{Revision:a.ActionRevision,Outcome:a.Outcome,Comparison:a.SignatureComparison,Matches:a.LaterSameCode})
+ }
+ out.Recommendations=restartknowledge.Recommend(out.Status,inputs)
  return out
 }
