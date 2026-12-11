@@ -89,6 +89,12 @@ func ReadHistory(ctx context.Context,db *sql.DB,device,kind string,key IncidentC
  tx,e:=db.BeginTx(ctx,&sql.TxOptions{Isolation:sql.LevelRepeatableRead,ReadOnly:true});if e!=nil{return History{},errors.New("history unavailable")};defer tx.Rollback()
  var allowed bool;if e=tx.QueryRowContext(ctx,authorizationSQL).Scan(&allowed);e!=nil||!allowed{return History{},errors.New("bound manager or technician login required")}
  var enabled bool;if e=tx.QueryRowContext(ctx,"SELECT enabled FROM nexvanta.endpoint WHERE tenant_id=nexvanta.session_tenant() AND device_id=$1::uuid",device).Scan(&enabled);e!=nil{return History{},errors.New("endpoint unavailable")}
+ out,e:=readHistorySnapshot(ctx,tx,device,kind,key,enabled);if e!=nil{return History{},e}
+ if tx.Commit()!=nil{return History{},errors.New("history snapshot unavailable")};return out,nil
+}
+
+// Caller must authorize endpoint and hold a read-only repeatable-read transaction.
+func readHistorySnapshot(ctx context.Context,tx *sql.Tx,device,kind string,key IncidentCursor,enabled bool)(History,error){
  result,e:=tx.QueryContext(ctx,historySQL,device,kind,key.Source,key.Issue);if e!=nil{return History{},errors.New("history unavailable")};defer result.Close()
  rows:=make([]historyEvidence,0,HistoryLimit)
  for result.Next(){
@@ -99,6 +105,5 @@ func ReadHistory(ctx context.Context,db *sql.DB,device,kind string,key IncidentC
   rows=append(rows,v)
  }
  if result.Err()!=nil||result.Close()!=nil{return History{},errors.New("history read failed")}
- out,e:=makeHistory(device,kind,key,enabled,rows);if e!=nil{return History{},e}
- if tx.Commit()!=nil{return History{},errors.New("history snapshot unavailable")};return out,nil
+ return makeHistory(device,kind,key,enabled,rows)
 }
