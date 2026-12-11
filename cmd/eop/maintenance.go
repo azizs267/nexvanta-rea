@@ -25,6 +25,7 @@ type MaintenanceEvent struct {
 	Assignee string `json:"assignee,omitempty"`
 	Disposition string `json:"disposition,omitempty"`
 	Outcome string `json:"reassessment_outcome,omitempty"`
+ RestartBaseline *RestartActionBaseline `json:"restart_baseline,omitempty"`
 }
 type MaintenanceTask struct {
 	ID string `json:"id"`
@@ -148,8 +149,10 @@ func applyMaintenance(s State,deviceID,taskID string,in MaintenanceRequest,now t
 			t.Stage="investigating";t.ActionAt=nil
 		default:return s,MaintenanceTask{},422
 		}
+		var baseline *RestartActionBaseline
+		if in.Action=="record_action" {baseline=captureRestartActionBaseline(d,t,now)}
 		t.Revision++
-		t.History=append(append([]MaintenanceEvent{},t.History...),MaintenanceEvent{Revision:t.Revision,At:now.UTC(),Actor:"lab-admin",Action:in.Action,Assignee:t.Assignee,Disposition:in.Disposition,Outcome:outcome})
+		t.History=append(append([]MaintenanceEvent{},t.History...),MaintenanceEvent{Revision:t.Revision,At:now.UTC(),Actor:"lab-admin",Action:in.Action,Assignee:t.Assignee,Disposition:in.Disposition,Outcome:outcome,RestartBaseline:baseline})
 		d.MaintenanceTasks=append([]MaintenanceTask(nil),d.MaintenanceTasks...)
 		d.MaintenanceTasks[i]=t
 		n:=clone(s);n.Devices[deviceID]=d
