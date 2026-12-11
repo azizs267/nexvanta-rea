@@ -1,14 +1,13 @@
 package main
 
-import "time"
+import (
+ "time"
+ "eop.local/s1lab/internal/restartknowledge"
+)
 
-const restartBaselineLimit = 32
+const restartBaselineLimit = restartknowledge.MaxSignatures
 
-type RestartBaselineSignature struct {
- Code uint32 `json:"code"`
- BootRecord uint64 `json:"boot_record"`
- EvidenceRecords []uint64 `json:"evidence_records"`
-}
+type RestartBaselineSignature = restartknowledge.Signature
 
 type RestartActionBaseline struct {
  SourceClass string `json:"source_class"`
@@ -32,6 +31,7 @@ func restartBaselineRows(r *RestartInvestigationReport,after,before time.Time) (
   seen[anchor]=true
   out=append(out,RestartBaselineSignature{Code:s.Code,BootRecord:anchor,EvidenceRecords:ids})
  }
+ if !restartknowledge.Valid(out){return []RestartBaselineSignature{},false}
  return out,true
 }
 
@@ -53,28 +53,16 @@ func captureRestartActionBaseline(d Device,t MaintenanceTask,now time.Time)*Rest
 func validRestartActionBaseline(b *RestartActionBaseline,rule,source,action string,at time.Time)bool{
  if b==nil{return true}
  if rule!="EW-RESTART"||action!="record_action"||b.SourceClass!=source||(source!="native"&&source!="synthetic")||b.CollectedAt.IsZero()||b.ReceivedAt.IsZero()||b.CollectedAt.After(at)||b.ReceivedAt.After(at)||b.ReceivedAt.Before(b.CollectedAt)||len(b.Signatures)==0||len(b.Signatures)>restartBaselineLimit{return false}
- seen:=map[uint64]bool{}
- for _,s:=range b.Signatures{
-  if s.Code==0||s.BootRecord==0||seen[s.BootRecord]||len(s.EvidenceRecords)==0||len(s.EvidenceRecords)>restartBaselineLimit{return false}
-  seen[s.BootRecord]=true
-  for i,id:=range s.EvidenceRecords{if id==0||(i>0&&id<=s.EvidenceRecords[i-1]){return false}}
- }
- return true
+ return restartknowledge.Valid(b.Signatures)
 }
 
 func compareRestartActionBaseline(d Device,r *RestartInvestigationReport,b *RestartActionBaseline,reviewed,now time.Time)(string,[]RestartBaselineSignature){
  empty:=[]RestartBaselineSignature{}
  if b==nil{return "baseline_unavailable",empty}
- if r==nil||r.SourceClass!=b.SourceClass||d.Reliability==nil{return "comparison_unavailable",empty}
+ if d.Disabled||r==nil||r.SourceClass!=b.SourceClass||d.Reliability==nil{return "comparison_unavailable",empty}
  p:=d.Reliability
- if !p.Snapshot.CollectedAt.After(reviewed)||!p.ReceivedAt.After(reviewed)||p.Snapshot.CollectedAt.After(now)||p.ReceivedAt.After(now){return "comparison_unavailable",empty}
+ if p.Snapshot.DeviceID!=d.ID||managementDeviceCoverage(d,now)[1]!=b.SourceClass||reviewed.Before(b.ReceivedAt)||!p.Snapshot.CollectedAt.After(reviewed)||!p.ReceivedAt.After(reviewed)||p.Snapshot.CollectedAt.After(now)||p.ReceivedAt.After(now){return "comparison_unavailable",empty}
  rows,ok:=restartBaselineRows(r,reviewed,p.Snapshot.CollectedAt)
  if !ok{return "comparison_unavailable",empty}
- codes:=map[uint32]bool{}
- anchors:=map[uint64]bool{}
- for _,s:=range b.Signatures{codes[s.Code]=true;anchors[s.BootRecord]=true}
- matches:=[]RestartBaselineSignature{}
- for _,s:=range rows{if codes[s.Code]&&!anchors[s.BootRecord]{matches=append(matches,s)}}
- if len(matches)==0{return "no_matching_observation_unverified",matches}
- return "later_same_numeric_code_observed",matches
+ return restartknowledge.Compare(b.Signatures,rows)
 }
