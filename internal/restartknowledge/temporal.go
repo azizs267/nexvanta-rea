@@ -39,6 +39,7 @@ type TemporalTimeline struct {
  Total int `json:"boot_total"`
  Truncated bool `json:"boot_truncated"`
  Boots []BootTimeline `json:"boots"`
+ RecurringContext *RecurringContext `json:"recurring_context,omitempty"`
  Limitation string `json:"limitation"`
 }
 
@@ -79,5 +80,7 @@ func BuildTemporalTimeline(boots, apps []TimedRecord, samples []TimedResource, r
   row.ApplicationTruncated=row.ApplicationTotal>len(row.Applications)
   out.Boots=append(out.Boots,row)
  }
+ recurrence:=recurringContext(out)
+ out.RecurringContext=&recurrence
  return out
 }

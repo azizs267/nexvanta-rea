@@ -50,3 +50,28 @@ func TestUnifiedPriorPressure(t *testing.T){
  v=makeUnifiedDiagnostics(d,n).TemporalEvidence
  if v==nil||len(v.Boots)!=1||v.Boots[0].PriorPressure.Status!="resource_evidence_unavailable"{t.Fatal(v)}
 }
+
+func TestUnifiedRecurringContext(t *testing.T){
+ n:=time.Now().UTC()
+ d:=earlyWarningFixture(n,uuid())
+ a,b:=n.Add(-2*time.Hour),n.Add(-time.Hour)
+ d.Reliability.Snapshot.Events=[]ReliabilityEvent{boot(1,a),unclean(2,a),boot(3,b),unclean(4,b)}
+ first:=ce("Application Error",1000,1,a.Add(-time.Minute))
+ second:=ce("Application Error",1000,2,b.Add(-time.Minute))
+ first.App,first.Module,first.Exception="demo.exe","demo.dll","c0000005"
+ second.App,second.Module,second.Exception="demo.exe","demo.dll","c0000005"
+ d.Application.Snapshot.Events=[]ReliabilityEvent{first,second}
+ r:=makeUnifiedDiagnostics(d,n)
+ v:=r.TemporalEvidence
+ if v==nil||v.RecurringContext==nil{t.Fatal(v)}
+ c:=v.RecurringContext
+ if c.Status!="repeated_context_observed"||c.IndependentWindows!=2||len(c.Patterns)!=3||c.Patterns[2].Observed!=2||c.Patterns[0].Reviewable!=0{t.Fatal(c)}
+ var buf bytes.Buffer
+ if e:=unifiedDiagnosticTemplate.Execute(&buf,r);e!=nil||!strings.Contains(buf.String(),"Recurring diagnostic context")||!strings.Contains(buf.String(),"prior_application_marker"){t.Fatal(e)}
+ d.Application.Snapshot.Source=sourceApplication
+ v=makeUnifiedDiagnostics(d,n).TemporalEvidence
+ if v==nil||v.RecurringContext==nil||v.RecurringContext.Status!="insufficient_reviewable_windows"{t.Fatal(v)}
+ d.Reliability.Snapshot.Truncated=true
+ v=makeUnifiedDiagnostics(d,n).TemporalEvidence
+ if v==nil||v.RecurringContext!=nil{t.Fatal(v)}
+}

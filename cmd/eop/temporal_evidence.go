@@ -12,6 +12,7 @@ type UnifiedTemporalReport struct {
 func makeTemporalEvidence(d Device,r *RestartInvestigationReport,q [6]string)*UnifiedTemporalReport{
  if d.Disabled{return nil}
  out:=&UnifiedTemporalReport{SourceClass:q[1],TemporalTimeline:restartknowledge.BuildTemporalTimeline(nil,nil,nil,false,false)}
+ out.RecurringContext=nil
  out.Status="system_evidence_unavailable"
  if r==nil||(q[1]!="native"&&q[1]!="synthetic")||r.SourceClass!=q[1]||d.Reliability==nil{return out}
  if len(r.UnassignedRecords)>0||r.Status=="association_incomplete"{out.Status="association_unresolved";return out}
