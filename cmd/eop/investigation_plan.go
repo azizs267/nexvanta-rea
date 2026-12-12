@@ -6,6 +6,7 @@ type UnifiedInvestigationPlan struct {
  SourceClass string `json:"source_class"`
  restartknowledge.InvestigationPlan
  Evidence []restartknowledge.PlanEvidenceGroup `json:"evidence"`
+ CollectionAdvisor restartknowledge.CollectionAdvisor `json:"collection_advisor"`
 }
 
 // Only project fixed kinds from the same-source diagnostic report. The
@@ -46,5 +47,6 @@ func makeInvestigationPlan(r *RestartInvestigationReport,t *UnifiedTemporalRepor
  }
  out.InvestigationPlan=restartknowledge.PlanInvestigation(input)
  out.Evidence=investigationEvidence(r,t,out.InvestigationPlan)
+ out.CollectionAdvisor=makeCollectionAdvisor(r,t,out)
  return out
 }
