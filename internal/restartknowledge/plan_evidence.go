@@ -21,6 +21,7 @@ type PlanEvidenceGroup struct {
  Total int `json:"total"`
  Truncated bool `json:"truncated"`
  Refs []PlanEvidenceRef `json:"references"`
+ Quality *EvidenceQuality `json:"quality,omitempty"`
 }
 
 // BoundPlanEvidence validates and copies references, never inventing a

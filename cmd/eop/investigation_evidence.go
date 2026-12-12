@@ -62,7 +62,10 @@ func investigationEvidence(r *RestartInvestigationReport,t *UnifiedTemporalRepor
     }
    }
   }
-  out=append(out,restartknowledge.BoundPlanEvidence(check.Kind,refs))
+  group:=restartknowledge.BoundPlanEvidence(check.Kind,refs)
+  quality:=restartknowledge.ClassifyEvidence(group)
+  group.Quality=&quality
+  out=append(out,group)
  }
  return out
 }
