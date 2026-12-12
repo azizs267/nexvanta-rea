@@ -34,10 +34,11 @@ func parseDashboard(raw string)(dashboardRequest,error){
   allowed["device"]=true;allowed["after_source"]=true;allowed["after_issue"]=true
   d.device=q.Get("device");if !devicePattern.MatchString(d.device){return d,errors.New("invalid device")}
   if q.Has("after_source")||q.Has("after_issue"){c:=IncidentCursor{q.Get("after_source"),q.Get("after_issue")};if d.kind!="security"||!validIncidentKey(d.kind,c){return d,errors.New("invalid cursor")};d.incidentCursor=&c}
- case "history":
+ case "history","restart-review":
   allowed["device"]=true;allowed["source"]=true;allowed["issue"]=true
   d.device=q.Get("device");d.issue=IncidentCursor{q.Get("source"),q.Get("issue")}
   if !devicePattern.MatchString(d.device)||!validIncidentKey(d.kind,d.issue){return d,errors.New("invalid issue")}
+  if d.view=="restart-review"&&(d.kind!="reliability"||d.issue.Issue!="EW-RESTART"){return d,errors.New("invalid restart scope")}
  default:return d,errors.New("invalid view")
  }
  for k,v:=range q{if !allowed[k]||len(v)!=1||v[0]==""{return d,errors.New("invalid query")}}
@@ -47,7 +48,7 @@ func parseDashboard(raw string)(dashboardRequest,error){
 func dashboardLink(view,kind,device,source,issue string)string{
  q:=url.Values{"view":{view},"kind":{kind}}
  if device!=""{q.Set("device",device)}
- if view=="history"{q.Set("source",source);q.Set("issue",issue)}
+ if view=="history"||view=="restart-review"{q.Set("source",source);q.Set("issue",issue)}
  return DashboardPath+"?"+q.Encode()
 }
 func nextQueueLink(kind string,c *Cursor)string{
@@ -63,6 +64,7 @@ type dashboardData struct{
  Queue *Page
  Incidents *IncidentPage
  History *History
+ RestartReview *RestartReview
  Next string
 }
 var dashboardTemplate=template.Must(template.New("dashboard").Funcs(template.FuncMap{"link":dashboardLink}).Parse(`<!doctype html>
@@ -72,9 +74,10 @@ var dashboardTemplate=template.Must(template.New("dashboard").Funcs(template.Fun
 </style></head><body><header><h1>NEXVANTA | Operations Center</h1><small>Tenant-scoped read-only management • Lab candidate</small></header>
 <main><nav aria-label="Management views"><a href="{{link "queue" "reliability" "" "" ""}}">Reliability queue</a><a href="{{link "queue" "security" "" "" ""}}">Security queue</a>{{if .Device}}<a href="{{link "incidents" .Kind .Device "" ""}}">Endpoint incidents</a>{{end}}</nav>
 {{if .Queue}}<section><h2>{{.Kind}} review queue</h2><p class="muted">Showing {{len .Queue.Rows}} review scopes on this page, not total endpoints.</p><div class="table"><table><thead><tr><th>Endpoint ID</th><th>Source</th><th>Review state</th><th>Generation</th><th>Evaluated at (UTC)</th></tr></thead><tbody>{{range .Queue.Rows}}<tr><td><a href="{{link "incidents" $.Kind .Device "" ""}}"><code>{{.Device}}</code></a></td><td>{{.Source}}</td><td><span class="tag">{{.State}}</span></td><td>{{.Generation}}</td><td>{{if .EvaluatedAt}}{{.EvaluatedAt}}{{else}}Unavailable{{end}}</td></tr>{{else}}<tr><td colspan="5">No review scopes returned on this page. This is not proof of fleet health.</td></tr>{{end}}</tbody></table></div><p class="warning">{{.Queue.Limitation}}</p>{{if .Next}}<a class="next" href="{{.Next}}">Next page</a>{{end}}</section>{{end}}
-{{if .Incidents}}<section><h2>Endpoint incidents • {{.Kind}}</h2><p><code>{{.Device}}</code> — {{if .Incidents.Enabled}}Enabled{{else}}Disabled: historical context only{{end}}</p><div class="table"><table><thead><tr><th>Issue</th><th>Source</th><th>Stage / revision</th><th>Assignment active</th><th>Review state</th><th>Observation</th><th>Reassessment</th></tr></thead><tbody>{{range .Incidents.Rows}}<tr><td><a href="{{link "history" $.Kind $.Device .Source .Issue}}">{{.Issue}}</a></td><td>{{.Source}}</td><td>{{.Stage}} / {{.Revision}}</td><td>{{if .AssignmentActive}}Yes{{else}}No{{end}}</td><td>{{.State}}</td><td>{{.Observation}}</td><td>{{.Reassessment}}</td></tr>{{else}}<tr><td colspan="7">No retained incidents returned. This does not establish health.</td></tr>{{end}}</tbody></table></div><p class="warning">{{.Incidents.Limitation}}</p>{{if .Next}}<a class="next" href="{{.Next}}">Next page</a>{{end}}</section>{{end}}
-{{if .History}}<section><h2>Maintenance history • {{.History.Issue}}</h2><p><code>{{.Device}}</code> • {{.History.Source}} • {{if .History.Enabled}}Enabled{{else}}Disabled{{end}}</p><div class="table"><table><thead><tr><th>Action revision</th><th>Action at (UTC)</th><th>Outcome</th><th>Observed at (UTC)</th><th>Baseline catalog</th></tr></thead><tbody>{{range .History.Rows}}<tr><td>{{.Revision}}</td><td>{{.ActionAt}}</td><td>{{.Outcome}}</td><td>{{if .ObservedAt}}{{.ObservedAt}}{{else}}Not recorded{{end}}</td><td>{{if .CatalogRevision}}{{.CatalogRevision}}{{else}}Not applicable{{end}}</td></tr>{{else}}<tr><td colspan="5">No recorded maintenance observations returned.</td></tr>{{end}}</tbody></table></div>{{with .History.RestartSummary}}<h3>Restart maintenance outcome summary</h3><p>Audited actions: {{.Actions}} · Persistent signal: {{.Persistent}} · No signal (unverified): {{.NoSignal}} · Both outcomes: {{.Both}} · Later persistent observation: {{.LaterPersistent}} · No eligible observation: {{.Pending}} · Legacy baseline unavailable: {{.Legacy}}</p><p class="warning">{{.Limitation}}</p>{{end}}{{with .History.RestartGuidance}}<h3>Historical troubleshooting checks</h3><p>{{.Status}} · Total {{.Total}}{{if .Truncated}} · Additional checks omitted{{end}}</p><ul>{{range .Checks}}<li>Action revision {{.Revision}} · {{.Check}}</li>{{else}}<li>No additional historical check available.</li>{{end}}</ul><p class="warning">{{.Limitation}}</p>{{end}}<p class="warning">{{.History.Limitation}}</p></section>{{end}}
-<footer>Evaluation state is not confirmed health. Root cause and repair must be independently verified. No remote commands or automatic remediation.</footer></main></body></html>`))
+{{if .Incidents}}<section><h2>Endpoint incidents • {{.Kind}}</h2><p><code>{{.Device}}</code> — {{if .Incidents.Enabled}}Enabled{{else}}Disabled: historical context only{{end}}</p><div class="table"><table><thead><tr><th>Issue</th><th>Source</th><th>Stage / revision</th><th>Assignment active</th><th>Review state</th><th>Observation</th><th>Reassessment</th></tr></thead><tbody>{{range .Incidents.Rows}}<tr><td><a href="{{link "history" $.Kind $.Device .Source .Issue}}">{{.Issue}}</a>{{if and (eq $.Kind "reliability") (eq .Issue "EW-RESTART")}}<p><a href="{{link "restart-review" $.Kind $.Device .Source .Issue}}">Investigate restart</a></p>{{end}}</td><td>{{.Source}}</td><td>{{.Stage}} / {{.Revision}}</td><td>{{if .AssignmentActive}}Yes{{else}}No{{end}}</td><td>{{.State}}</td><td>{{.Observation}}</td><td>{{.Reassessment}}</td></tr>{{else}}<tr><td colspan="7">No retained incidents returned. This does not establish health.</td></tr>{{end}}</tbody></table></div><p class="warning">{{.Incidents.Limitation}}</p>{{if .Next}}<a class="next" href="{{.Next}}">Next page</a>{{end}}</section>{{end}}
+{{if .History}}<section><h2>Maintenance history • {{.History.Issue}}</h2>{{if and (eq .Kind "reliability") (eq .History.Issue "EW-RESTART")}}<p><a href="{{link "restart-review" .Kind .Device .History.Source .History.Issue}}">Open combined restart investigation</a></p>{{end}}<p><code>{{.Device}}</code> • {{.History.Source}} • {{if .History.Enabled}}Enabled{{else}}Disabled{{end}}</p><div class="table"><table><thead><tr><th>Action revision</th><th>Action at (UTC)</th><th>Outcome</th><th>Observed at (UTC)</th><th>Baseline catalog</th></tr></thead><tbody>{{range .History.Rows}}<tr><td>{{.Revision}}</td><td>{{.ActionAt}}</td><td>{{.Outcome}}</td><td>{{if .ObservedAt}}{{.ObservedAt}}{{else}}Not recorded{{end}}</td><td>{{if .CatalogRevision}}{{.CatalogRevision}}{{else}}Not applicable{{end}}</td></tr>{{else}}<tr><td colspan="5">No recorded maintenance observations returned.</td></tr>{{end}}</tbody></table></div>{{with .History.RestartSummary}}<h3>Restart maintenance outcome summary</h3><p>Audited actions: {{.Actions}} · Persistent signal: {{.Persistent}} · No signal (unverified): {{.NoSignal}} · Both outcomes: {{.Both}} · Later persistent observation: {{.LaterPersistent}} · No eligible observation: {{.Pending}} · Legacy baseline unavailable: {{.Legacy}}</p><p class="warning">{{.Limitation}}</p>{{end}}{{with .History.RestartGuidance}}<h3>Historical troubleshooting checks</h3><p>{{.Status}} · Total {{.Total}}{{if .Truncated}} · Additional checks omitted{{end}}</p><ul>{{range .Checks}}<li>Action revision {{.Revision}} · {{.Check}}</li>{{else}}<li>No additional historical check available.</li>{{end}}</ul><p class="warning">{{.Limitation}}</p>{{end}}<p class="warning">{{.History.Limitation}}</p></section>{{end}}
+{{with .RestartReview}}{{template "restart-review" .}}<p><a href="{{link "history" "reliability" .Device .Source "EW-RESTART"}}">Open full maintenance history</a></p>{{end}}
+<footer>Evaluation state is not confirmed health. Root cause and repair must be independently verified. No remote commands or automatic remediation.</footer></main></body></html>`+restartReviewHTML))
 
 // NewDashboardHandler requires the trusted session integration boundary. It
 // does not register a listener or implement authentication.
@@ -99,6 +102,7 @@ func NewDashboardHandler(resolve SessionResolver)(http.Handler,error){
   case "queue":p,err:=Read(ctx,db,d.kind,d.queueCursor);if err!=nil{fail(503);return};model.Queue=&p;model.Next=nextQueueLink(d.kind,p.Next)
   case "incidents":p,err:=ReadIncidents(ctx,db,d.device,d.kind,d.incidentCursor);if err!=nil{fail(503);return};model.Incidents=&p;model.Next=nextIncidentLink(d.kind,d.device,p.Next)
   case "history":p,err:=ReadHistory(ctx,db,d.device,d.kind,d.issue);if err!=nil{fail(503);return};model.History=&p
+  case "restart-review":p,err:=ReadRestartReview(ctx,db,d.device,d.issue.Source);if err!=nil{fail(503);return};model.RestartReview=&p
   }
   var buf bytes.Buffer
   if e=dashboardTemplate.Execute(&buf,model);e!=nil||buf.Len()>256*1024{fail(503);return}
