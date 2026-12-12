@@ -5,6 +5,7 @@ import "eop.local/s1lab/internal/restartknowledge"
 type UnifiedInvestigationPlan struct {
  SourceClass string `json:"source_class"`
  restartknowledge.InvestigationPlan
+ Evidence []restartknowledge.PlanEvidenceGroup `json:"evidence"`
 }
 
 // Only project fixed kinds from the same-source diagnostic report. The
@@ -44,5 +45,6 @@ func makeInvestigationPlan(r *RestartInvestigationReport,t *UnifiedTemporalRepor
   }
  }
  out.InvestigationPlan=restartknowledge.PlanInvestigation(input)
+ out.Evidence=investigationEvidence(r,t,out.InvestigationPlan)
  return out
 }
