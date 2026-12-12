@@ -24,6 +24,7 @@ type NearbyApplication struct {
 }
 type BootTimeline struct {
  Boot TimedRecord `json:"boot"`
+ PriorPressure PriorPressureReview `json:"prior_pressure"`
  Before *TimedResource `json:"nearest_sample_before,omitempty"`
  Equal *TimedResource `json:"sample_at_same_time,omitempty"`
  After *TimedResource `json:"nearest_sample_after,omitempty"`
@@ -62,7 +63,7 @@ func BuildTemporalTimeline(boots, apps []TimedRecord, samples []TimedResource, r
  out.Status="no_boot_candidates"
  if len(bs)>0{out.Status="review_available"}
  for _,b:=range bs{
-  row:=BootTimeline{Boot:b,Applications:[]NearbyApplication{}}
+  row:=BootTimeline{Boot:b,PriorPressure:priorPressure(b.At,samples,resourceEligible),Applications:[]NearbyApplication{}}
   for _,s:=range samples{
    delta:=s.At.Sub(b.At);if delta < -TemporalWindow||delta>TemporalWindow{continue}
    v:=s

@@ -31,3 +31,22 @@ func TestUnifiedTemporalEvidence(t *testing.T){
  d.Disabled=true
  if makeUnifiedDiagnostics(d,n).TemporalEvidence!=nil{t.Fatal("disabled endpoint exposed timeline")}
 }
+
+func TestUnifiedPriorPressure(t *testing.T){
+ n:=time.Now().UTC()
+ d:=earlyWarningFixture(n,uuid())
+ at:=n.Add(-time.Minute)
+ d.Reliability.Snapshot.Events=[]ReliabilityEvent{boot(1,at),unclean(2,at)}
+ d.Performance.Snapshot.Samples=[]PerformanceSample{}
+ for i:=7;i>=0;i--{d.Performance.Snapshot.Samples=append(d.Performance.Snapshot.Samples,PerformanceSample{n.Add(-time.Duration(i)*time.Minute),9500,1000,8000})}
+ r:=makeUnifiedDiagnostics(d,n)
+ v:=r.TemporalEvidence
+ if v==nil||len(v.Boots)!=1{t.Fatal(v)}
+ p:=v.Boots[0].PriorPressure
+ if p.SampleCount!=6||p.CPU.Status!="sustained_high_samples_observed"||p.RAM.Status!="no_high_samples_observed_unverified"||p.CPU.LatestQualifyingRun==nil||p.CPU.LatestQualifyingRun.SpanSeconds!=300{t.Fatal(p)}
+ var buf bytes.Buffer
+ if e:=unifiedDiagnosticTemplate.Execute(&buf,r);e!=nil||!strings.Contains(buf.String(),"Prior sustained resource pressure")||!strings.Contains(buf.String(),"Peak 9500 bp"){t.Fatal(e,buf.String())}
+ d.Performance.Snapshot.Source=performanceWindows
+ v=makeUnifiedDiagnostics(d,n).TemporalEvidence
+ if v==nil||len(v.Boots)!=1||v.Boots[0].PriorPressure.Status!="resource_evidence_unavailable"{t.Fatal(v)}
+}
