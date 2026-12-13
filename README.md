@@ -1,3 +1,9 @@
+# Current milestone — S8.6.3 restart recurrence timeline (candidate)
+
+S8.6.2 merged PR #29 at c009655d988b00b578774ecf8279957a5932c162. S8.6.3 adds evidence-linked adjacent same-signature boot spacing to diagnostic reports. Exact CI pending; schema 18 unchanged; production NO-GO. See `docs/S8_6_3_RESTART_RECURRENCE_TIMELINE.md`.
+
+---
+
 # Current milestone — S8.4.4 historical incident knowledge (candidate)
 
 S8.4.3c a59389337f1b24716c2387cd9efc8ee851d22bcd passed cumulative CI (Actions 47642516138); main fast-forwarded. Schema 18 adds immutable first eligible post-action outcomes and tenant-scoped incident history. No verified fixes, peer correlation, production UI or deployment. See `docs/S8_4_4_INCIDENT_KNOWLEDGE.md`. Exact CI pending; production NO-GO remains.
