@@ -1,3 +1,9 @@
+# Current milestone — S8.6.7 bounded historical failure comparison (candidate)
+
+Stacked on unmerged PR #79. Earlier/recent same-code restart interval comparison and separate crossing intervals added; isolated Go tests and race detector passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_7_HISTORICAL_FAILURE_COMPARISON.md`.
+
+---
+
 # Current milestone — S8.6.6 diagnostic evidence quality (candidate)
 
 Stacked on unmerged PR #79. Categorical evidence quality added to restart diagnostic reports; isolated race test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_6_DIAGNOSTIC_EVIDENCE_QUALITY.md`.

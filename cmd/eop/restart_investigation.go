@@ -20,6 +20,7 @@ type RestartInvestigationReport struct {
  ReviewItems []RestartReviewItem `json:"review_items"`
  Recommendations []RestartRecommendation `json:"recommendations"`
  EvidenceQuality RestartEvidenceQuality `json:"evidence_quality"`
+ History RestartHistoryComparison `json:"history_comparison"`
  Limitation string `json:"limitation"`
 }
 type RestartBootDossier struct{
@@ -46,6 +47,7 @@ func makeRestartInvestigation(d Device,u UnifiedDiagnosticReport,now time.Time)*
  if d.Disabled{return nil}
  r:=&RestartInvestigationReport{Status:"evidence_unavailable",SourceClass:"unknown",RootCause:"unknown",Boots:[]RestartBootDossier{},UnassignedRecords:[]uint64{},SignatureKnowledgeVersion:restartSignatureVersion,RepeatedSignatures:[]RestartSignaturePattern{},RecurrenceIntervals:[]RestartRecurrenceInterval{},ReviewItems:[]RestartReviewItem{},Recommendations:[]RestartRecommendation{},
   Limitation:"Bounded candidate associations, not confirmed reboot counts or root cause. Boot observation is not failure onset. Context is not causal evidence; no inference of security compromise, power failure or hardware fault. No automated remediation."}
+ r.History=restartHistoryComparison(nil,time.Time{})
  defer func(){r.EvidenceQuality=restartEvidenceQuality(r)}()
  for _,c:=range u.Coverage{if c.Stream=="system"{r.SourceClass=c.Status;break}}
  if (r.SourceClass!="native"&&r.SourceClass!="synthetic")||d.Reliability==nil{return r}
@@ -102,5 +104,6 @@ func makeRestartInvestigation(d Device,u UnifiedDiagnosticReport,now time.Time)*
  r.RecurrenceIntervals=restartRecurrenceIntervals(r)
  r.ReviewItems=restartReviewItems(r)
  r.Recommendations=restartRecommendations(r)
+ r.History=restartHistoryComparison(r,snapshot.CollectedAt)
  return r
 }
