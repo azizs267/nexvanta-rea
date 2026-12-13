@@ -30,6 +30,7 @@ type AcknowledgeRequest struct {
 }
 type AccountabilityRow struct {
  Delta *EvidenceDelta `json:"evidence_delta,omitempty"`
+ Triage *EvidenceTriage `json:"evidence_triage,omitempty"`
  EvidenceContext string `json:"evidence_context"`
  ChangeReason string `json:"change_reason,omitempty"`
  Device string `json:"device_id"`
@@ -99,6 +100,7 @@ func reviewAccountability(w ClusterWorkspace,f FollowupReport,now time.Time,limi
   if r.EvidenceContext==""{return AccountabilityReport{Status:"invalid_context",Rows:[]AccountabilityRow{},History:[]Acknowledgement{}}}
   if a,ok:=latest[item.Device];ok{
    delta:=CompareEvidenceDelta(w,a,rows[item.Device]);r.Delta=&delta
+   triage:=TriageEvidenceDelta(delta);r.Triage=&triage
    r.Status="review_changed"
    switch {
    case a.RequestRevision!=r.RequestRevision:r.ChangeReason="request_changed"
