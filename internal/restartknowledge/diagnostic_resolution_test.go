@@ -22,10 +22,14 @@ func TestResolutionTrackingContext(t *testing.T){
  next,c=ChangeResolutionTracking(next,f,tr,ResolutionRequest{2,target,"report_review_complete",""},n);if c!=200{t.Fatal(c)}
  r=ReviewResolutionTracking(next,f,tr,n)
  if r.Current!=1||r.Rows[0].Stage!="review_complete_reported"||r.Rows[0].RevisedComparison==nil||r.Rows[0].RevisedComparison.Status!="insufficient_independent_evidence"{t.Fatal(r)}
+ conclusion:=ReviewDiagnosticConclusion(next,f,tr,n)
+ if conclusion.Status!="diagnostic_review_required"||conclusion.Facts.Targeted!=1||conclusion.Facts.ResolutionComplete!=1||conclusion.Facts.RevisedEvidence!=0||conclusion.Facts.Pending!=1{t.Fatal(conclusion)}
  e:=ReviewExecution(next,f,tr,n)
  if e.ConflictReview.Total!=1||e.Rows[0].Progress.Finding!="no_relevant_marker_reported"{t.Fatal(e)}
  f.Rows[0].EvidenceGeneration="fresh";tr=ReviewCollectionTracking(next,f,n)
  r=ReviewResolutionTracking(next,f,tr,n)
  if r.Current!=0||r.Retained!=1||len(r.Rows)!=1||r.Rows[0].Context==target.Context{t.Fatal(r)}
  if _,c=ChangeResolutionTracking(next,f,tr,ResolutionRequest{3,target,"start",""},n);c!=409{t.Fatal(c)}
+ conclusion=ReviewDiagnosticConclusion(next,f,tr,n)
+ if conclusion.Status!="diagnostic_review_required"||conclusion.Facts.ResolutionCurrent!=0||conclusion.Facts.ResolutionComplete!=0||conclusion.Facts.Targeted!=1{t.Fatal(conclusion)}
 }
