@@ -31,6 +31,7 @@ type ClusterWorkspace struct {
  Revision int `json:"revision"`
  Reviews []WorkspaceReview `json:"reviews"`
  Acknowledgements []Acknowledgement `json:"acknowledgements,omitempty"`
+ CollectionHistory []CollectionEvent `json:"collection_history,omitempty"`
 }
 
 func validWorkspaceKey(source string, code uint32) bool {
@@ -50,7 +51,9 @@ func ValidWorkspace(w ClusterWorkspace, now time.Time) bool {
   if r.Revision!=i+2||r.At.Before(prev)||r.At.After(now)||!workspaceDeviceID.MatchString(r.Device)||!validWorkspaceFinding(r.Finding){return false}
   prev=r.At
  }
- return validAcknowledgements(w,now)
+ if !validAcknowledgements(w,now){return false}
+ _,ok:=collectionHistory(w,now)
+ return ok
 }
 
 // ChangeWorkspace consumes current membership checks from the authorized
