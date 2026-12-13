@@ -8,18 +8,23 @@ import (
 
 // Reuse validated read-only workspace projections. Reject invalid retained
 // history before producing a partial fleet summary.
-func makeFleetOutcomeReports(s State, now time.Time) (restartknowledge.FleetOutcomeReport, restartknowledge.FleetAccountabilityReport) {
+func makeFleetInvestigationReports(s State, now time.Time) (restartknowledge.FleetOutcomeReport, restartknowledge.FleetAccountabilityReport, restartknowledge.FleetReadinessReport) {
 	if _, ok := workspaceIndex(s, restartknowledge.ClusterSelector{}, now); !ok {
-		return restartknowledge.EmptyFleetOutcomes("invalid_workspace_context"), restartknowledge.EmptyFleetAccountability("invalid_workspace_context")
+		return restartknowledge.EmptyFleetOutcomes("invalid_workspace_context"), restartknowledge.EmptyFleetAccountability("invalid_workspace_context"), restartknowledge.EmptyFleetReadiness("invalid_workspace_context")
 	}
 	inputs := make([]restartknowledge.OutcomeInput, 0, len(s.ClusterWorkspaces))
+	readiness := make([]restartknowledge.ReadinessInput, 0, len(s.ClusterWorkspaces))
 	for _, w := range s.ClusterWorkspaces {
-		inputs = append(inputs, restartknowledge.OutcomeInput{
-			Workspace: w,
-			Followups: makeWorkspaceFollowups(s, w, now),
-		})
+		in := restartknowledge.OutcomeInput{Workspace:w, Followups:makeWorkspaceFollowups(s,w,now)}
+		inputs = append(inputs,in)
+		readiness = append(readiness,restartknowledge.ReadinessInput{OutcomeInput:in, Tracking:makeCollectionTrackingReport(s,w,in.Followups,now)})
 	}
-	return restartknowledge.SummarizeFleetOutcomes(inputs, now), restartknowledge.SummarizeFleetAccountability(inputs, now)
+	return restartknowledge.SummarizeFleetOutcomes(inputs, now), restartknowledge.SummarizeFleetAccountability(inputs, now), restartknowledge.SummarizeFleetReadiness(readiness,now)
+}
+
+func makeFleetOutcomeReports(s State, now time.Time) (restartknowledge.FleetOutcomeReport, restartknowledge.FleetAccountabilityReport) {
+ outcomes, accountability, _ := makeFleetInvestigationReports(s,now)
+ return outcomes,accountability
 }
 
 func makeFleetOutcomes(s State, now time.Time) restartknowledge.FleetOutcomeReport {
