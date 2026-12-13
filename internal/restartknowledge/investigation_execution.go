@@ -6,6 +6,8 @@ type ExecutionRow struct {
  Assignment AssignmentEvent `json:"assignment"`
  AssignmentStatus string `json:"assignment_status"`
  Progress ExecutionProgress `json:"progress"`
+ FindingAt *time.Time `json:"finding_reported_at,omitempty"`
+ Comparison *FindingComparison `json:"finding_comparison,omitempty"`
 }
 type ExecutionReport struct {
  Status string `json:"status"`
@@ -27,6 +29,8 @@ func ReviewExecution(w ClusterWorkspace,f FollowupReport,t CollectionTracking,no
  progress,ok:=replayExecution(w.ExecutionHistory,w.AssignmentHistory,w.OpenedAt,now);if !ok{return invalid}
  active:=map[int]string{};for _,v:=range a.Active{active[v.Revision]=v.Status}
  out:=invalid;out.Status="no_assignments";out.Revision=len(w.ExecutionHistory);out.History=append(out.History,w.ExecutionHistory...)
+ findingTimes:=map[int]time.Time{}
+ for _,event:=range w.ExecutionHistory{if event.Action=="report_finding"{findingTimes[event.AssignmentRevision]=event.At}}
  for _,v:=range w.AssignmentHistory{
   if v.Action!="assign"{continue}
   status,isActive:=active[v.Revision]
@@ -37,7 +41,17 @@ func ReviewExecution(w ClusterWorkspace,f FollowupReport,t CollectionTracking,no
   if status=="current"{
    switch p.Stage{case "not_started":out.NotStarted++;case "started":out.Started++;case "finding_reported":out.Findings++;case "review_complete_reported":out.Complete++;default:return invalid}
   }else if started{out.Retained++}
-  out.Rows=append(out.Rows,ExecutionRow{v,status,p})
+  row:=ExecutionRow{Assignment:v,AssignmentStatus:status,Progress:p}
+  if at,ok:=findingTimes[v.Revision];ok{
+   row.FindingAt=&at
+   frow:=followupRowForDevice(f,v.Device)
+   comparable:=isActive&&frow.Device==v.Device&&frow.RequestRevision==v.RequestRevision
+   obs:=FindingObservation{Status:"unavailable"}
+   if comparable&&frow.Status!="device_unavailable"{obs=findingObservation(w,v,t,now)}
+   comparison:=CompareReportedFinding(p.Finding,at,comparable,obs,now)
+   row.Comparison=&comparison
+  }
+  out.Rows=append(out.Rows,row)
  }
  if len(out.Rows)>0{out.Status="review_available"}
  return out
