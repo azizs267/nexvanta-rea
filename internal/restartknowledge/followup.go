@@ -30,6 +30,7 @@ type FollowupRow struct {
  Reassessment string `json:"reassessment,omitempty"`
  ActivityAfterRequest bool `json:"activity_after_request"`
  ActionReview FollowupActionReview `json:"action_review"`
+ SignatureReview *FollowupSignatureReview `json:"signature_review,omitempty"`
 }
 
 type FollowupReport struct {

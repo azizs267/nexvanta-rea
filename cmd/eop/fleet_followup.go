@@ -48,5 +48,7 @@ func makeWorkspaceFollowups(s State,w restartknowledge.ClusterWorkspace,now time
    tasks=append(tasks,workspaceFollowupTask(s,r.Device,w.Source,now))
   }
  }
- return restartknowledge.ReviewFollowups(w,tasks,now)
+ out:=restartknowledge.ReviewFollowups(w,tasks,now)
+ for i:=range out.Rows{out.Rows[i].SignatureReview=workspaceSignatureReview(s,w,out.Rows[i],now)}
+ return out
 }
