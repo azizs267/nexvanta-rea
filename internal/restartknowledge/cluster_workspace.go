@@ -35,6 +35,7 @@ type ClusterWorkspace struct {
  AssignmentHistory []AssignmentEvent `json:"assignment_history,omitempty"`
  ExecutionHistory []ExecutionEvent `json:"execution_history,omitempty"`
  ResolutionHistory []ResolutionEvent `json:"resolution_history,omitempty"`
+ GapDispositionHistory []GapDispositionEvent `json:"gap_disposition_history,omitempty"`
 }
 
 func validWorkspaceKey(source string, code uint32) bool {
@@ -58,7 +59,7 @@ func ValidWorkspace(w ClusterWorkspace, now time.Time) bool {
  _,ok:=collectionHistory(w,now)
  if !ok||!validAssignmentHistory(w,now){return false}
  _,ok=replayExecution(w.ExecutionHistory,w.AssignmentHistory,w.OpenedAt,now)
- return ok&&validResolutionHistory(w,now)
+ return ok&&validResolutionHistory(w,now)&&validGapDispositionHistory(w,now)
 }
 
 // ChangeWorkspace consumes current membership checks from the authorized
