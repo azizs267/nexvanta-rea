@@ -21,10 +21,11 @@ Scope: PR [#78](https://github.com/rehman2671/nexvanta-rea/pull/78), branch s8.6
 | Fleet hypothesis evidence gaps | 5b1b68d515905d0774daa747f04729417d7da29c | Core tested, fleet adapter implemented |
 | Targeted evidence review queue and shared fleet inputs | 84bd3a778bd335f686662de1b86cb1768167e6b5 | Core tested, application integration authored |
 | Evidence gap disposition tracking | f20a460fd088a5b1372dcb011ed47e52301c4776 | Lifecycle core tested, workspace/API integration authored |
-| Fleet diagnostic decision monitoring | Commit containing this register update | Aggregation core tested, application integration authored |
+| Fleet diagnostic decision monitoring | 9b1f0671c8ba9cae2d9658633c8daed66f62c2fb | Aggregation core tested, application integration authored |
+| Advisory review aging and re-escalation | Commit containing this register update | Core tested, workspace/fleet integration authored |
 
 ## Verification ledger
-- Latest local focused run: Go 1.23.2 Linux, GO111MODULE=off go test -count=1 -v, go vet ./..., go test -race -count=1. 18 test groups / 101 named subtests passed on 24 core files. Workspace and fleet mutation/round-trip assertions authored, not run.
+- Latest local focused run: Go 1.23.2 Linux, GO111MODULE=off go test -count=1 -v, go vet ./..., go test -race -count=1. 20 test groups / 113 named subtests passed on 26 core files. Workspace aging assertions authored, not run.
 - Parent CI #260 (49169242750): failure; regression, native-windows and postgres-inbox each had zero steps executed and empty runner name. Cause not established.
 - CI #261 (49170071117), commit 8591a06500a884ece7b4a6d3e9904ac6727daa92: failure; all three jobs had zero executed steps and empty runner names. Cause unknown.
 - CI #262 (49170828000), commit 72d6ed5193236e6be8c99f158693f65443b0cf59: failure; all three jobs had zero executed steps and empty runner names. Cause unknown.
@@ -32,11 +33,12 @@ Scope: PR [#78](https://github.com/rehman2671/nexvanta-rea/pull/78), branch s8.6
 - CI #264 (49172138812), commit 5b1b68d515905d0774daa747f04729417d7da29c: failure; all three jobs had zero executed steps and empty runner names. Cause unknown.
 - CI #265 (49172661893), commit 84bd3a778bd335f686662de1b86cb1768167e6b5: failure; all three jobs had zero executed steps and empty runner names. Cause unknown.
 - CI #266 (49173184707), commit f20a460fd088a5b1372dcb011ed47e52301c4776: failure; all three jobs had zero executed steps and empty runner names. Cause unknown.
+- CI #267 (49173952281), commit 9b1f0671c8ba9cae2d9658633c8daed66f62c2fb: failure; all three jobs had zero executed steps and empty runner names. Cause unknown.
 - Current commit CI: pending at commit creation. Record exact run and conclusion in next tracking update.
 - Direct checkout failed DNS resolution. Full application compilation, integrated tests, PostgreSQL, Windows and release acceptance remain unverified.
 
 ## Next coding work
-Implement evidence-gap decision aging and review re-escalation with explicit current versus noncurrent context; preserve all unresolved evidence. Prioritize full application compilation and integrated validation before accepting further release changes. Keep code, implementation note and tracking register in the same PR for each increment; record verified commit IDs and actual test evidence, not assumed passes.
+Prioritize full application compilation and integrated validation; address concrete compile or workflow defects and verify the manager report, mutation persistence and aging integration before adding further release changes. Keep code, implementation note and tracking register in the same PR for each increment; record verified commit IDs and actual test evidence, not assumed passes.
 
 ## Release boundaries
 Schema 18 unchanged. No production deployment, agent rollout, or main merge authorized by this increment. Production NO-GO.

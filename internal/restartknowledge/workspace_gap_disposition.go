@@ -10,6 +10,7 @@ type GapDispositionRow struct {
  Review HypothesisGapReview `json:"review"`
  Status string `json:"disposition_status"`
  Current *GapDispositionEvent `json:"current_decision,omitempty"`
+ Age GapReviewAge `json:"review_age"`
 }
 type GapDispositionReport struct {
  Status string `json:"status"`
@@ -64,6 +65,10 @@ func ReviewGapDispositions(w ClusterWorkspace,f FollowupReport,report WorkspaceD
    if !validGapDisposition(GapDispositionRequest{0,target,"reviewed_gap"}){return invalid}
    v:=GapDispositionRow{GapDispositionTarget:target,Review:review,Status:"decision_pending"}
    if old,ok:=active[target.key()];ok&&old.Context==target.Context{copy:=old;v.Current=&copy;v.Status="current_decision";out.Current++;current[target.key()]=true}else{out.Pending++}
+   var previous *GapDispositionEvent
+   if old,ok:=active[target.key()];ok&&v.Current==nil{copy:=old;previous=&copy}
+   v.Age=AssessGapReviewAge(row.RequestedAt,now,v.Current,previous)
+   if v.Age.Status=="invalid_context"{return invalid}
    out.Rows=append(out.Rows,v)
   }
  }
@@ -72,7 +77,7 @@ func ReviewGapDispositions(w ClusterWorkspace,f FollowupReport,report WorkspaceD
  sort.Slice(out.Rows,func(i,j int)bool{a,b:=out.Rows[i],out.Rows[j];if a.Review.rank!=b.Review.rank{return a.Review.rank<b.Review.rank};if a.Review.Checks!=b.Review.Checks{return a.Review.Checks>b.Review.Checks};if a.Device!=b.Device{return a.Device<b.Device};return a.Kind<b.Kind})
  out.Total=len(out.Rows)
  counts:=GapDecisionCounts{Total:out.Total,Pending:out.Pending,Noncurrent:len(out.Noncurrent),History:len(out.History)}
- for _,v:=range out.Rows{if v.Current!=nil&&!counts.record(v.Current.Decision){return invalid}}
+ for _,v:=range out.Rows{if v.Current!=nil&&!counts.record(v.Current.Decision){return invalid};if !counts.Aging.record(v.Age){return invalid}}
  if out.Total>0{out.Status="review_available"}
  if out.Total>HypothesisGapQueueLimit{out.Omitted=out.Total-HypothesisGapQueueLimit;out.Rows=out.Rows[:HypothesisGapQueueLimit]}
  counts.Omitted=out.Omitted

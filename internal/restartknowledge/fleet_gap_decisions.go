@@ -15,6 +15,7 @@ type GapDecisionCounts struct {
  Noncurrent int `json:"noncurrent_decisions"`
  History int `json:"history_events"`
  Omitted int `json:"omitted_workspace_opportunities"`
+ Aging GapReviewAgingCounts `json:"review_aging"`
 }
 func (c GapDecisionCounts) current() int { return c.Reviewed+c.Followup+c.Manual+c.Deferred }
 func (c *GapDecisionCounts) record(decision string) bool {
@@ -23,10 +24,10 @@ func (c *GapDecisionCounts) record(decision string) bool {
 func validGapDecisionCounts(c GapDecisionCounts) bool {
  for _,n:=range []int{c.Total,c.Pending,c.Reviewed,c.Followup,c.Manual,c.Deferred,c.Noncurrent,c.History,c.Omitted}{if n<0||n>448{return false}}
  if c.History>GapDispositionLimit||c.current()+c.Noncurrent>c.History||c.Pending+c.current()!=c.Total{return false}
- omitted:=c.Total-HypothesisGapQueueLimit;if omitted<0{omitted=0};return c.Omitted==omitted
+ omitted:=c.Total-HypothesisGapQueueLimit;if omitted<0{omitted=0};return c.Omitted==omitted&&c.Aging.valid(c)
 }
 func addGapDecisions(a *GapDecisionCounts,b GapDecisionCounts){
- a.Total+=b.Total;a.Pending+=b.Pending;a.Reviewed+=b.Reviewed;a.Followup+=b.Followup;a.Manual+=b.Manual;a.Deferred+=b.Deferred;a.Noncurrent+=b.Noncurrent;a.History+=b.History;a.Omitted+=b.Omitted
+ a.Total+=b.Total;a.Pending+=b.Pending;a.Reviewed+=b.Reviewed;a.Followup+=b.Followup;a.Manual+=b.Manual;a.Deferred+=b.Deferred;a.Noncurrent+=b.Noncurrent;a.History+=b.History;a.Omitted+=b.Omitted;a.Aging.add(b.Aging)
 }
 type GapDecisionWorkspace struct {
  Source string `json:"source_class"`
@@ -66,7 +67,7 @@ func SummarizeFleetGapDecisions(gaps FleetHypothesisGaps, rows []GapDecisionWork
  }
  if out.Total!=gaps.Queue.Total{return invalid}
  for _,source:=range []string{"native","synthetic"}{out.Sources=append(out.Sources,*sources[source])}
- sort.Slice(out.Workspaces,func(i,j int)bool{a,b:=out.Workspaces[i],out.Workspaces[j];if a.Source!=b.Source{return a.Source<b.Source};if a.Pending!=b.Pending{return a.Pending>b.Pending};if a.Noncurrent!=b.Noncurrent{return a.Noncurrent>b.Noncurrent};return a.Code<b.Code})
+ sort.Slice(out.Workspaces,func(i,j int)bool{a,b:=out.Workspaces[i],out.Workspaces[j];if a.Source!=b.Source{return a.Source<b.Source};if a.Aging.Due()!=b.Aging.Due(){return a.Aging.Due()>b.Aging.Due()};if a.Pending!=b.Pending{return a.Pending>b.Pending};if a.Noncurrent!=b.Noncurrent{return a.Noncurrent>b.Noncurrent};return a.Code<b.Code})
  if out.Total>0{out.Status="review_available"}
  return out
 }
