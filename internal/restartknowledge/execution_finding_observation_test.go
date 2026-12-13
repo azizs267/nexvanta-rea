@@ -22,9 +22,11 @@ func TestExecutionFindingComparison(t *testing.T){
  tr.Items[0].ReceiptReview=&CollectionReceiptReview{Status:"post_request_snapshot_available",CollectedAt:&at,ReceivedAt:&n}
  tr.Items[0].EvidenceValidation=&CollectionEvidenceReview{Status:"selected_code_references_available",Code:159,MatchingBoots:1}
  r=ReviewExecution(w,f,tr,n)
+ if r.ConflictReview==nil||r.ConflictReview.Total!=1||r.ConflictReview.Items[0].Kind!="reconcile_marker_scope"||r.ConflictReview.Items[0].Timing!="received_after_report"{t.Fatal(r.ConflictReview)}
  row:=r.Rows[0]
  if row.FindingAt==nil||!row.FindingAt.Equal(findingAt)||row.Comparison==nil||row.Comparison.Status!="current_marker_difference_review"||row.Comparison.Timing!="received_after_report"||row.AssignmentStatus!="no_current_pending_action"{t.Fatal(r)}
  w,c=ChangeAssignment(w,f,tr,AssignmentRequest{1,"release",id,2,"refresh_system",a.Context,"team-1"},n);if c!=200{t.Fatal(c)}
  r=ReviewExecution(w,f,tr,n)
  if r.Rows[0].Comparison==nil||r.Rows[0].Comparison.Status!="historical_finding"{t.Fatal(r)}
+ if r.ConflictReview==nil||r.ConflictReview.Total!=0||r.ConflictReview.Historical!=1{t.Fatal(r.ConflictReview)}
 }

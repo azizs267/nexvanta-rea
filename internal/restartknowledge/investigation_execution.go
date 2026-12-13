@@ -19,6 +19,7 @@ type ExecutionReport struct {
  Retained int `json:"noncurrent_progress_records"`
  Rows []ExecutionRow `json:"rows"`
  History []ExecutionEvent `json:"history"`
+ ConflictReview *ConflictReviewReport `json:"conflict_review,omitempty"`
  Limitation string `json:"limitation"`
 }
 
@@ -53,6 +54,12 @@ func ReviewExecution(w ClusterWorkspace,f FollowupReport,t CollectionTracking,no
   }
   out.Rows=append(out.Rows,row)
  }
+ findings:=[]ConflictFinding{}
+ for _,row:=range out.Rows{
+  if row.FindingAt!=nil&&row.Comparison!=nil{findings=append(findings,ConflictFinding{AssignmentRevision:row.Assignment.Revision,Finding:row.Progress.Finding,ReportedAt:*row.FindingAt,Comparison:*row.Comparison})}
+ }
+ review:=ReviewDiagnosticConflicts(findings,now)
+ out.ConflictReview=&review
  if len(out.Rows)>0{out.Status="review_available"}
  return out
 }
