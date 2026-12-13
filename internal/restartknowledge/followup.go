@@ -15,6 +15,7 @@ type FollowupTask struct {
  Revision int
  LastActivity time.Time
  Reassessment string
+ Action *FollowupAction
 }
 
 type FollowupRow struct {
@@ -28,6 +29,7 @@ type FollowupRow struct {
  Stage string `json:"task_stage,omitempty"`
  Reassessment string `json:"reassessment,omitempty"`
  ActivityAfterRequest bool `json:"activity_after_request"`
+ ActionReview FollowupActionReview `json:"action_review"`
 }
 
 type FollowupReport struct {
@@ -77,6 +79,7 @@ func ReviewFollowups(w ClusterWorkspace, tasks []FollowupTask, now time.Time) Fo
  if len(byDevice)!=len(requests){return out}
  for id,r:=range requests{
   t:=byDevice[id];r.Status=t.Status
+  r.ActionReview=ReviewFollowupAction(t,r.RequestedAt,now)
   if t.Status=="task_available"{
    r.TaskID=t.TaskID;r.TaskRevision=t.Revision;r.Stage=t.Stage;r.Reassessment=t.Reassessment
    r.ActivityAfterRequest=t.LastActivity.After(r.RequestedAt)

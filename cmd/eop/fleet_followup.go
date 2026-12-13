@@ -22,12 +22,19 @@ func workspaceFollowupTask(s State,id,source string,now time.Time) restartknowle
   task=t
  }
  if task==nil{out.Status="task_not_retained";return out}
- if _,ok:=knowledgeAttempts(*task,now);!ok{return out}
+ attempts,ok:=knowledgeAttempts(*task,now);if !ok{return out}
  for _,t:=range d.MaintenanceTasks{if t.ID==task.ID&&(t.Opening.Rule!="EW-RESTART"||t.Opening.SourceClass!=source){return out}}
  out.Status="task_available";out.TaskID=task.ID;out.Stage=task.Stage;out.Revision=task.Revision;out.LastActivity=task.OpenedAt
  if len(task.History)>0{out.LastActivity=task.History[len(task.History)-1].At}
  signals,coverage,_:=earlyWarningSignals(d,now)
  out.Reassessment=maintenanceReassessment(d,*task,signals,coverage,now)
+ // The latest action, rather than arbitrary later task activity, gates review.
+ if task.Stage=="awaiting_reassessment"&&task.ActionAt!=nil{
+  out.Action=&restartknowledge.FollowupAction{At:*task.ActionAt,Revision:task.Revision,Outcome:out.Reassessment}
+ }else if len(attempts)>0{
+  a:=attempts[len(attempts)-1];reviewed:=a.ReviewedAt
+  out.Action=&restartknowledge.FollowupAction{At:a.ActionAt,Revision:a.ActionRevision,ReviewedAt:&reviewed,Outcome:a.Outcome}
+ }
  return out
 }
 
