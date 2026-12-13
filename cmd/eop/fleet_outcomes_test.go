@@ -1,0 +1,31 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"eop.local/s1lab/internal/restartknowledge"
+)
+
+func TestFleetMaintenanceOutcomes(t *testing.T) {
+	n := time.Now().UTC()
+	id := uuid()
+	at := n.Add(-80*time.Hour)
+	w := restartknowledge.ClusterWorkspace{Source:"synthetic",Code:159,OpenedAt:at,Revision:2,Reviews:[]restartknowledge.WorkspaceReview{{Revision:2,At:at,Device:id,Finding:"follow_up_requested"}}}
+	other := w
+	other.Code = 292
+	task := restartHistoryFixture(n,"synthetic")
+	s := State{Devices:map[string]Device{id:{ID:id,MaintenanceTasks:[]MaintenanceTask{task}}},ClusterWorkspaces:[]restartknowledge.ClusterWorkspace{other,w}}
+	r := makeFleetProactive(s,n)
+	v := r.MaintenanceOutcomes
+	if v == nil || v.Status != "review_available" || v.DistinctDevices != 1 || len(v.Workspaces)!=2 || len(v.Sources)!=2 || v.Sources[1].DistinctDevices!=1 || v.Sources[1].Requests!=2 || v.Sources[1].RetainedQuiet!=2 || v.Sources[1].SignatureGap!=2 || v.Workspaces[0].Code!=159 {t.Fatal(v)}
+	raw,e:=json.Marshal(v);if e!=nil||strings.Contains(string(raw),id){t.Fatal(string(raw),e)}
+	var html bytes.Buffer
+	if e:=fleetProactiveTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Fleet maintenance outcomes")||!strings.Contains(html.String(),"/lab/fleet-workspace-report/synthetic/159"){t.Fatal(e,html.String())}
+	s.ClusterWorkspaces=append(s.ClusterWorkspaces,w)
+	v=makeFleetProactive(s,n).MaintenanceOutcomes
+	if v==nil||v.Status!="invalid_workspace_context"||len(v.Workspaces)!=0{t.Fatal(v)}
+}
