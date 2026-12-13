@@ -23,6 +23,7 @@ type PeerSignatureGroup struct {
  GapFindingPeers int `json:"peers_with_reported_evidence_gaps"`
  HistoryUnavailablePeers int `json:"peers_without_valid_history"`
  Configuration ConfigurationContext `json:"configuration"`
+ Contrast ConfigurationContrast `json:"configuration_contrast"`
 }
 
 type PeerSignatureReview struct {
@@ -55,6 +56,7 @@ func ComparePeerSignatures(target PeerSignatureInput, peers []PeerSignatureInput
  out.Source=target.Source;out.Excluded=excluded
  groups:=map[uint32]*PeerSignatureGroup{}
  configurations:=map[uint32][]*PeerConfiguration{}
+ otherConfigurations:=map[uint32][]*PeerConfiguration{}
  for _,code:=range target.Codes{groups[code]=&PeerSignatureGroup{Code:code}}
  if len(groups)==0{out.Status="no_target_signature";return out}
  for _,p:=range peers{
@@ -69,9 +71,10 @@ func ComparePeerSignatures(target PeerSignatureInput, peers []PeerSignatureInput
    if p.PersistentFinding{g.PersistentFindingPeers++}
    if p.GapFinding{g.GapFindingPeers++}
   }
+  for code:=range groups{if !matched[code]{otherConfigurations[code]=append(otherConfigurations[code],p.Configuration)}}
   if len(matched)>0{out.Matched++}
  }
- for code,g:=range groups{g.Configuration=compareConfiguration(target.Configuration,configurations[code]);out.Groups=append(out.Groups,*g)}
+ for code,g:=range groups{g.Configuration=compareConfiguration(target.Configuration,configurations[code]);g.Contrast=compareCohorts(target.Configuration,configurations[code],otherConfigurations[code],g.Configuration);out.Groups=append(out.Groups,*g)}
  sort.Slice(out.Groups,func(i,j int)bool{return out.Groups[i].Code<out.Groups[j].Code})
  out.Status="no_matching_peer_observed_unverified"
  if out.Compared==0{out.Status="peer_evidence_unavailable"}

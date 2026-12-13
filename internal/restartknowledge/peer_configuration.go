@@ -66,10 +66,10 @@ func registrationSet(rows []SoftwareRegistration)map[SoftwareRegistration]bool{
  return out
 }
 
-// Called only with distinct same-source peers matching a particular numeric
-// stop code. Compare current snapshots, not configurations at failure onset.
+// Called only with distinct same-source peers in one numeric-code cohort.
+// Compare current snapshots, not configurations at failure onset.
 func compareConfiguration(target *PeerConfiguration,peers []*PeerConfiguration) ConfigurationContext{
- out:=ConfigurationContext{Shared:[]SharedRegistration{},Limitation:"Current eligible snapshots only, not configuration at failure onset. Resource equality is not hardware model identity. Exact machine-wide software registration tuples are not verified installations. Only target registrations with observed matches are shown. Driver coverage only: INF aliases are endpoint-local. No common-cause inference or comparison with a nonmatching control cohort."}
+ out:=ConfigurationContext{Shared:[]SharedRegistration{},Limitation:"Current eligible snapshots only, not configuration at failure onset. Resource equality is not hardware model identity. Exact machine-wide software registration tuples are not verified installations. Only target registrations with observed matches are shown. Driver coverage only: INF aliases are endpoint-local. Within-cohort descriptive counts only; no common-cause inference."}
  if target==nil{target=&PeerConfiguration{}}
  out.TargetInventoryAvailable=validProfile(target.Inventory)
  registrations:=registrationSet(target.Software)

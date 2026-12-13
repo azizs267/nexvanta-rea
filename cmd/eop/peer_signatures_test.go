@@ -78,3 +78,23 @@ func TestPeerConfigurationCoverage(t *testing.T){
  c=makePeerSignatureReview(s,target.ID,n).Groups[0].Configuration
  if c.InventoryCompared!=0||c.SoftwareCompared!=0||c.SharedTotal!=0||c.DriverEligiblePeers!=0{t.Fatal(c)}
 }
+
+func TestPeerConfigurationContrastReport(t *testing.T){
+ n:=time.Now().UTC()
+ makeDevice:=func(code uint32,cpus int,version string)Device{
+  id:=uuid();at:=n.Add(-10*time.Minute)
+  e:=unclean(2,at);e.Bugcheck=&code
+  return Device{ID:id,Reliability:&StoredReliability{ReliabilitySnapshot{id,sourceFixture,n,[]ReliabilityEvent{boot(1,at),e},false},n},
+   Inventory:&StoredInventory{InventorySnapshot{id,sourceFixture,n,cpus,16<<30,256<<30},n},
+   Software:&StoredSoftware{SoftwareSnapshot{id,sourceFixture,n,true,[]SoftwareTuple{{"Editor","Vendor",version}}},n}}
+ }
+ target,matching,other,missing:=makeDevice(159,8,"1"),makeDevice(159,8,"1"),makeDevice(292,4,"2"),makeDevice(292,8,"1")
+ missing.Inventory=nil;missing.Software=nil
+ s:=State{Devices:map[string]Device{target.ID:target,matching.ID:matching,other.ID:other,missing.ID:missing}}
+ report:=makeEndpointKnowledge(s,target.ID,n)
+ if report.PeerSignatures==nil||len(report.PeerSignatures.Groups)!=1{t.Fatal(report.PeerSignatures)}
+ g:=report.PeerSignatures.Groups[0];v:=g.Contrast
+ if v.Status!="descriptive_comparison_available"||v.MatchingPeers!=1||v.OtherPeers!=2||g.Configuration.InventoryCompared!=1||v.Other.InventoryCompared!=1||g.Configuration.SameProfile!=1||v.Other.SameProfile!=0||v.Other.SoftwareCompared!=1||len(v.Registrations)!=1||v.Registrations[0].Matching!=1||v.Registrations[0].Other!=0{t.Fatal(g)}
+ var b bytes.Buffer
+ if e:=endpointKnowledgeTemplate.Execute(&b,report);e!=nil||!strings.Contains(b.String(),"Comparative configuration context")||!strings.Contains(b.String(),"Code not observed"){t.Fatal(e,b.String())}
+}
