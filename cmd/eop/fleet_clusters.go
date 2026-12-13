@@ -12,6 +12,12 @@ func makeFleetClusterReview(s State, now time.Time) restartknowledge.FleetCluste
 	if len(s.Devices) > restartknowledge.PeerSignatureLimit {
 		return restartknowledge.EmptyFleetClusterReview("scan_limit_exceeded", len(s.Devices))
 	}
+	rows, excluded := fleetClusterInputs(s, now)
+	return restartknowledge.SummarizeFleetClusters(rows, excluded)
+}
+
+// Callers must enforce the same registered-device scan limit.
+func fleetClusterInputs(s State, now time.Time) ([]restartknowledge.PeerSignatureInput, int) {
 	rows := []restartknowledge.PeerSignatureInput{}
 	excluded := 0
 	for id, d := range s.Devices {
@@ -22,5 +28,5 @@ func makeFleetClusterReview(s State, now time.Time) restartknowledge.FleetCluste
 		}
 		rows = append(rows, row)
 	}
-	return restartknowledge.SummarizeFleetClusters(rows, excluded)
+	return rows, excluded
 }

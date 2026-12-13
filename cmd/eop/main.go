@@ -645,6 +645,8 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("POST /lab/maintenance-tasks/{id}/{task}/workflow", a.changeMaintenance)
 	m.HandleFunc("GET /lab/fleet-proactive", a.getFleetProactive)
 	m.HandleFunc("GET /lab/fleet-proactive-report", a.fleetProactivePage)
+	m.HandleFunc("GET /lab/fleet-cluster/{source}/{code}", a.getFleetClusterDetail)
+	m.HandleFunc("GET /lab/fleet-cluster-report/{source}/{code}", a.fleetClusterDetailPage)
 	m.HandleFunc("GET /lab/early-warnings/{id}", a.getEarlyWarnings)
 	m.HandleFunc("GET /lab/early-warnings-report/{id}", a.earlyWarningPage)
 	m.HandleFunc("GET /lab/unified-diagnostics-report/{id}", a.unifiedDiagnosticsPage)
