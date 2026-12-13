@@ -1,3 +1,9 @@
+# Current milestone — S8.6.5 evidence-backed diagnostic recommendations (candidate)
+
+Stacked on unmerged PR #79. Structured evidence requests added to restart diagnostics; focused isolated mapping test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_5_DIAGNOSTIC_RECOMMENDATIONS.md`.
+
+---
+
 # Current milestone — S8.6.4 restart investigation review order (candidate)
 
 Stacked on unmerged S8.6.3 PR #79. Evidence-linked review ordering and next checks implemented; isolated race tests passed with minimal harness; full CI blocked/unverified. Main still S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_4_RESTART_REVIEW_ORDER.md`.

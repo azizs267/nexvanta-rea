@@ -12,3 +12,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.3 PR #79 follow-up: evidence-integrity hardening and isolated race tests passed; original Actions run 49175264611 failed with unavailable logs. Full CI pending; merge blocked.
 
 - S8.6.4 candidate stacked on PR #79: evidence-backed review ordering; focused isolated race tests passed. Prior CI 49175770303 failed with no steps/logs available; full CI and merge pending. See `docs/S8_6_4_RESTART_REVIEW_ORDER.md`.
+
+- S8.6.5 candidate stacked on PR #79: structured diagnostic evidence requests and integration test; isolated mapping test passed, full CI pending. Prior run 49176066920 failed. See `docs/S8_6_5_DIAGNOSTIC_RECOMMENDATIONS.md`.
