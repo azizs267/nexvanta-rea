@@ -73,8 +73,12 @@ func validAcknowledgements(w ClusterWorkspace,now time.Time) bool {
 }
 
 func ReviewAccountability(w ClusterWorkspace,f FollowupReport,now time.Time) AccountabilityReport {
+ return reviewAccountability(w,f,now,WorkspaceEscalationLimit)
+}
+
+func reviewAccountability(w ClusterWorkspace,f FollowupReport,now time.Time,limit int) AccountabilityReport {
  out:=AccountabilityReport{Status:"invalid_context",Rows:[]AccountabilityRow{},History:[]Acknowledgement{},Limitation:"Reported owner label only. Acknowledgement applies to the latest request and displayed reason set, not evidence generation or verified repair. New request or changed reason set requires review; no notification or task assignment. Only the displayed endpoint queue is actionable."}
- q:=ReviewWorkspaceEscalation(w,f,now)
+ q:=reviewWorkspaceEscalation(w,f,now,limit)
  if q.Status!="review_available"&&q.Status!="no_followup_requests"{return out}
  out.Status=q.Status;out.Revision=len(w.Acknowledgements)
  out.History=append(out.History,w.Acknowledgements...)

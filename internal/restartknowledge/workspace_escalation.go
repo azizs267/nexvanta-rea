@@ -26,6 +26,10 @@ type WorkspaceEscalation struct {
 // ReviewWorkspaceEscalation uses only the validated latest request projection.
 // It does not mutate tasks, dispatch messages or establish an SLA breach.
 func ReviewWorkspaceEscalation(w ClusterWorkspace, f FollowupReport, now time.Time) WorkspaceEscalation {
+ return reviewWorkspaceEscalation(w,f,now,WorkspaceEscalationLimit)
+}
+
+func reviewWorkspaceEscalation(w ClusterWorkspace,f FollowupReport,now time.Time,limit int) WorkspaceEscalation {
  out:=WorkspaceEscalation{Status:"invalid_outcome_context",Items:[]WorkspaceEscalationItem{},Limitation:"Review order only, not severity or an SLA breach. Latest request per endpoint in this workspace. Equal priority uses oldest latest request first. Historical outcomes remain historical; no verified recovery or automatic execution. Up to 20 endpoints displayed."}
  summary:=SummarizeFleetOutcomes([]OutcomeInput{{Workspace:w,Followups:f}},now)
  if summary.Status!="review_available"&&summary.Status!="no_followup_requests"{return out}
@@ -45,7 +49,7 @@ func ReviewWorkspaceEscalation(w ClusterWorkspace, f FollowupReport, now time.Ti
  })
  out.Total=len(items);out.Status="no_followup_requests"
  if out.Total>0{out.Status="review_available"}
- if len(items)>WorkspaceEscalationLimit{out.Omitted=len(items)-WorkspaceEscalationLimit;items=items[:WorkspaceEscalationLimit]}
+ if len(items)>limit{out.Omitted=len(items)-limit;items=items[:limit]}
  out.Items=items
  return out
 }
