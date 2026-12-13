@@ -32,6 +32,7 @@ type ClusterWorkspace struct {
  Reviews []WorkspaceReview `json:"reviews"`
  Acknowledgements []Acknowledgement `json:"acknowledgements,omitempty"`
  CollectionHistory []CollectionEvent `json:"collection_history,omitempty"`
+ AssignmentHistory []AssignmentEvent `json:"assignment_history,omitempty"`
 }
 
 func validWorkspaceKey(source string, code uint32) bool {
@@ -53,7 +54,7 @@ func ValidWorkspace(w ClusterWorkspace, now time.Time) bool {
  }
  if !validAcknowledgements(w,now){return false}
  _,ok:=collectionHistory(w,now)
- return ok
+ return ok&&validAssignmentHistory(w,now)
 }
 
 // ChangeWorkspace consumes current membership checks from the authorized
