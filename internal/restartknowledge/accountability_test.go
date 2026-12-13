@@ -12,19 +12,19 @@ func TestAcknowledgementLifecycle(t *testing.T){
  f:=ReviewFollowups(w,[]FollowupTask{{Device:id,Status:"task_not_retained"}},n)
  r:=ReviewAccountability(w,f,n)
  if r.Status!="review_available"||r.Rows[0].Status!="unacknowledged"||r.Rows[0].Context!="task_or_rule_evidence_gap"{t.Fatal(r)}
- in:=AcknowledgeRequest{0,id,2,r.Rows[0].Context,"team-1"}
+ in:=AcknowledgeRequest{r.Rows[0].EvidenceContext,0,id,2,r.Rows[0].Context,"team-1"}
  next,code:=AcknowledgeEscalation(w,f,in,n)
  if code!=200||len(w.Acknowledgements)!=0||len(next.Acknowledgements)!=1{t.Fatal(code,next)}
  r=ReviewAccountability(next,f,n)
  if r.Revision!=1||r.Rows[0].Status!="acknowledged"||r.Rows[0].Current.Owner!="team-1"{t.Fatal(r)}
  for _,tc:=range []struct{name string;in AcknowledgeRequest;code int}{
   {"stale",in,409},
-  {"duplicate",AcknowledgeRequest{1,id,2,in.Context,"team-1"},409},
-  {"wrong request",AcknowledgeRequest{1,id,3,in.Context,"team-2"},409},
-  {"wrong reason",AcknowledgeRequest{1,id,2,"action_not_reported","team-2"},409},
-  {"bad owner",AcknowledgeRequest{1,id,2,in.Context,"team 2"},422},
-  {"unknown reason",AcknowledgeRequest{1,id,2,"unknown","team-2"},422},
-  {"duplicate reason",AcknowledgeRequest{1,id,2,in.Context+","+in.Context,"team-2"},422},
+  {"duplicate",AcknowledgeRequest{in.EvidenceContext,1,id,2,in.Context,"team-1"},409},
+  {"wrong request",AcknowledgeRequest{in.EvidenceContext,1,id,3,in.Context,"team-2"},409},
+  {"wrong reason",AcknowledgeRequest{in.EvidenceContext,1,id,2,"action_not_reported","team-2"},409},
+  {"bad owner",AcknowledgeRequest{in.EvidenceContext,1,id,2,in.Context,"team 2"},422},
+  {"unknown reason",AcknowledgeRequest{in.EvidenceContext,1,id,2,"unknown","team-2"},422},
+  {"duplicate reason",AcknowledgeRequest{in.EvidenceContext,1,id,2,in.Context+","+in.Context,"team-2"},422},
  }{t.Run(tc.name,func(t *testing.T){v,c:=AcknowledgeEscalation(next,f,tc.in,n);if c!=tc.code||len(v.Acknowledgements)!=1{t.Fatal(c,v)}})}
  in.ExpectedRevision=1;in.Owner="team-2"
  reassigned,c:=AcknowledgeEscalation(next,f,in,n)

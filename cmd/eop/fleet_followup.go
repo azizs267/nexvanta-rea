@@ -1,6 +1,7 @@
 package main
 
 import (
+ "encoding/json"
  "time"
 
  "eop.local/s1lab/internal/restartknowledge"
@@ -49,6 +50,20 @@ func makeWorkspaceFollowups(s State,w restartknowledge.ClusterWorkspace,now time
   }
  }
  out:=restartknowledge.ReviewFollowups(w,tasks,now)
- for i:=range out.Rows{out.Rows[i].SignatureReview=workspaceSignatureReview(s,w,out.Rows[i],now)}
+ for i:=range out.Rows{
+  row:=&out.Rows[i]
+  row.SignatureReview=workspaceSignatureReview(s,w,*row,now)
+  row.EvidenceGeneration=workspaceEvidenceGeneration(s,row.Device,w.Source,now)
+ }
  return out
+}
+
+// Fingerprint only the eligible same-source System snapshot and its receipt.
+// No raw diagnostic data or snapshot digest is exposed by FollowupRow.
+func workspaceEvidenceGeneration(s State,id,source string,now time.Time) string {
+ d,ok:=s.Devices[id]
+ if !ok||d.Disabled||d.ID!=id||!uuidRE.MatchString(id)||d.Reliability==nil||managementDeviceCoverage(d,now)[1]!=source{return ""}
+ b,e:=json.Marshal(d.Reliability)
+ if e!=nil{return ""}
+ return digest(b)
 }

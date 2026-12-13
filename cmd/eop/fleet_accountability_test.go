@@ -19,7 +19,7 @@ func TestFleetAcknowledgementPersistence(t *testing.T){
  report:=workspaceReport(s,sel,n)
  if report.Accountability==nil||report.Accountability.Status!="review_available"||len(report.Accountability.Rows)!=1{t.Fatal(report.Accountability)}
  row:=report.Accountability.Rows[0]
- in:=restartknowledge.AcknowledgeRequest{ExpectedRevision:0,Device:id,RequestRevision:2,Context:row.Context,Owner:"team-1"}
+ in:=restartknowledge.AcknowledgeRequest{ExpectedRevision:0,Device:id,RequestRevision:2,Context:row.Context,EvidenceContext:row.EvidenceContext,Owner:"team-1"}
  next,out,code:=applyFleetAcknowledgement(s,sel,in,n)
  if code!=200||out.Revision!=1||out.Rows[0].Status!="acknowledged"||len(s.ClusterWorkspaces[0].Acknowledgements)!=0{t.Fatal(code,out)}
  if _,_,code=applyFleetAcknowledgement(next,sel,in,n);code!=409{t.Fatal(code)}
@@ -41,7 +41,7 @@ func TestFleetAcknowledgementAuthorization(t *testing.T){
  for _,tc:=range []struct{auth,origin bool;body string;status int}{
   {false,false,`{}`,401},
   {true,true,`{}`,403},
-  {true,false,`{"expected_revision":0,"device_id":"00000000-0000-0000-0000-000000000001","request_revision":2,"reason_context":"task_or_rule_evidence_gap","reported_owner":"team-1"}`,409},
+  {true,false,`{"expected_revision":0,"device_id":"00000000-0000-0000-0000-000000000001","request_revision":2,"reason_context":"task_or_rule_evidence_gap","reported_owner":"team-1","evidence_context":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`,409},
   {true,false,`{"expected_revision":0,"device_id":"00000000-0000-0000-0000-000000000001","request_revision":2,"reason_context":"task_or_rule_evidence_gap","reported_owner":null}`,400},
  }{
   req,e:=http.NewRequest("POST",srv.URL+"/lab/fleet-workspace/synthetic/159/acknowledgement",strings.NewReader(tc.body));if e!=nil{t.Fatal(e)}
@@ -52,4 +52,25 @@ func TestFleetAcknowledgementAuthorization(t *testing.T){
   resp.Body.Close()
   if resp.StatusCode!=tc.status{t.Fatal(tc,resp.StatusCode)}
  }
+}
+
+func TestFleetAcknowledgementEvidenceGeneration(t *testing.T){
+ n:=time.Now().UTC();id:=uuid()
+ w:=restartknowledge.ClusterWorkspace{Source:"synthetic",Code:159,OpenedAt:n,Revision:2,Reviews:[]restartknowledge.WorkspaceReview{{Revision:2,At:n,Device:id,Finding:"follow_up_requested"}}}
+ s:=State{Devices:map[string]Device{id:{ID:id}},ClusterWorkspaces:[]restartknowledge.ClusterWorkspace{w}}
+ sel,_:=restartknowledge.ParseClusterSelector("synthetic","159","")
+ row:=workspaceReport(s,sel,n).Accountability.Rows[0]
+ in:=restartknowledge.AcknowledgeRequest{ExpectedRevision:0,Device:id,RequestRevision:2,Context:row.Context,EvidenceContext:row.EvidenceContext,Owner:"team-1"}
+ next,_,code:=applyFleetAcknowledgement(s,sel,in,n)
+ if code!=200{t.Fatal(code)}
+ at:=n.Add(-time.Minute);c:=uint32(159);e:=unclean(2,at);e.Bugcheck=&c
+ d:=next.Devices[id];d.Reliability=&StoredReliability{ReliabilitySnapshot{id,sourceFixture,n,[]ReliabilityEvent{boot(1,at),e},false},n}
+ next.Devices[id]=d
+ current:=workspaceReport(next,sel,n).Accountability.Rows[0]
+ if current.Status!="review_changed"||current.ChangeReason!="evidence_changed"||current.Context!=row.Context||current.EvidenceContext==row.EvidenceContext{t.Fatal(current)}
+ in.ExpectedRevision=1
+ if _,_,code=applyFleetAcknowledgement(next,sel,in,n);code!=409{t.Fatal(code)}
+ in.EvidenceContext=current.EvidenceContext
+ renewed,out,code:=applyFleetAcknowledgement(next,sel,in,n)
+ if code!=200||out.Rows[0].Status!="acknowledged"||len(renewed.ClusterWorkspaces[0].Acknowledgements)!=2{t.Fatal(code,out)}
 }

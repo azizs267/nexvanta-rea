@@ -19,6 +19,7 @@ type FollowupTask struct {
 }
 
 type FollowupRow struct {
+ EvidenceGeneration string `json:"-"`
  Device string `json:"device_id"`
  RequestedAt time.Time `json:"requested_at"`
  RequestRevision int `json:"request_revision"`

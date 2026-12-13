@@ -352,7 +352,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	case *DiagnosticAssistantRequest:
 		fields = []string{"question", "device_id"}
 	case *restartknowledge.AcknowledgeRequest:
-		fields = []string{"expected_revision", "device_id", "request_revision", "reason_context", "reported_owner"}
+		fields = []string{"expected_revision", "device_id", "request_revision", "reason_context", "reported_owner", "evidence_context"}
 	case *restartknowledge.WorkspaceRequest:
 		fields = []string{"expected_revision", "action", "device_id", "finding"}
 	case *MaintenanceRequest, *MaintenanceFindingRequest:
