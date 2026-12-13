@@ -23,11 +23,13 @@ func TestWorkspaceFollowupContext(t *testing.T){
  s:=State{Devices:map[string]Device{a:{ID:a,MaintenanceTasks:[]MaintenanceTask{task,wrong}},b:{ID:b,MaintenanceTasks:[]MaintenanceTask{wrong}},c:{ID:c,Disabled:true,MaintenanceTasks:[]MaintenanceTask{task}}},ClusterWorkspaces:[]restartknowledge.ClusterWorkspace{w}}
  sel,_:=restartknowledge.ParseClusterSelector("synthetic","159","")
  report:=workspaceReport(s,sel,n)
+ q:=report.Escalation
+ if q==nil||q.Status!="review_available"||q.Total!=3||len(q.Items)!=3||q.Items[0].Priority!="task_or_rule_evidence_gap"{t.Fatal(q)}
  r:=report.Followups
  if r==nil||r.Status!="review_available"||r.Total!=3||r.Investigating!=1||r.Pending!=1||r.Unavailable!=1||r.LaterActivity!=1{t.Fatal(r)}
  for _,row:=range r.Rows{switch row.Device{case a:if row.TaskID!=task.ID||row.Requests!=2||!row.ActivityAfterRequest||row.ActionReview.Status!="no_post_request_action"{t.Fatal(row)};case b:if row.Status!="task_not_retained"||row.TaskID!=""{t.Fatal(row)};case c:if row.Status!="device_unavailable"||row.TaskID!=""{t.Fatal(row)}}}
  var html bytes.Buffer
- if e:=fleetWorkspaceTemplate.Execute(&html,report);e!=nil||!strings.Contains(html.String(),"Coordinated maintenance follow-up")||!strings.Contains(html.String(),"/lab/maintenance-report/"+a){t.Fatal(e,html.String())}
+ if e:=fleetWorkspaceTemplate.Execute(&html,report);e!=nil||!strings.Contains(html.String(),"Prioritized endpoint escalation review")||!strings.Contains(html.String(),"Coordinated maintenance follow-up")||!strings.Contains(html.String(),"/lab/maintenance-report/"+a){t.Fatal(e,html.String())}
  d:=s.Devices[a];d.MaintenanceTasks=append(d.MaintenanceTasks,task);s.Devices[a]=d
  r=workspaceReport(s,sel,n).Followups
  if r.Unavailable!=2||r.Investigating!=0||r.LaterActivity!=0{t.Fatal(r)}

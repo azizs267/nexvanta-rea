@@ -71,6 +71,10 @@ func escalationReasons(c OutcomeCounts) []EscalationReason {
 	return reasons
 }
 
+func escalationRank(kind string) int {
+	return map[string]int{"later_numeric_code": 0, "live_persistent_signal": 1, "historical_persistence": 2, "task_or_rule_evidence_gap": 3, "signature_evidence_gap": 4, "action_not_reported": 5, "observation_pending": 6, "quiet_rule_unverified": 7, "code_absence_unverified": 8}[kind]
+}
+
 // ReviewFleetEscalation prioritizes validated workspace outcome projections.
 // Reasons overlap across the action and signature partitions and are not summed.
 func ReviewFleetEscalation(report FleetOutcomeReport) FleetEscalation {
@@ -97,7 +101,6 @@ func ReviewFleetEscalation(report FleetOutcomeReport) FleetEscalation {
 	if (total > 0) != (report.Status == "review_available") {
 		return out
 	}
-	rank := map[string]int{"later_numeric_code": 0, "live_persistent_signal": 1, "historical_persistence": 2, "task_or_rule_evidence_gap": 3, "signature_evidence_gap": 4, "action_not_reported": 5, "observation_pending": 6, "quiet_rule_unverified": 7, "code_absence_unverified": 8}
 	out.Status = "no_followup_requests"
 	for _, source := range []string{"native", "synthetic"} {
 		s := EscalationSource{Source: source, Items: []EscalationItem{}}
@@ -111,7 +114,7 @@ func ReviewFleetEscalation(report FleetOutcomeReport) FleetEscalation {
 		sort.Slice(s.Items, func(i, j int) bool {
 			a, b := s.Items[i], s.Items[j]
 			if a.Priority != b.Priority {
-				return rank[a.Priority] < rank[b.Priority]
+				return escalationRank(a.Priority) < escalationRank(b.Priority)
 			}
 			if a.Reasons[0].Count != b.Reasons[0].Count {
 				return a.Reasons[0].Count > b.Reasons[0].Count
