@@ -349,7 +349,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "approve_minimized_sharing"}
 	case *DiagnosticAssistantRequest:
 		fields = []string{"question", "device_id"}
-	case *MaintenanceRequest:
+	case *MaintenanceRequest, *MaintenanceFindingRequest:
 		fields = []string{"expected_revision", "action", "assignee", "disposition"}
 	case *SecurityWorkflowRequest:
 		fields = []string{"expected_revision", "action", "assignee", "disposition"}
@@ -382,6 +382,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		}
 		seen[name] = true
 	}
+	if _, ok := v.(*MaintenanceFindingRequest); ok && seen["finding"] { fields=append(fields,"finding") }
 	if len(seen) != len(fields) {
 		fail(w, 400, "required fields mismatch")
 		return false
