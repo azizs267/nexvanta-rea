@@ -29,8 +29,9 @@ func TestFleetCollectionReceiptCorrelation(t *testing.T){
  r=workspaceReport(next,sel,n)
  item:=r.CollectionTracking.Items[0]
  if item.ReceiptReview.Status!="post_request_snapshot_available"||item.Stage!="requested"||r.CollectionTracking.Requested!=1{t.Fatal(item)}
+ if v:=item.EvidenceValidation;v==nil||v.Status!="selected_code_references_available"||v.MatchingBoots!=1||v.PostRequestBoots!=0||v.PostRequestMarkers!=0{t.Fatal(v)}
  var html bytes.Buffer
- if e:=fleetWorkspaceTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Receipt correlation")||!strings.Contains(html.String(),"post_request_snapshot_available"){t.Fatal(e,html.String())}
+ if e:=fleetWorkspaceTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Evidence quality")||!strings.Contains(html.String(),"selected_code_references_available")||!strings.Contains(html.String(),"Receipt correlation")||!strings.Contains(html.String(),"post_request_snapshot_available"){t.Fatal(e,html.String())}
  d.Reliability.Snapshot.Source=sourceWindows
  next.Devices[id]=d
  if v:=workspaceReport(next,sel,n).CollectionTracking.Items[0].ReceiptReview;v.Status!="eligible_snapshot_unavailable"||v.ReceivedAt!=nil{t.Fatal(v)}
