@@ -17,18 +17,20 @@ Scope: PR [#78](https://github.com/rehman2671/nexvanta-rea/pull/78), branch s8.6
 | Endpoint diagnostic report | b120a6ed99e237c8cae1997ff28fcafb22d0baa7 | Implemented |
 | Signature-linked hypothesis extension | 8591a06500a884ece7b4a6d3e9904ac6727daa92 | Core tested, adapter implemented |
 | Selected-code hypothesis evidence | 72d6ed5193236e6be8c99f158693f65443b0cf59 | Core tested, workspace adapter implemented |
-| Hypothesis confirmation and evidence gaps | Commit containing this register update | Core tested, endpoint join implemented |
+| Hypothesis confirmation and evidence gaps | 3895473bcf5c6685555fa205ca3494b902fb0588 | Core tested, endpoint join implemented |
+| Fleet hypothesis evidence gaps | Commit containing this register update | Core tested, fleet adapter implemented |
 
 ## Verification ledger
-- Latest local focused run: Go 1.23.2 Linux, GO111MODULE=off go test -count=1 -v, go vet ./..., go test -race -count=1. 11 test groups / 75 named subtests passed on 16 exact core files. Endpoint join integration test authored, not run.
+- Latest local focused run: Go 1.23.2 Linux, GO111MODULE=off go test -count=1 -v, go vet ./..., go test -race -count=1. 12 test groups / 84 named subtests passed on 18 exact core files. Fleet integration assertions authored, not run.
 - Parent CI #260 (49169242750): failure; regression, native-windows and postgres-inbox each had zero steps executed and empty runner name. Cause not established.
 - CI #261 (49170071117), commit 8591a06500a884ece7b4a6d3e9904ac6727daa92: failure; all three jobs had zero executed steps and empty runner names. Cause unknown.
 - CI #262 (49170828000), commit 72d6ed5193236e6be8c99f158693f65443b0cf59: failure; all three jobs had zero executed steps and empty runner names. Cause unknown.
+- CI #263 (49171620519), commit 3895473bcf5c6685555fa205ca3494b902fb0588: failure; all three jobs had zero executed steps and empty runner names. Cause unknown.
 - Current commit CI: pending at commit creation. Record exact run and conclusion in next tracking update.
 - Direct checkout failed DNS resolution. Full application compilation, integrated tests, PostgreSQL, Windows and release acceptance remain unverified.
 
 ## Next coding work
-Implement a fleet-level hypothesis confirmation gap summary, preserving source/code and endpoint/request isolation, separating missing requirements from tracked pending collections, and counting omitted hypotheses explicitly. Add integration regressions. Keep code, implementation note and tracking register in the same PR for each increment; record verified commit IDs and actual test evidence, not assumed passes.
+Implement targeted confirmation-gap review prioritization by missing evidence kind, deduplicating review opportunities within a workspace without merging requests; reuse existing validated fleet projections to avoid redundant computation. Add integration regressions. Keep code, implementation note and tracking register in the same PR for each increment; record verified commit IDs and actual test evidence, not assumed passes.
 
 ## Release boundaries
 Schema 18 unchanged. No production deployment, agent rollout, or main merge authorized by this increment. Production NO-GO.

@@ -30,14 +30,17 @@ func TestFleetMaintenanceOutcomes(t *testing.T) {
 	if coordination==nil||coordination.Status!="shared_review_available"||coordination.Pending!=2||coordination.SharedGroups!=1||coordination.SharedActions!=2||len(coordination.Groups)!=1||coordination.Groups[0].Device!=id||len(coordination.Groups[0].References)!=2{t.Fatal(coordination)}
 	workload:=r.Workload
 	if workload==nil||workload.Status!="review_available"||workload.Pending!=2||workload.Ready!=2||workload.SharedGroups!=1||workload.SharedActions!=2||workload.Sources[1].NoOwner.Pending!=2{t.Fatal(workload)}
+	gaps:=r.HypothesisGaps
+	if gaps==nil||gaps.Status!="review_available"||gaps.Requests!=2||gaps.DistinctDevices!=1||gaps.Unavailable!=2||gaps.Checks!=0||len(gaps.Workspaces)!=2||gaps.Sources[1].Unavailable!=2{t.Fatal(gaps)}
 	q:=r.MaintenanceEscalation
 	if q==nil||q.Status!="review_available"||len(q.Sources)!=2||q.Sources[1].Total!=2||q.Sources[1].Items[0].Code!=159||q.Sources[1].Items[0].Priority!="signature_evidence_gap"{t.Fatal(q)}
 	raw,e:=json.Marshal(v);if e!=nil||strings.Contains(string(raw),id){t.Fatal(string(raw),e)}
 	var html bytes.Buffer
-	if e:=fleetProactiveTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Fleet investigation workload")||!strings.Contains(html.String(),"Fleet investigation coordination")||!strings.Contains(html.String(),"Fleet investigation readiness")||!strings.Contains(html.String(),"Fleet accountability monitoring")||!strings.Contains(html.String(),"Fleet maintenance outcomes")||!strings.Contains(html.String(),"Fleet maintenance escalation review")||!strings.Contains(html.String(),"/lab/fleet-workspace-report/synthetic/159"){t.Fatal(e,html.String())}
+	if e:=fleetProactiveTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Fleet hypothesis evidence gaps")||!strings.Contains(html.String(),"Fleet investigation workload")||!strings.Contains(html.String(),"Fleet investigation coordination")||!strings.Contains(html.String(),"Fleet investigation readiness")||!strings.Contains(html.String(),"Fleet accountability monitoring")||!strings.Contains(html.String(),"Fleet maintenance outcomes")||!strings.Contains(html.String(),"Fleet maintenance escalation review")||!strings.Contains(html.String(),"/lab/fleet-workspace-report/synthetic/159"){t.Fatal(e,html.String())}
 	s.ClusterWorkspaces=append(s.ClusterWorkspaces,w)
 	r=makeFleetProactive(s,n)
 	v=r.MaintenanceOutcomes
+	if r.HypothesisGaps==nil||r.HypothesisGaps.Status!="invalid_workspace_context"||len(r.HypothesisGaps.Workspaces)!=0{t.Fatal(r.HypothesisGaps)}
 	if r.Workload==nil||r.Workload.Status!="invalid_workspace_context"||len(r.Workload.Sources)!=0{t.Fatal(r.Workload)}
 	if r.Coordination==nil||r.Coordination.Status!="invalid_workspace_context"||len(r.Coordination.Groups)!=0{t.Fatal(r.Coordination)}
 	if r.Readiness==nil||r.Readiness.Status!="invalid_workspace_context"||len(r.Readiness.Workspaces)!=0{t.Fatal(r.Readiness)}
