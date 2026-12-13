@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"sort"
 	"time"
+	"eop.local/s1lab/internal/restartknowledge"
 )
 
 type UnifiedDiagnosticHypothesis struct {
@@ -19,6 +20,7 @@ type UnifiedDiagnosticHypothesis struct {
 }
 
 type DiagnosticHypothesisReport struct {
+	ContextHypotheses *restartknowledge.ContextHypotheses `json:"context_hypotheses,omitempty"`
 	AsOf time.Time `json:"as_of"`
 	DeviceID string `json:"device_id"`
 	Status string `json:"status"`
@@ -77,7 +79,8 @@ func diagnosticHypothesesFromReport(u UnifiedDiagnosticReport) DiagnosticHypothe
 		if a.ReviewPriority!=b.ReviewPriority { return a.ReviewPriority=="first_review" }
 		return false
 	})
-	if len(r.Hypotheses)>0 { r.Status="review_hypotheses_available" }
+	r.ContextHypotheses=makeContextHypotheses(u)
+	if len(r.Hypotheses)>0 || (r.ContextHypotheses!=nil&&r.ContextHypotheses.Total>0) { r.Status="review_hypotheses_available" }
 	return r
 }
 

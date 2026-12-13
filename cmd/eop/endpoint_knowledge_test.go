@@ -37,6 +37,9 @@ func TestEndpointKnowledgeAttemptsAndLaterSignal(t *testing.T) {
 	r:=makeEndpointKnowledge(s,id,now.Add(time.Minute))
 	v:=knowledgeRow(r,"EW-CPU")
 	if len(v.Attempts)!=1 || v.Attempts[0].Outcome!="no_current_signal_unverified" || v.Attempts[0].Verified || !v.SignalAfterNoSignal || !v.CurrentSignal {t.Fatal(v)}
+	if v.Feedback==nil||v.Feedback.Reviewed!=1||v.Feedback.Status!="review_available"||len(v.Feedback.Checks)!=1||v.Feedback.Checks[0].Kind!="later_signal_after_quiet"||v.Feedback.Checks[0].Revision!=3{t.Fatal(v.Feedback)}
+	d=s.Devices[id];d.MaintenanceTasks=append(append([]MaintenanceTask{},d.MaintenanceTasks...),d.MaintenanceTasks[0]);s.Devices[id]=d
+	if v=knowledgeRow(makeEndpointKnowledge(s,id,now.Add(time.Minute)),"EW-CPU");v.Feedback!=nil{t.Fatal("duplicate scope feedback",v.Feedback)}
 }
 func TestEndpointKnowledgePeersAndHistoryValidation(t *testing.T) {
 	n:=time.Now().UTC()
@@ -60,7 +63,7 @@ func TestEndpointKnowledgePeersAndHistoryValidation(t *testing.T) {
 	if v.Peers==nil || v.Peers.Devices!=0 {t.Fatal(v)}
 	d=s.Devices[id];d.MaintenanceTasks[0].History[0].Actor="unknown";s.Devices[id]=d
 	v=knowledgeRow(makeEndpointKnowledge(s,id,now),"EW-CPU")
-	if v.HistoryStatus!="invalid_history" || len(v.Attempts)!=0 || v.Peers!=nil {t.Fatal(v)}
+	if v.HistoryStatus!="invalid_history" || len(v.Attempts)!=0 || v.Peers!=nil || v.Feedback!=nil {t.Fatal(v)}
 }
 func TestEndpointKnowledgePeerGuard(t *testing.T) {
 	n:=time.Now().UTC()

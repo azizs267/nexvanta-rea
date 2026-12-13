@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"sort"
 	"time"
+
+	"eop.local/s1lab/internal/restartknowledge"
 )
 
 const maintenanceTaskLimit = 8
@@ -25,6 +27,8 @@ type MaintenanceEvent struct {
 	Assignee string `json:"assignee,omitempty"`
 	Disposition string `json:"disposition,omitempty"`
 	Outcome string `json:"reassessment_outcome,omitempty"`
+ RestartBaseline *RestartActionBaseline `json:"restart_baseline,omitempty"`
+ Finding *restartknowledge.TechnicianFinding `json:"finding,omitempty"`
 }
 type MaintenanceTask struct {
 	ID string `json:"id"`
@@ -118,6 +122,10 @@ func maintenanceReassessment(d Device,t MaintenanceTask,signals []EarlyWarningSi
 }
 
 func applyMaintenance(s State,deviceID,taskID string,in MaintenanceRequest,now time.Time)(State,MaintenanceTask,int) {
+ return applyMaintenanceFinding(s,deviceID,taskID,in,nil,now)
+}
+
+func applyMaintenanceFinding(s State,deviceID,taskID string,in MaintenanceRequest,kind *string,now time.Time)(State,MaintenanceTask,int) {
 	if !uuidRE.MatchString(deviceID) || !uuidRE.MatchString(taskID) || in.ExpectedRevision<0 {return s,MaintenanceTask{},422}
 	d,ok:=s.Devices[deviceID]
 	if !ok || d.ID!=deviceID {return s,MaintenanceTask{},404}
@@ -125,6 +133,13 @@ func applyMaintenance(s State,deviceID,taskID string,in MaintenanceRequest,now t
 	for i,t:=range d.MaintenanceTasks {
 		if t.ID!=taskID {continue}
 		if t.Revision!=in.ExpectedRevision || t.Revision!=len(t.History) || len(t.History)>=maintenanceHistoryLimit || now.Before(t.OpenedAt) || (len(t.History)>0 && now.Before(t.History[len(t.History)-1].At)) {return s,MaintenanceTask{},409}
+		var finding *restartknowledge.TechnicianFinding
+		if kind!=nil {
+			if in.Action!="record_action"||restartknowledge.FindingStream(t.Opening.Rule,*kind)==""{return s,MaintenanceTask{},422}
+			if _,ok:=knowledgeAttempts(t,now);!ok{return s,MaintenanceTask{},409}
+			finding=captureTechnicianFinding(d,t,*kind,now)
+			if finding==nil{return s,MaintenanceTask{},409}
+		}
 		outcome:=""
 		switch in.Action {
 		case "assign":
@@ -148,8 +163,10 @@ func applyMaintenance(s State,deviceID,taskID string,in MaintenanceRequest,now t
 			t.Stage="investigating";t.ActionAt=nil
 		default:return s,MaintenanceTask{},422
 		}
+		var baseline *RestartActionBaseline
+		if in.Action=="record_action" {baseline=captureRestartActionBaseline(d,t,now)}
 		t.Revision++
-		t.History=append(append([]MaintenanceEvent{},t.History...),MaintenanceEvent{Revision:t.Revision,At:now.UTC(),Actor:"lab-admin",Action:in.Action,Assignee:t.Assignee,Disposition:in.Disposition,Outcome:outcome})
+		t.History=append(append([]MaintenanceEvent{},t.History...),MaintenanceEvent{Revision:t.Revision,At:now.UTC(),Actor:"lab-admin",Action:in.Action,Assignee:t.Assignee,Disposition:in.Disposition,Outcome:outcome,RestartBaseline:baseline,Finding:finding})
 		d.MaintenanceTasks=append([]MaintenanceTask(nil),d.MaintenanceTasks...)
 		d.MaintenanceTasks[i]=t
 		n:=clone(s);n.Devices[deviceID]=d
@@ -181,10 +198,10 @@ func makeMaintenanceReport(s State,deviceID string,now time.Time) MaintenanceRep
 func (a *app) changeMaintenance(w http.ResponseWriter,r *http.Request) {
 	if !a.admin(w,r) {return}
 	if r.Header.Get("Origin")!="" || r.Header.Get("Sec-Fetch-Site")!="" {fail(w,403,"browser mutation not supported");return}
-	var in MaintenanceRequest
+	var in MaintenanceFindingRequest
 	if !decode(w,r,&in) {return}
 	a.s.mu.Lock();defer a.s.mu.Unlock()
-	n,out,code:=applyMaintenance(a.s.s,r.PathValue("id"),r.PathValue("task"),in,time.Now().UTC())
+	n,out,code:=applyMaintenanceFinding(a.s.s,r.PathValue("id"),r.PathValue("task"),in.MaintenanceRequest,in.Finding,time.Now().UTC())
 	if code!=200 {fail(w,code,"maintenance request rejected");return}
 	if a.s.save(n)!=nil {fail(w,503,"maintenance persistence unavailable");return}
 	jsonOut(w,200,out)
@@ -199,7 +216,7 @@ func (a *app) readMaintenance(w http.ResponseWriter,r *http.Request)(Maintenance
 func (a *app) getMaintenance(w http.ResponseWriter,r *http.Request) {
 	if out,ok:=a.readMaintenance(w,r);ok {jsonOut(w,200,out)}
 }
-var maintenanceTemplate=template.Must(template.New("maintenance").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Preventive maintenance review</title><style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:1rem;color:#172337}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.5rem;border-bottom:1px solid #ddd}p{line-height:1.5}</style><a href="/lab/fleet-proactive-report">Fleet proactive review</a> · <a href="/lab/maintenance-tasks">JSON</a><h1>Preventive maintenance review</h1><p>{{.AsOf}} · {{.Status}}</p><p>{{.Limitation}}</p>{{if eq .Status "scan_limit_exceeded"}}<p>Scan skipped; counts unavailable.</p>{{else}}<p>Total {{.Total}} · Proposed {{.Proposed}} · Assigned {{.Assigned}} · Investigating {{.Investigating}} · Awaiting reassessment {{.Awaiting}}</p><p>Persistent {{.Persists}} · No current signal (unverified) {{.NoSignal}} · Unavailable/pending {{.Unavailable}} · Omitted {{.Omitted}}</p><table><tr><th>Endpoint / rule</th><th>Task</th><th>Evidence and next check</th><th>Reassessment</th></tr>{{range .Tasks}}<tr><td><a href="/lab/early-warnings-report/{{.DeviceID}}">{{.DeviceID}}</a> · <a href="/lab/endpoint-knowledge-report/{{.DeviceID}}">Knowledge</a><br>{{.Task.Opening.Rule}} · {{.Task.Opening.SourceClass}}</td><td>{{.Task.ID}}<br>{{.Task.Stage}} · Rev {{.Task.Revision}} · {{.Task.Assignee}}<details><summary>History</summary>{{range .Task.History}}<p>{{.At}} · {{.Action}} · {{.Disposition}} · {{.Outcome}}</p>{{end}}</details></td><td>{{.Task.Opening.Recommendation}}<br>Current signal: {{.CurrentSignal}}</td><td>{{.Reassessment}}</td></tr>{{else}}<tr><td colspan="4">No retained task; not proof of health.</td></tr>{{end}}</table>{{end}}</html>`))
+var maintenanceTemplate=template.Must(template.New("maintenance").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Preventive maintenance review</title><style>body{font:16px system-ui;max-width:1100px;margin:2rem auto;padding:1rem;color:#172337}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.5rem;border-bottom:1px solid #ddd}p{line-height:1.5}</style><a href="/lab/fleet-proactive-report">Fleet proactive review</a> · <a href="/lab/maintenance-tasks">JSON</a><h1>Preventive maintenance review</h1><p>{{.AsOf}} · {{.Status}}</p><p>{{.Limitation}}</p>{{if eq .Status "scan_limit_exceeded"}}<p>Scan skipped; counts unavailable.</p>{{else}}<p>Total {{.Total}} · Proposed {{.Proposed}} · Assigned {{.Assigned}} · Investigating {{.Investigating}} · Awaiting reassessment {{.Awaiting}}</p><p>Persistent {{.Persists}} · No current signal (unverified) {{.NoSignal}} · Unavailable/pending {{.Unavailable}} · Omitted {{.Omitted}}</p><table><tr><th>Endpoint / rule</th><th>Task</th><th>Evidence and next check</th><th>Reassessment</th></tr>{{range .Tasks}}<tr><td><a href="/lab/early-warnings-report/{{.DeviceID}}">{{.DeviceID}}</a> · <a href="/lab/endpoint-knowledge-report/{{.DeviceID}}">Knowledge</a><br>{{.Task.Opening.Rule}} · {{.Task.Opening.SourceClass}}</td><td>{{.Task.ID}}<br>{{.Task.Stage}} · Rev {{.Task.Revision}} · {{.Task.Assignee}}<details><summary>History</summary>{{range .Task.History}}<p>{{.At}} · {{.Action}} · {{.Disposition}} · {{.Outcome}}</p>{{with .Finding}}<p>Operator-reported finding: {{.Kind}} · {{.Source}} {{.Stream}}{{with .CollectedAt}} · Snapshot {{.}}{{end}}{{with .SampleAt}} · Sample {{.}}{{end}}{{if .Records}} · Snapshot record sample {{.Records}}{{end}}. Unverified assertion; references are server-captured context, not proof of inspection.</p>{{end}}{{end}}</details></td><td>{{.Task.Opening.Recommendation}}<br>Current signal: {{.CurrentSignal}}</td><td>{{.Reassessment}}</td></tr>{{else}}<tr><td colspan="4">No retained task; not proof of health.</td></tr>{{end}}</table>{{end}}</html>`))
 func (a *app) maintenancePage(w http.ResponseWriter,r *http.Request) {
 	if out,ok:=a.readMaintenance(w,r);ok {w.Header().Set("Content-Type","text/html; charset=utf-8");_ = maintenanceTemplate.Execute(w,out)}
 }

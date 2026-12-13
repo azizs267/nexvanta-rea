@@ -31,6 +31,7 @@ import (
 	"sync"
 	"time"
 	"eop.local/s1lab/internal/telemetry"
+	"eop.local/s1lab/internal/restartknowledge"
 )
 
 const addr = "127.0.0.1:8443"
@@ -120,6 +121,7 @@ type Device struct {
 	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
 }
 type State struct {
+	ClusterWorkspaces []restartknowledge.ClusterWorkspace `json:"cluster_workspaces,omitempty"`
 	AIPolicy AIPolicy `json:"ai_policy"`
 	AIAudit []AIAuditRecord `json:"ai_audit,omitempty"`
 	SecurityIncidents []SecurityIncident `json:"security_incidents,omitempty"`
@@ -349,7 +351,21 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "approve_minimized_sharing"}
 	case *DiagnosticAssistantRequest:
 		fields = []string{"question", "device_id"}
-	case *MaintenanceRequest:
+	case *restartknowledge.GapDispositionRequest:
+		fields = []string{"expected_revision", "device_id", "request_revision", "target_kind", "review_context", "decision"}
+	case *restartknowledge.ResolutionRequest:
+		fields = []string{"expected_revision", "assignment_revision", "finding_revision", "review_context", "action", "finding"}
+	case *restartknowledge.ExecutionRequest:
+		fields = []string{"expected_revision", "assignment_revision", "action", "finding"}
+	case *restartknowledge.AssignmentRequest:
+		fields = []string{"expected_revision", "action", "device_id", "request_revision", "kind", "action_context", "reported_owner"}
+	case *restartknowledge.CollectionRequest:
+		fields = []string{"expected_revision", "action", "collection_id", "device_id", "request_revision", "kind", "evidence_context"}
+	case *restartknowledge.AcknowledgeRequest:
+		fields = []string{"expected_revision", "device_id", "request_revision", "reason_context", "reported_owner", "evidence_context"}
+	case *restartknowledge.WorkspaceRequest:
+		fields = []string{"expected_revision", "action", "device_id", "finding"}
+	case *MaintenanceRequest, *MaintenanceFindingRequest:
 		fields = []string{"expected_revision", "action", "assignee", "disposition"}
 	case *SecurityWorkflowRequest:
 		fields = []string{"expected_revision", "action", "assignee", "disposition"}
@@ -382,6 +398,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		}
 		seen[name] = true
 	}
+	if _, ok := v.(*MaintenanceFindingRequest); ok && seen["finding"] { fields=append(fields,"finding") }
 	if len(seen) != len(fields) {
 		fail(w, 400, "required fields mismatch")
 		return false
@@ -644,6 +661,17 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("POST /lab/maintenance-tasks/{id}/{task}/workflow", a.changeMaintenance)
 	m.HandleFunc("GET /lab/fleet-proactive", a.getFleetProactive)
 	m.HandleFunc("GET /lab/fleet-proactive-report", a.fleetProactivePage)
+	m.HandleFunc("GET /lab/fleet-cluster/{source}/{code}", a.getFleetClusterDetail)
+	m.HandleFunc("GET /lab/fleet-cluster-report/{source}/{code}", a.fleetClusterDetailPage)
+	m.HandleFunc("GET /lab/fleet-workspace/{source}/{code}", a.getFleetWorkspace)
+	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}", a.changeFleetWorkspace)
+	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}/acknowledgement", a.changeFleetAcknowledgement)
+	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}/collection", a.changeFleetCollectionTracking)
+	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}/assignment", a.changeFleetAssignment)
+	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}/execution", a.changeFleetExecution)
+	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}/resolution", a.changeFleetResolution)
+	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}/gap-disposition", a.changeFleetGapDisposition)
+	m.HandleFunc("GET /lab/fleet-workspace-report/{source}/{code}", a.fleetWorkspacePage)
 	m.HandleFunc("GET /lab/early-warnings/{id}", a.getEarlyWarnings)
 	m.HandleFunc("GET /lab/early-warnings-report/{id}", a.earlyWarningPage)
 	m.HandleFunc("GET /lab/unified-diagnostics-report/{id}", a.unifiedDiagnosticsPage)
