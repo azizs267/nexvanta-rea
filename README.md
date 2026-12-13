@@ -1,3 +1,9 @@
+# Current milestone — S8.6.6 diagnostic evidence quality (candidate)
+
+Stacked on unmerged PR #79. Categorical evidence quality added to restart diagnostic reports; isolated race test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_6_DIAGNOSTIC_EVIDENCE_QUALITY.md`.
+
+---
+
 # Current milestone — S8.6.5 evidence-backed diagnostic recommendations (candidate)
 
 Stacked on unmerged PR #79. Structured evidence requests added to restart diagnostics; focused isolated mapping test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_5_DIAGNOSTIC_RECOMMENDATIONS.md`.
