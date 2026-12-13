@@ -10,3 +10,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.3 candidate: restart recurrence timeline, implementation and regression tests in `cmd/eop/restart_recurrence*.go`; status and scope in `docs/S8_6_3_RESTART_RECURRENCE_TIMELINE.md`. Exact CI pending; do not mark accepted until evidence is available.
 
 - S8.6.3 PR #79 follow-up: evidence-integrity hardening and isolated race tests passed; original Actions run 49175264611 failed with unavailable logs. Full CI pending; merge blocked.
+
+- S8.6.4 candidate stacked on PR #79: evidence-backed review ordering; focused isolated race tests passed. Prior CI 49175770303 failed with no steps/logs available; full CI and merge pending. See `docs/S8_6_4_RESTART_REVIEW_ORDER.md`.
