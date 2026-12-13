@@ -22,10 +22,14 @@ func TestFleetMaintenanceOutcomes(t *testing.T) {
 	r := makeFleetProactive(s,n)
 	v := r.MaintenanceOutcomes
 	if v == nil || v.Status != "review_available" || v.DistinctDevices != 1 || len(v.Workspaces)!=2 || len(v.Sources)!=2 || v.Sources[1].DistinctDevices!=1 || v.Sources[1].Requests!=2 || v.Sources[1].RetainedQuiet!=2 || v.Sources[1].SignatureGap!=2 || v.Workspaces[0].Code!=159 {t.Fatal(v)}
+	q:=r.MaintenanceEscalation
+	if q==nil||q.Status!="review_available"||len(q.Sources)!=2||q.Sources[1].Total!=2||q.Sources[1].Items[0].Code!=159||q.Sources[1].Items[0].Priority!="signature_evidence_gap"{t.Fatal(q)}
 	raw,e:=json.Marshal(v);if e!=nil||strings.Contains(string(raw),id){t.Fatal(string(raw),e)}
 	var html bytes.Buffer
-	if e:=fleetProactiveTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Fleet maintenance outcomes")||!strings.Contains(html.String(),"/lab/fleet-workspace-report/synthetic/159"){t.Fatal(e,html.String())}
+	if e:=fleetProactiveTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Fleet maintenance outcomes")||!strings.Contains(html.String(),"Fleet maintenance escalation review")||!strings.Contains(html.String(),"/lab/fleet-workspace-report/synthetic/159"){t.Fatal(e,html.String())}
 	s.ClusterWorkspaces=append(s.ClusterWorkspaces,w)
-	v=makeFleetProactive(s,n).MaintenanceOutcomes
+	r=makeFleetProactive(s,n)
+	v=r.MaintenanceOutcomes
+	if r.MaintenanceEscalation==nil||r.MaintenanceEscalation.Status!="invalid_outcome_context"||len(r.MaintenanceEscalation.Sources)!=0{t.Fatal(r.MaintenanceEscalation)}
 	if v==nil||v.Status!="invalid_workspace_context"||len(v.Workspaces)!=0{t.Fatal(v)}
 }
