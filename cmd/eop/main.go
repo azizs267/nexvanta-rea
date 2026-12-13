@@ -31,6 +31,7 @@ import (
 	"sync"
 	"time"
 	"eop.local/s1lab/internal/telemetry"
+	"eop.local/s1lab/internal/restartknowledge"
 )
 
 const addr = "127.0.0.1:8443"
@@ -120,6 +121,7 @@ type Device struct {
 	CapacityIncidentHistory []CapacityIncident   `json:"capacity_incident_history,omitempty"`
 }
 type State struct {
+	ClusterWorkspaces []restartknowledge.ClusterWorkspace `json:"cluster_workspaces,omitempty"`
 	AIPolicy AIPolicy `json:"ai_policy"`
 	AIAudit []AIAuditRecord `json:"ai_audit,omitempty"`
 	SecurityIncidents []SecurityIncident `json:"security_incidents,omitempty"`
@@ -349,6 +351,8 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "approve_minimized_sharing"}
 	case *DiagnosticAssistantRequest:
 		fields = []string{"question", "device_id"}
+	case *restartknowledge.WorkspaceRequest:
+		fields = []string{"expected_revision", "action", "device_id", "finding"}
 	case *MaintenanceRequest, *MaintenanceFindingRequest:
 		fields = []string{"expected_revision", "action", "assignee", "disposition"}
 	case *SecurityWorkflowRequest:
@@ -647,6 +651,9 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("GET /lab/fleet-proactive-report", a.fleetProactivePage)
 	m.HandleFunc("GET /lab/fleet-cluster/{source}/{code}", a.getFleetClusterDetail)
 	m.HandleFunc("GET /lab/fleet-cluster-report/{source}/{code}", a.fleetClusterDetailPage)
+	m.HandleFunc("GET /lab/fleet-workspace/{source}/{code}", a.getFleetWorkspace)
+	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}", a.changeFleetWorkspace)
+	m.HandleFunc("GET /lab/fleet-workspace-report/{source}/{code}", a.fleetWorkspacePage)
 	m.HandleFunc("GET /lab/early-warnings/{id}", a.getEarlyWarnings)
 	m.HandleFunc("GET /lab/early-warnings-report/{id}", a.earlyWarningPage)
 	m.HandleFunc("GET /lab/unified-diagnostics-report/{id}", a.unifiedDiagnosticsPage)
