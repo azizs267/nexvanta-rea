@@ -10,6 +10,7 @@ type DiagnosticReportEvidence struct {
 type EndpointDiagnosticReport struct {
  EndpointDiagnosticSummary
  SelectedHypothesis *SelectedHypothesisEvidence `json:"selected_hypothesis_evidence,omitempty"`
+ HypothesisConfirmation *HypothesisConfirmationReport `json:"hypothesis_confirmation,omitempty"`
  TaskStatus string `json:"task_context_status"`
  ActionReview FollowupActionReview `json:"maintenance_action_review"`
  SignatureReview *FollowupSignatureReview `json:"signature_review,omitempty"`
