@@ -29,6 +29,7 @@ type AcknowledgeRequest struct {
  Owner string `json:"reported_owner"`
 }
 type AccountabilityRow struct {
+ Collection *CollectionAdvisor `json:"collection_advisor,omitempty"`
  Delta *EvidenceDelta `json:"evidence_delta,omitempty"`
  Triage *EvidenceTriage `json:"evidence_triage,omitempty"`
  EvidenceContext string `json:"evidence_context"`
@@ -110,6 +111,7 @@ func reviewAccountability(w ClusterWorkspace,f FollowupReport,now time.Time,limi
    default:r.Status="acknowledged";v:=a;r.Current=&v
    }
   }
+  advice:=AdviseFollowupCollection(rows[item.Device],r.Delta);r.Collection=&advice
   out.Rows=append(out.Rows,r)
  }
  return out

@@ -19,6 +19,7 @@ func TestFleetAcknowledgementPersistence(t *testing.T){
  report:=workspaceReport(s,sel,n)
  if report.Accountability==nil||report.Accountability.Status!="review_available"||len(report.Accountability.Rows)!=1{t.Fatal(report.Accountability)}
  row:=report.Accountability.Rows[0]
+ if row.Collection==nil||row.Collection.Status!="system_evidence_unavailable"||len(row.Collection.Items)!=1||row.Collection.Items[0].Kind!="refresh_system"{t.Fatal(row.Collection)}
  in:=restartknowledge.AcknowledgeRequest{ExpectedRevision:0,Device:id,RequestRevision:2,Context:row.Context,EvidenceContext:row.EvidenceContext,Owner:"team-1"}
  next,out,code:=applyFleetAcknowledgement(s,sel,in,n)
  if code!=200||out.Revision!=1||out.Rows[0].Status!="acknowledged"||len(s.ClusterWorkspaces[0].Acknowledgements)!=0{t.Fatal(code,out)}
@@ -29,7 +30,7 @@ func TestFleetAcknowledgementPersistence(t *testing.T){
  report=workspaceReport(restored,sel,n)
  if report.Accountability.Rows[0].Current.Owner!="team-1"{t.Fatal(report)}
  var html bytes.Buffer
- if e:=fleetWorkspaceTemplate.Execute(&html,report);e!=nil||!strings.Contains(html.String(),"Escalation acknowledgement and accountability")||!strings.Contains(html.String(),"team-1"){t.Fatal(e,html.String())}
+ if e:=fleetWorkspaceTemplate.Execute(&html,report);e!=nil||!strings.Contains(html.String(),"Evidence collection recommendations")||!strings.Contains(html.String(),"Escalation acknowledgement and accountability")||!strings.Contains(html.String(),"team-1"){t.Fatal(e,html.String())}
  d:=restored.Devices[id];d.Disabled=true;restored.Devices[id]=d
  in.ExpectedRevision=1;in.Owner="team-2"
  if _,_,code=applyFleetAcknowledgement(restored,sel,in,n);code!=409{t.Fatal(code)}
@@ -69,6 +70,7 @@ func TestFleetAcknowledgementEvidenceGeneration(t *testing.T){
  current:=workspaceReport(next,sel,n).Accountability.Rows[0]
  if current.Status!="review_changed"||current.ChangeReason!="evidence_changed"||current.Context!=row.Context||current.EvidenceContext==row.EvidenceContext{t.Fatal(current)}
  if current.Delta==nil||current.Delta.Status!="changes_observed"||len(current.Delta.Changes)!=1||current.Delta.Changes[0].Kind!="system_snapshot"||current.Delta.Changes[0].Before!="unavailable"||current.Delta.Changes[0].After!="eligible"{t.Fatal(current.Delta)}
+ if current.Collection==nil||current.Collection.Status!="no_additional_requests"||len(current.Collection.Items)!=0{t.Fatal(current.Collection)}
  if current.Triage==nil||current.Triage.Primary!="evidence_availability_change"||current.Triage.Status!="review_available"{t.Fatal(current.Triage)}
  var rendered bytes.Buffer
  if e:=fleetWorkspaceTemplate.Execute(&rendered,workspaceReport(next,sel,n));e!=nil||!strings.Contains(rendered.String(),"Diagnostic change triage")||!strings.Contains(rendered.String(),"Diagnostic evidence delta")||!strings.Contains(rendered.String(),"system_snapshot"){t.Fatal(e,rendered.String())}
