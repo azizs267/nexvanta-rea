@@ -29,11 +29,12 @@ type FleetDiagnosticCluster struct {
 }
 
 type FleetClusterSource struct {
-	Source    string                   `json:"source_class"`
-	Eligible  int                      `json:"eligible_devices"`
-	WithCodes int                      `json:"devices_with_reported_codes"`
-	Total     int                      `json:"cluster_total"`
-	Clusters  []FleetDiagnosticCluster `json:"clusters"`
+	Source        string                   `json:"source_class"`
+	Eligible      int                      `json:"eligible_devices"`
+	WithCodes     int                      `json:"devices_with_reported_codes"`
+	Total         int                      `json:"cluster_total"`
+	Clusters      []FleetDiagnosticCluster `json:"clusters"`
+	Investigation FleetInvestigationQueue  `json:"investigation_queue"`
 }
 
 type FleetClusterReview struct {
@@ -110,6 +111,7 @@ func SummarizeFleetClusters(rows []PeerSignatureInput, excluded int) FleetCluste
 		for _, code := range codes {
 			s.Clusters = append(s.Clusters, summarizeFleetCluster(code, groups[code]))
 		}
+		s.Investigation = ReviewFleetPriority(s)
 		out.Sources = append(out.Sources, s)
 	}
 	return out
