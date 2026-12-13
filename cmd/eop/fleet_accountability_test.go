@@ -1,0 +1,55 @@
+package main
+
+import (
+ "bytes"
+ "encoding/json"
+ "net/http"
+ "strings"
+ "testing"
+ "time"
+
+ "eop.local/s1lab/internal/restartknowledge"
+)
+
+func TestFleetAcknowledgementPersistence(t *testing.T){
+ n:=time.Now().UTC();id:=uuid()
+ w:=restartknowledge.ClusterWorkspace{Source:"synthetic",Code:159,OpenedAt:n,Revision:2,Reviews:[]restartknowledge.WorkspaceReview{{Revision:2,At:n,Device:id,Finding:"follow_up_requested"}}}
+ s:=State{Devices:map[string]Device{id:{ID:id}},ClusterWorkspaces:[]restartknowledge.ClusterWorkspace{w}}
+ sel,_:=restartknowledge.ParseClusterSelector("synthetic","159","")
+ report:=workspaceReport(s,sel,n)
+ if report.Accountability==nil||report.Accountability.Status!="review_available"||len(report.Accountability.Rows)!=1{t.Fatal(report.Accountability)}
+ row:=report.Accountability.Rows[0]
+ in:=restartknowledge.AcknowledgeRequest{ExpectedRevision:0,Device:id,RequestRevision:2,Context:row.Context,Owner:"team-1"}
+ next,out,code:=applyFleetAcknowledgement(s,sel,in,n)
+ if code!=200||out.Revision!=1||out.Rows[0].Status!="acknowledged"||len(s.ClusterWorkspaces[0].Acknowledgements)!=0{t.Fatal(code,out)}
+ if _,_,code=applyFleetAcknowledgement(next,sel,in,n);code!=409{t.Fatal(code)}
+ raw,e:=json.Marshal(next);if e!=nil{t.Fatal(e)}
+ var restored State
+ if json.Unmarshal(raw,&restored)!=nil{t.Fatal("state round trip")}
+ report=workspaceReport(restored,sel,n)
+ if report.Accountability.Rows[0].Current.Owner!="team-1"{t.Fatal(report)}
+ var html bytes.Buffer
+ if e:=fleetWorkspaceTemplate.Execute(&html,report);e!=nil||!strings.Contains(html.String(),"Escalation acknowledgement and accountability")||!strings.Contains(html.String(),"team-1"){t.Fatal(e,html.String())}
+ d:=restored.Devices[id];d.Disabled=true;restored.Devices[id]=d
+ in.ExpectedRevision=1;in.Owner="team-2"
+ if _,_,code=applyFleetAcknowledgement(restored,sel,in,n);code!=409{t.Fatal(code)}
+}
+
+func TestFleetAcknowledgementAuthorization(t *testing.T){
+ dir,_,srv,c,_:=lab(t)
+ pw,e:=read(dir,"admin-password");if e!=nil{t.Fatal(e)}
+ for _,tc:=range []struct{auth,origin bool;body string;status int}{
+  {false,false,`{}`,401},
+  {true,true,`{}`,403},
+  {true,false,`{"expected_revision":0,"device_id":"00000000-0000-0000-0000-000000000001","request_revision":2,"reason_context":"task_or_rule_evidence_gap","reported_owner":"team-1"}`,409},
+  {true,false,`{"expected_revision":0,"device_id":"00000000-0000-0000-0000-000000000001","request_revision":2,"reason_context":"task_or_rule_evidence_gap","reported_owner":null}`,400},
+ }{
+  req,e:=http.NewRequest("POST",srv.URL+"/lab/fleet-workspace/synthetic/159/acknowledgement",strings.NewReader(tc.body));if e!=nil{t.Fatal(e)}
+  req.Header.Set("Content-Type","application/json")
+  if tc.auth{req.SetBasicAuth("lab-admin",string(pw))}
+  if tc.origin{req.Header.Set("Origin","https://example.invalid")}
+  resp,e:=c.Do(req);if e!=nil{t.Fatal(e)}
+  resp.Body.Close()
+  if resp.StatusCode!=tc.status{t.Fatal(tc,resp.StatusCode)}
+ }
+}
