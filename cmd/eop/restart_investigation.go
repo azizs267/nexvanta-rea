@@ -22,6 +22,7 @@ type RestartInvestigationReport struct {
  EvidenceQuality RestartEvidenceQuality `json:"evidence_quality"`
  History RestartHistoryComparison `json:"history_comparison"`
  Spacing RestartSpacingReview `json:"spacing_review"`
+ Summary RestartExecutiveSummary `json:"executive_summary"`
  Limitation string `json:"limitation"`
 }
 type RestartBootDossier struct{
@@ -50,7 +51,7 @@ func makeRestartInvestigation(d Device,u UnifiedDiagnosticReport,now time.Time)*
   Limitation:"Bounded candidate associations, not confirmed reboot counts or root cause. Boot observation is not failure onset. Context is not causal evidence; no inference of security compromise, power failure or hardware fault. No automated remediation."}
  r.History=restartHistoryComparison(nil,time.Time{})
  r.Spacing=restartSpacingReview(r.History)
- defer func(){r.EvidenceQuality=restartEvidenceQuality(r)}()
+ defer func(){r.EvidenceQuality=restartEvidenceQuality(r);r.Summary=restartExecutiveSummary(r)}()
  for _,c:=range u.Coverage{if c.Stream=="system"{r.SourceClass=c.Status;break}}
  if (r.SourceClass!="native"&&r.SourceClass!="synthetic")||d.Reliability==nil{return r}
  snapshot:=d.Reliability.Snapshot

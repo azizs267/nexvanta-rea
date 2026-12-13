@@ -20,3 +20,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.7 candidate stacked on PR #79: bounded historical interval comparison, system-event/JSON/HTML integration test added; isolated tests and race detector passed. Prior run 49177384489 failed. Full CI pending; see `docs/S8_6_7_HISTORICAL_FAILURE_COMPARISON.md`.
 
 - S8.6.8 candidate stacked on PR #79: observed recurrence spacing comparison; isolated race test passed, integration test added but not executed locally. Prior CI 49178051545 failed. See `docs/S8_6_8_RECURRENCE_SPACING.md`.
+
+- S8.6.9 candidate stacked on PR #79: consolidated diagnostic summary, isolated race test passed; full integration test added, not run locally. Prior CI 49178425463 failed; acceptance pending. See `docs/S8_6_9_CONSOLIDATED_DIAGNOSTIC_REPORT.md`.

@@ -1,3 +1,9 @@
+# Current milestone — S8.6.9 consolidated restart diagnostic summary (candidate)
+
+Stacked on unmerged PR #79. Versioned evidence-aware executive summary added; isolated race test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_9_CONSOLIDATED_DIAGNOSTIC_REPORT.md`.
+
+---
+
 # Current milestone — S8.6.8 observed recurrence spacing (candidate)
 
 Stacked on unmerged PR #79. Same-code interval range comparison added; isolated Go race test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_8_RECURRENCE_SPACING.md`.
