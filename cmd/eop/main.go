@@ -351,6 +351,8 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 		fields = []string{"expected_revision", "approve_minimized_sharing"}
 	case *DiagnosticAssistantRequest:
 		fields = []string{"question", "device_id"}
+	case *restartknowledge.ResolutionRequest:
+		fields = []string{"expected_revision", "assignment_revision", "finding_revision", "review_context", "action", "finding"}
 	case *restartknowledge.ExecutionRequest:
 		fields = []string{"expected_revision", "assignment_revision", "action", "finding"}
 	case *restartknowledge.AssignmentRequest:
@@ -665,6 +667,7 @@ func (a *app) routes() http.Handler {
 	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}/collection", a.changeFleetCollectionTracking)
 	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}/assignment", a.changeFleetAssignment)
 	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}/execution", a.changeFleetExecution)
+	m.HandleFunc("POST /lab/fleet-workspace/{source}/{code}/resolution", a.changeFleetResolution)
 	m.HandleFunc("GET /lab/fleet-workspace-report/{source}/{code}", a.fleetWorkspacePage)
 	m.HandleFunc("GET /lab/early-warnings/{id}", a.getEarlyWarnings)
 	m.HandleFunc("GET /lab/early-warnings-report/{id}", a.earlyWarningPage)
