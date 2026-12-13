@@ -12,6 +12,7 @@ type PeerSignatureInput struct {
  ReviewedFinding bool
  PersistentFinding bool
  GapFinding bool
+ Configuration *PeerConfiguration
 }
 
 type PeerSignatureGroup struct {
@@ -21,6 +22,7 @@ type PeerSignatureGroup struct {
  PersistentFindingPeers int `json:"peers_with_persistent_reviewed_findings"`
  GapFindingPeers int `json:"peers_with_reported_evidence_gaps"`
  HistoryUnavailablePeers int `json:"peers_without_valid_history"`
+ Configuration ConfigurationContext `json:"configuration"`
 }
 
 type PeerSignatureReview struct {
@@ -34,7 +36,7 @@ type PeerSignatureReview struct {
 }
 
 func EmptyPeerSignatureReview(status string) PeerSignatureReview {
- return PeerSignatureReview{Status:status,Groups:[]PeerSignatureGroup{},Limitation:"Same-source numeric stop codes from eligible bounded boot dossiers only. Peer history counts refer to reviewed restart-task findings, not findings linked to that code. Counts do not establish common cause, repair effectiveness, independent failures, or health. Groups overlap; no peer identities or raw evidence are returned."}
+ return PeerSignatureReview{Status:status,Groups:[]PeerSignatureGroup{},Limitation:"Same-source numeric stop codes from eligible bounded boot dossiers only. Peer history counts refer to reviewed restart-task findings, not findings linked to that code. Counts do not establish common cause, repair effectiveness, independent failures, or health. Groups overlap; no peer identities or peer-only software registrations are returned."}
 }
 
 // ComparePeerSignatures accepts at most one eligible observation per device.
@@ -52,6 +54,7 @@ func ComparePeerSignatures(target PeerSignatureInput, peers []PeerSignatureInput
  for _,p:=range peers{if !valid(p)||seen[p.Device]{return out};seen[p.Device]=true}
  out.Source=target.Source;out.Excluded=excluded
  groups:=map[uint32]*PeerSignatureGroup{}
+ configurations:=map[uint32][]*PeerConfiguration{}
  for _,code:=range target.Codes{groups[code]=&PeerSignatureGroup{Code:code}}
  if len(groups)==0{out.Status="no_target_signature";return out}
  for _,p:=range peers{
@@ -60,6 +63,7 @@ func ComparePeerSignatures(target PeerSignatureInput, peers []PeerSignatureInput
   matched:=map[uint32]bool{}
   for _,code:=range p.Codes{
    g:=groups[code];if g==nil||matched[code]{continue};matched[code]=true;g.Peers++
+   configurations[code]=append(configurations[code],p.Configuration)
    if !p.HistoryAvailable{g.HistoryUnavailablePeers++}
    if p.ReviewedFinding{g.ReviewedFindingPeers++}
    if p.PersistentFinding{g.PersistentFindingPeers++}
@@ -67,7 +71,7 @@ func ComparePeerSignatures(target PeerSignatureInput, peers []PeerSignatureInput
   }
   if len(matched)>0{out.Matched++}
  }
- for _,g:=range groups{out.Groups=append(out.Groups,*g)}
+ for code,g:=range groups{g.Configuration=compareConfiguration(target.Configuration,configurations[code]);out.Groups=append(out.Groups,*g)}
  sort.Slice(out.Groups,func(i,j int)bool{return out.Groups[i].Code<out.Groups[j].Code})
  out.Status="no_matching_peer_observed_unverified"
  if out.Compared==0{out.Status="peer_evidence_unavailable"}

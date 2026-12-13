@@ -52,3 +52,29 @@ func TestPeerSignatureScanLimit(t *testing.T){
  r:=makePeerSignatureReview(s,id,n)
  if r==nil||r.Status!="scan_limit_exceeded"||len(r.Groups)!=0{t.Fatal(r)}
 }
+
+func TestPeerConfigurationCoverage(t *testing.T){
+ n:=time.Now().UTC()
+ makeDevice:=func()Device{
+  id:=uuid();at:=n.Add(-10*time.Minute);code:=uint32(159)
+  e:=unclean(2,at);e.Bugcheck=&code
+  return Device{ID:id,Reliability:&StoredReliability{ReliabilitySnapshot{id,sourceFixture,n,[]ReliabilityEvent{boot(1,at),e},false},n},
+   Inventory:&StoredInventory{InventorySnapshot{id,sourceFixture,n,8,16<<30,256<<30},n},
+   Drivers:&StoredDrivers{DriverSnapshot{id,sourceFixture,n,true,[]DriverTuple{{"oem1.inf","1.2"}}},n},
+   Software:&StoredSoftware{SoftwareSnapshot{id,sourceFixture,n,true,[]SoftwareTuple{{"Editor","Vendor","1.2"}}},n}}
+ }
+ target,peer:=makeDevice(),makeDevice()
+ s:=State{Devices:map[string]Device{target.ID:target,peer.ID:peer}}
+ r:=makeEndpointKnowledge(s,target.ID,n)
+ if r.PeerSignatures==nil||len(r.PeerSignatures.Groups)!=1{t.Fatal(r.PeerSignatures)}
+ c:=r.PeerSignatures.Groups[0].Configuration
+ if c.InventoryCompared!=1||c.SameProfile!=1||c.SoftwareCompared!=1||c.SharedTotal!=1||c.DriverEligiblePeers!=1{t.Fatal(c)}
+ var b bytes.Buffer
+ if e:=endpointKnowledgeTemplate.Execute(&b,r);e!=nil||!strings.Contains(b.String(),"Configuration context")||!strings.Contains(b.String(),"Editor"){t.Fatal(e,b.String())}
+ peer.Inventory.Snapshot.Source=inventoryWindows
+ peer.Software.Snapshot.Complete=false
+ peer.Drivers.Snapshot.CollectedAt=n.Add(-25*time.Hour)
+ s.Devices[peer.ID]=peer
+ c=makePeerSignatureReview(s,target.ID,n).Groups[0].Configuration
+ if c.InventoryCompared!=0||c.SoftwareCompared!=0||c.SharedTotal!=0||c.DriverEligiblePeers!=0{t.Fatal(c)}
+}

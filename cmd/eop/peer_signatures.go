@@ -19,6 +19,7 @@ func peerSignatureInput(d Device,id string,now time.Time)(restartknowledge.PeerS
  rows,ok:=restartBaselineRows(report,at.Add(-24*time.Hour-time.Nanosecond),at)
  if !ok{return out,false}
  for _,r:=range rows{out.Codes=append(out.Codes,r.Code)}
+ out.Configuration=peerConfiguration(d,q,out.Source)
  // Count only reviewed assertions from a unique valid restart task. No
  // assumption is made that its findings concerned a current stop code.
  if len(d.MaintenanceTasks)>maintenanceTaskLimit{return out,true}
@@ -61,4 +62,20 @@ func makePeerSignatureReview(s State,id string,now time.Time)*restartknowledge.P
  }
  out:=restartknowledge.ComparePeerSignatures(target,peers,excluded)
  return &out
+}
+
+// No driver INF tuple comparison: aliases are machine-local. The existing
+// coverage gate checks each snapshot independently and matches the System source.
+func peerConfiguration(d Device,q [6]string,source string)*restartknowledge.PeerConfiguration{
+ out:=&restartknowledge.PeerConfiguration{}
+ if d.Disabled||(source!="native"&&source!="synthetic"){return out}
+ if q[3]==source&&d.Inventory!=nil{
+  v:=d.Inventory.Snapshot
+  out.Inventory=&restartknowledge.ResourceProfile{CPUs:v.VisibleLogicalCPUs,RAM:v.OSVisibleRAMBytes,Volume:v.OSVolumeCallerTotalBytes}
+ }
+ if q[5]==source&&d.Software!=nil{
+  for _,v:=range d.Software.Snapshot.Software{out.Software=append(out.Software,restartknowledge.SoftwareRegistration{Name:v.Name,Publisher:v.Publisher,Version:v.Version})}
+ }
+ out.DriverAvailable=q[4]==source&&d.Drivers!=nil
+ return out
 }
