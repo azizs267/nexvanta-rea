@@ -42,6 +42,11 @@ type ContextHypotheses struct {
 const ContextHypothesisLimit = 32
 
 func ReviewContextHypotheses(in HypothesisContextInput) ContextHypotheses {
+ return reviewContextHypotheses(in,0)
+}
+
+// Filter before applying the display limit, but validate all input records.
+func reviewContextHypotheses(in HypothesisContextInput,selected uint32) ContextHypotheses {
  invalid:=ContextHypotheses{Status:"invalid_context",Source:in.Source,Items:[]ContextHypothesis{},Limitation:"Review directions only, not causes or probabilities. Repeated numeric codes and temporal context do not identify a failed component. Prior resource or application markers precede boot observation, not necessarily failure onset. Reported maintenance is unverified. Missing context does not establish absence or recovery."}
  if in.Source!="native"&&in.Source!="synthetic"{return invalid}
  if !in.Resolved{invalid.Status="association_or_coverage_unavailable";return invalid}
@@ -54,6 +59,7 @@ func ReviewContextHypotheses(in HypothesisContextInput) ContextHypotheses {
  }
  out:=invalid;out.Status="no_context_hypotheses"
  add:=func(kind string,code uint32,records []uint64,rev int,check string){
+  if selected!=0&&code!=selected{return}
   ids:=append([]uint64{},records...);sort.Slice(ids,func(i,j int)bool{return ids[i]<ids[j]})
   out.Items=append(out.Items,ContextHypothesis{kind,code,ids,rev,check})
  }

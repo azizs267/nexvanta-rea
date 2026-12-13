@@ -5,10 +5,15 @@ import "eop.local/s1lab/internal/restartknowledge"
 // Reuse validated boot, temporal and maintenance projections. No new
 // correlation across devices, sources or different numeric signatures.
 func makeContextHypotheses(u UnifiedDiagnosticReport)*restartknowledge.ContextHypotheses{
+ in,ok:=contextHypothesisInput(u);if !ok{return nil}
+ out:=restartknowledge.ReviewContextHypotheses(in);return &out
+}
+
+func contextHypothesisInput(u UnifiedDiagnosticReport)(restartknowledge.HypothesisContextInput,bool){
  r:=u.RestartInvestigation
- if r==nil||u.Status=="device_disabled"||u.Status=="evidence_unavailable"{return nil}
+ if r==nil||u.Status=="device_disabled"||u.Status=="evidence_unavailable"{return restartknowledge.HypothesisContextInput{},false}
  in:=restartknowledge.HypothesisContextInput{Source:r.SourceClass,Resolved:(r.Status=="candidate_review"||r.Status=="repeated_unexpected_candidates")&&len(r.UnassignedRecords)==0}
- finish:=func()*restartknowledge.ContextHypotheses{out:=restartknowledge.ReviewContextHypotheses(in);return &out}
+ finish:=func()(restartknowledge.HypothesisContextInput,bool){return in,true}
  if !in.Resolved{return finish()}
  if r.SourceClass!="native"&&r.SourceClass!="synthetic"{return finish()}
  codes:=map[uint64]uint32{}
