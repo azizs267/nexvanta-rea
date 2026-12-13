@@ -16,7 +16,7 @@ func TestFleetAccountability(t *testing.T){
  f:=ReviewFollowups(w,tasks,n)
  a:=ReviewAccountability(w,f,n)
  // Acknowledged request 1, changed reason for request 2, unacknowledged 3.
- w.Acknowledgements=[]Acknowledgement{{a.Rows[0].EvidenceContext,1,id(1),2,a.Rows[0].Context,"team-1",n},{"",2,id(2),3,"action_not_reported","team-2",n}}
+ w.Acknowledgements=[]Acknowledgement{{nil,a.Rows[0].EvidenceContext,1,id(1),2,a.Rows[0].Context,"team-1",n},{nil,"",2,id(2),3,"action_not_reported","team-2",n}}
  other:=w;other.Source="synthetic";other.Code=292
  other.Acknowledgements=append([]Acknowledgement{},w.Acknowledgements...);other.Acknowledgements[0].EvidenceContext=evidenceContext(other,f.Rows[0])
  in:=[]OutcomeInput{{other,f},{w,f}}

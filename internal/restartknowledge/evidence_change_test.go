@@ -30,7 +30,7 @@ func TestAcknowledgementEvidenceChanges(t *testing.T){
   stale.EvidenceContext=r.Rows[0].EvidenceContext
   if w,c:=AcknowledgeEscalation(next,v,stale,n);c!=200||ReviewAccountability(w,v,n).Rows[0].Status!="acknowledged"{t.Fatal(c,w)}
  })}
- legacy:=next;legacy.Acknowledgements=append([]Acknowledgement{},next.Acknowledgements...);legacy.Acknowledgements[0].EvidenceContext=""
+ legacy:=next;legacy.Acknowledgements=append([]Acknowledgement{},next.Acknowledgements...);legacy.Acknowledgements[0].EvidenceContext="";legacy.Acknowledgements[0].Baseline=nil
  if r:=ReviewAccountability(legacy,f,n);r.Rows[0].ChangeReason!="legacy_evidence_context_unavailable"||r.Rows[0].Current!=nil{t.Fatal(r)}
  legacy.Acknowledgements[0].EvidenceContext="bad"
  if ValidWorkspace(legacy,n){t.Fatal("invalid fingerprint accepted")}

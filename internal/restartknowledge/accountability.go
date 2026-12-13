@@ -11,6 +11,7 @@ var ownerLabel = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
 
 // Acknowledgements record operator assertions, not authenticated ownership.
 type Acknowledgement struct {
+ Baseline *EvidenceBaseline `json:"evidence_baseline,omitempty"`
  EvidenceContext string `json:"evidence_context,omitempty"`
  Revision int `json:"revision"`
  Device string `json:"device_id"`
@@ -28,6 +29,7 @@ type AcknowledgeRequest struct {
  Owner string `json:"reported_owner"`
 }
 type AccountabilityRow struct {
+ Delta *EvidenceDelta `json:"evidence_delta,omitempty"`
  EvidenceContext string `json:"evidence_context"`
  ChangeReason string `json:"change_reason,omitempty"`
  Device string `json:"device_id"`
@@ -71,6 +73,7 @@ func validAcknowledgements(w ClusterWorkspace,now time.Time) bool {
   if a.Revision!=i+1||a.At.Before(prev)||a.At.After(now)||!ownerLabel.MatchString(a.Owner)||!validAckContext(a.Context)||(a.EvidenceContext!=""&&!evidenceContextRE.MatchString(a.EvidenceContext))||a.RequestRevision<2||a.RequestRevision>w.Revision{return false}
   r:=w.Reviews[a.RequestRevision-2]
   if r.Finding!="follow_up_requested"||r.Device!=a.Device||a.At.Before(r.At){return false}
+  if !validEvidenceBaseline(w,a){return false}
   prev=a.At
  }
  return true
@@ -95,6 +98,7 @@ func reviewAccountability(w ClusterWorkspace,f FollowupReport,now time.Time,limi
   r.EvidenceContext=evidenceContext(w,rows[item.Device])
   if r.EvidenceContext==""{return AccountabilityReport{Status:"invalid_context",Rows:[]AccountabilityRow{},History:[]Acknowledgement{}}}
   if a,ok:=latest[item.Device];ok{
+   delta:=CompareEvidenceDelta(w,a,rows[item.Device]);r.Delta=&delta
    r.Status="review_changed"
    switch {
    case a.RequestRevision!=r.RequestRevision:r.ChangeReason="request_changed"
@@ -115,11 +119,16 @@ func AcknowledgeEscalation(w ClusterWorkspace,f FollowupReport,in AcknowledgeReq
  if report.Status!="review_available"||report.Revision!=in.ExpectedRevision||report.Revision>=AccountabilityLimit{return w,409}
  for _,r:=range report.Rows{
   if r.Device!=in.Device{continue}
-  if r.RequestRevision!=in.RequestRevision||r.Context!=in.Context||r.EvidenceContext!=in.EvidenceContext||(r.Current!=nil&&r.Current.Owner==in.Owner){return w,409}
+  if r.RequestRevision!=in.RequestRevision||r.Context!=in.Context||r.EvidenceContext!=in.EvidenceContext||(r.Current!=nil&&r.Current.Owner==in.Owner&&r.Current.Baseline!=nil){return w,409}
   next:=w
-  next.Acknowledgements=append(append([]Acknowledgement{},w.Acknowledgements...),Acknowledgement{EvidenceContext:r.EvidenceContext,Revision:report.Revision+1,Device:in.Device,RequestRevision:in.RequestRevision,Context:in.Context,Owner:in.Owner,At:now.UTC()})
+  next.Acknowledgements=append(append([]Acknowledgement{},w.Acknowledgements...),Acknowledgement{Baseline:captureEvidenceBaseline(followupRowForDevice(f,r.Device)),EvidenceContext:r.EvidenceContext,Revision:report.Revision+1,Device:in.Device,RequestRevision:in.RequestRevision,Context:in.Context,Owner:in.Owner,At:now.UTC()})
   if !ValidWorkspace(next,now){return w,409}
   return next,200
  }
  return w,409
+}
+
+func followupRowForDevice(f FollowupReport,device string) FollowupRow {
+ for _,r:=range f.Rows{if r.Device==device{return r}}
+ return FollowupRow{}
 }

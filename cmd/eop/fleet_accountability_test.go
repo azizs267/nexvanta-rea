@@ -68,6 +68,9 @@ func TestFleetAcknowledgementEvidenceGeneration(t *testing.T){
  next.Devices[id]=d
  current:=workspaceReport(next,sel,n).Accountability.Rows[0]
  if current.Status!="review_changed"||current.ChangeReason!="evidence_changed"||current.Context!=row.Context||current.EvidenceContext==row.EvidenceContext{t.Fatal(current)}
+ if current.Delta==nil||current.Delta.Status!="changes_observed"||len(current.Delta.Changes)!=1||current.Delta.Changes[0].Kind!="system_snapshot"||current.Delta.Changes[0].Before!="unavailable"||current.Delta.Changes[0].After!="eligible"{t.Fatal(current.Delta)}
+ var rendered bytes.Buffer
+ if e:=fleetWorkspaceTemplate.Execute(&rendered,workspaceReport(next,sel,n));e!=nil||!strings.Contains(rendered.String(),"Diagnostic evidence delta")||!strings.Contains(rendered.String(),"system_snapshot"){t.Fatal(e,rendered.String())}
  in.ExpectedRevision=1
  if _,_,code=applyFleetAcknowledgement(next,sel,in,n);code!=409{t.Fatal(code)}
  in.EvidenceContext=current.EvidenceContext
