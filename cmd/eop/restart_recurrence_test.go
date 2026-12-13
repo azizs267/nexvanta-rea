@@ -10,7 +10,7 @@ import (
 func TestRestartRecurrenceTimeline(t *testing.T) {
  n:=time.Date(2026,12,14,0,0,0,0,time.UTC)
  makeBoot:=func(id uint64, mins int, code uint32) RestartBootDossier {
-  return RestartBootDossier{At:n.Add(time.Duration(mins)*time.Minute),Classification:"bugcheck_associated",BootRecords:[]uint64{id},SignatureStatus:"single_reported_code",Signatures:[]RestartSignatureReview{{Code:code}}}
+  return RestartBootDossier{At:n.Add(time.Duration(mins)*time.Minute),Classification:"bugcheck_associated",BootRecords:[]uint64{id},BugcheckRecords:[]uint64{id+100},SignatureStatus:"single_reported_code",Signatures:[]RestartSignatureReview{{Code:code,RecordIDs:[]uint64{id+100}}}}
  }
  a,b,c:=makeBoot(1,0,0x9f),makeBoot(2,10,0x9f),makeBoot(3,30,0x9f)
  r:=&RestartInvestigationReport{Status:"candidate_review",Boots:[]RestartBootDossier{c,a,b}}
@@ -19,7 +19,7 @@ func TestRestartRecurrenceTimeline(t *testing.T) {
  r.RecurrenceIntervals=x
  var html bytes.Buffer
  if err:=unifiedDiagnosticTemplate.Execute(&html,UnifiedDiagnosticReport{RestartInvestigation:r});err!=nil || !strings.Contains(html.String(),"600 seconds"){t.Fatal(err,html.String())}
- b.Signatures=[]RestartSignatureReview{{Code:0x124}}
+ b.Signatures=[]RestartSignatureReview{{Code:0x124,RecordIDs:[]uint64{102}}}
  r.Boots=[]RestartBootDossier{a,b,c}
  if len(restartRecurrenceIntervals(r))!=0 {t.Fatal("bridged different signature")}
  b.SignatureStatus="multiple_reported_codes_unresolved"

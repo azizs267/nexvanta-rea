@@ -1,6 +1,6 @@
 # Current milestone — S8.6.3 restart recurrence timeline (candidate)
 
-S8.6.2 merged PR #29 at c009655d988b00b578774ecf8279957a5932c162. S8.6.3 adds evidence-linked adjacent same-signature boot spacing to diagnostic reports. Exact CI pending; schema 18 unchanged; production NO-GO. See `docs/S8_6_3_RESTART_RECURRENCE_TIMELINE.md`.
+S8.6.2 merged PR #29 at c009655d988b00b578774ecf8279957a5932c162. S8.6.3 adds evidence-linked adjacent same-signature boot spacing to diagnostic reports. Initial PR CI failed with unavailable logs; evidence-integrity hardening and isolated focused race tests completed. Full CI pending; schema 18 unchanged; production NO-GO. See `docs/S8_6_3_RESTART_RECURRENCE_TIMELINE.md`.
 
 ---
 

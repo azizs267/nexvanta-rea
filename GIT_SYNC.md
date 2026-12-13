@@ -8,3 +8,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 
 - S8.6.2 merged: PR #29, main `c009655d988b00b578774ecf8279957a5932c162`.
 - S8.6.3 candidate: restart recurrence timeline, implementation and regression tests in `cmd/eop/restart_recurrence*.go`; status and scope in `docs/S8_6_3_RESTART_RECURRENCE_TIMELINE.md`. Exact CI pending; do not mark accepted until evidence is available.
+
+- S8.6.3 PR #79 follow-up: evidence-integrity hardening and isolated race tests passed; original Actions run 49175264611 failed with unavailable logs. Full CI pending; merge blocked.
