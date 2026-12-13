@@ -30,6 +30,7 @@ type DiagnosticFeedback struct {
  Status string `json:"status"`
  Reviewed int `json:"reviewed"`
  Dispositions []DispositionFeedback `json:"dispositions"`
+ Findings *FindingReview `json:"finding_review,omitempty"`
  Total int `json:"total_checks"`
  Truncated bool `json:"truncated"`
  Checks []FeedbackCheck `json:"checks"`

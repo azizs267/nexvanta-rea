@@ -27,8 +27,11 @@ func TestMaintenanceFindingWorkflow(t *testing.T){
  if code!=200{t.Fatal(code)}
  attempts,ok:=knowledgeAttempts(v,n)
  if !ok||len(attempts)!=1||attempts[0].Finding==nil||attempts[0].Verified{t.Fatal(attempts)}
+ report:=makeEndpointKnowledge(s,id,n)
+ row:=knowledgeRow(report,"EW-CPU")
+ if row.Feedback==nil||row.Feedback.Findings==nil||row.Feedback.Findings.Status!="review_available"||row.Feedback.Findings.WithFinding!=1||len(row.Feedback.Findings.Categories)!=1||row.Feedback.Findings.Categories[0].Kind!=kind||row.Feedback.Findings.Categories[0].Inconclusive!=1{t.Fatal(row.Feedback)}
  var b bytes.Buffer
- if e:=endpointKnowledgeTemplate.Execute(&b,makeEndpointKnowledge(s,id,n));e!=nil||!strings.Contains(b.String(),"resource_evidence_reviewed")||!strings.Contains(b.String(),"Operator-reported finding"){t.Fatal(e,b.String())}
+ if e:=endpointKnowledgeTemplate.Execute(&b,report);e!=nil||!strings.Contains(b.String(),"resource_evidence_reviewed")||!strings.Contains(b.String(),"Operator-reported finding")||!strings.Contains(b.String(),"Reviewed finding context"){t.Fatal(e,b.String())}
  d:=s.Devices[id];d.Performance.Snapshot.Source=performanceWindows
  if f:=captureTechnicianFinding(d,v,kind,n);f!=nil{t.Fatal(f)}
  gap:="evidence_gap_reported"
