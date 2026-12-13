@@ -9,12 +9,16 @@ import (
 // Reuse current follow-up and validated readiness projections without
 // constructing complete per-endpoint activity and resolution reports.
 func makeFleetHypothesisGaps(s State,now time.Time) restartknowledge.FleetHypothesisGaps {
+ _,readiness,ok:=makeFleetInvestigationInputs(s,now)
+ return makeFleetHypothesisGapsFromInputs(s,readiness,ok,now)
+}
+
+func makeFleetHypothesisGapsFromInputs(s State,projections []restartknowledge.ReadinessInput,ok bool,now time.Time) restartknowledge.FleetHypothesisGaps {
  invalid:=restartknowledge.EmptyFleetHypothesisGaps("invalid_workspace_context")
- if _,ok:=workspaceIndex(s,restartknowledge.ClusterSelector{},now);!ok{return invalid}
+ if !ok{return invalid}
  inputs:=[]restartknowledge.GapWorkspaceInput{}
- for _,w:=range s.ClusterWorkspaces{
-  f:=makeWorkspaceFollowups(s,w,now)
-  t:=makeCollectionTrackingReport(s,w,f,now)
+ for _,projection:=range projections{
+  w,f,t:=projection.Workspace,projection.Followups,projection.Tracking
   readiness:=restartknowledge.ReviewInvestigationReadiness(w,f,t,now)
   if readiness.Status=="invalid_context"{return invalid}
   endpoints:=map[string]*restartknowledge.EndpointDiagnosticReport{}

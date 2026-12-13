@@ -44,6 +44,7 @@ type FleetHypothesisGaps struct {
  HypothesisGapCounts
  Sources []HypothesisGapSource `json:"sources"`
  Workspaces []HypothesisGapWorkspace `json:"workspaces"`
+ Queue *HypothesisGapQueue `json:"review_queue,omitempty"`
  Limitation string `json:"limitation"`
 }
 func EmptyFleetHypothesisGaps(status string) FleetHypothesisGaps {
@@ -111,6 +112,9 @@ func SummarizeFleetHypothesisGaps(inputs []GapWorkspaceInput) FleetHypothesisGap
  out.DistinctDevices=len(all)
  for _,source:=range []string{"native","synthetic"}{s:=sources[source];s.DistinctDevices=len(devices[source]);out.Sources=append(out.Sources,*s)}
  sort.Slice(out.Workspaces,func(i,j int)bool{a,b:=out.Workspaces[i],out.Workspaces[j];if a.Source!=b.Source{return a.Source<b.Source};if a.Invalid+a.Unavailable!=b.Invalid+b.Unavailable{return a.Invalid+a.Unavailable>b.Invalid+b.Unavailable};if a.Checks!=b.Checks{return a.Checks>b.Checks};return a.Code<b.Code})
+ queue:=buildHypothesisGapQueue(inputs)
+ if queue.Checks!=out.Checks||queue.ContextReviews!=out.Invalid+out.Unavailable+out.Absent{return invalid}
+ out.Queue=&queue
  if out.Requests>0{out.Status="review_available"}
  return out
 }
