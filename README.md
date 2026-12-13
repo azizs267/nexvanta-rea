@@ -1,3 +1,9 @@
+# Current candidate — S8.6.3 evidence-prioritized diagnostics
+
+See [implementation status](docs/S8_6_3_IMPLEMENTATION_STATUS.md) and [development tracking register](docs/S8_6_3_DEVELOPMENT_TRACKING.md) for current code, commit lineage, test evidence and open acceptance gates. PR #78 remains unmerged; production NO-GO.
+
+---
+
 # Current milestone — S8.4.4 historical incident knowledge (candidate)
 
 S8.4.3c a59389337f1b24716c2387cd9efc8ee851d22bcd passed cumulative CI (Actions 47642516138); main fast-forwarded. Schema 18 adds immutable first eligible post-action outcomes and tenant-scoped incident history. No verified fixes, peer correlation, production UI or deployment. See `docs/S8_4_4_INCIDENT_KNOWLEDGE.md`. Exact CI pending; production NO-GO remains.
