@@ -18,6 +18,7 @@ type GapDispositionReport struct {
  Current int `json:"current_decisions"`
  Pending int `json:"decisions_pending"`
  Omitted int `json:"omitted_opportunities"`
+ DecisionCounts *GapDecisionCounts `json:"decision_counts,omitempty"`
  Rows []GapDispositionRow `json:"rows"`
  Noncurrent []GapDispositionEvent `json:"noncurrent_decisions"`
  History []GapDispositionEvent `json:"history"`
@@ -70,8 +71,13 @@ func ReviewGapDispositions(w ClusterWorkspace,f FollowupReport,report WorkspaceD
  sort.Slice(out.Noncurrent,func(i,j int)bool{return out.Noncurrent[i].Revision<out.Noncurrent[j].Revision})
  sort.Slice(out.Rows,func(i,j int)bool{a,b:=out.Rows[i],out.Rows[j];if a.Review.rank!=b.Review.rank{return a.Review.rank<b.Review.rank};if a.Review.Checks!=b.Review.Checks{return a.Review.Checks>b.Review.Checks};if a.Device!=b.Device{return a.Device<b.Device};return a.Kind<b.Kind})
  out.Total=len(out.Rows)
+ counts:=GapDecisionCounts{Total:out.Total,Pending:out.Pending,Noncurrent:len(out.Noncurrent),History:len(out.History)}
+ for _,v:=range out.Rows{if v.Current!=nil&&!counts.record(v.Current.Decision){return invalid}}
  if out.Total>0{out.Status="review_available"}
  if out.Total>HypothesisGapQueueLimit{out.Omitted=out.Total-HypothesisGapQueueLimit;out.Rows=out.Rows[:HypothesisGapQueueLimit]}
+ counts.Omitted=out.Omitted
+ if !validGapDecisionCounts(counts)||counts.current()!=out.Current||counts.current()+counts.Noncurrent!=len(active){return invalid}
+ out.DecisionCounts=&counts
  return out
 }
 

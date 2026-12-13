@@ -31,6 +31,7 @@ type HypothesisGapCounts struct {
 type HypothesisGapWorkspace struct {
  Source string `json:"source_class"`
  Code uint32 `json:"code"`
+ Opportunities int `json:"review_opportunities"`
  HypothesisGapCounts
 }
 type HypothesisGapSource struct {
@@ -64,11 +65,12 @@ func SummarizeFleetHypothesisGaps(inputs []GapWorkspaceInput) FleetHypothesisGap
  seen:=map[workspaceKey]bool{};all:=map[string]bool{}
  sources:=map[string]*HypothesisGapSource{"native":{Source:"native"},"synthetic":{Source:"synthetic"}}
  devices:=map[string]map[string]bool{"native":{},"synthetic":{}}
+ opportunityTotal:=0
  for _,w:=range inputs{
   key:=workspaceKey{w.Source,w.Code};src:=sources[w.Source]
   if src==nil||w.Code==0||seen[key]||len(w.Endpoints)>64{return invalid};seen[key]=true
   row:=HypothesisGapWorkspace{Source:w.Source,Code:w.Code}
-  local:=map[string]bool{};revisions:=map[int]bool{};collections:=map[int]collectionKey{};linked:=map[collectionKey]HypothesisConfirmationCheck{}
+  local:=map[string]bool{};revisions:=map[int]bool{};collections:=map[int]collectionKey{};linked:=map[collectionKey]HypothesisConfirmationCheck{};manualDevices:=map[string]bool{}
   for _,e:=range w.Endpoints{
    r:=e.Confirmation
    if !reportDeviceID.MatchString(e.Device)||local[e.Device]||e.RequestRevision<2||e.RequestRevision>65||revisions[e.RequestRevision]||r.Source!=w.Source||r.Code!=w.Code||r.OmittedHypotheses<0||r.OmittedHypotheses>32||len(r.Rows)>ContextHypothesisLimit+2{return invalid}
@@ -95,7 +97,7 @@ func SummarizeFleetHypothesisGaps(inputs []GapWorkspaceInput) FleetHypothesisGap
       switch c.ReportedStage{case "requested","receipt_reported","review_reported","gap_reported":default:return invalid}
      }else if c.ReportedStage!=""{return invalid}
      switch c.Status{
-     case "manual_confirmation_required":if expected!=""||c.CollectionID!=0||c.ReadinessStatus!=""{return invalid};row.Manual++
+     case "manual_confirmation_required":if expected!=""||c.CollectionID!=0||c.ReadinessStatus!=""{return invalid};row.Manual++;manualDevices[e.Device]=true
      case "no_current_collection_requirement":if expected==""||c.CollectionID!=0||c.ReadinessStatus!=""{return invalid};row.Missing++
      case "confirmation_evidence_pending":
       if expected==""{return invalid};if c.CollectionID==0{if c.ReadinessStatus!="not_requested"{return invalid};row.Unrequested++}else{switch c.ReadinessStatus{case "endpoint_unavailable","manual_review_required","awaiting_eligible_snapshot","validation_unavailable","association_unresolved","selected_marker_unavailable":default:return invalid};row.TrackedPending++}
@@ -107,13 +109,14 @@ func SummarizeFleetHypothesisGaps(inputs []GapWorkspaceInput) FleetHypothesisGap
    }
    if r.Checks!=count||r.BoundedContext!=bounded{return invalid};row.Checks+=count
   }
+  row.Opportunities=len(linked)+len(manualDevices)+row.Invalid+row.Unavailable+row.Absent;opportunityTotal+=row.Opportunities
   row.Collections=len(collections);addGapCounts(&src.HypothesisGapCounts,row.HypothesisGapCounts);addGapCounts(&out.HypothesisGapCounts,row.HypothesisGapCounts);out.Workspaces=append(out.Workspaces,row)
  }
  out.DistinctDevices=len(all)
  for _,source:=range []string{"native","synthetic"}{s:=sources[source];s.DistinctDevices=len(devices[source]);out.Sources=append(out.Sources,*s)}
  sort.Slice(out.Workspaces,func(i,j int)bool{a,b:=out.Workspaces[i],out.Workspaces[j];if a.Source!=b.Source{return a.Source<b.Source};if a.Invalid+a.Unavailable!=b.Invalid+b.Unavailable{return a.Invalid+a.Unavailable>b.Invalid+b.Unavailable};if a.Checks!=b.Checks{return a.Checks>b.Checks};return a.Code<b.Code})
  queue:=buildHypothesisGapQueue(inputs)
- if queue.Checks!=out.Checks||queue.ContextReviews!=out.Invalid+out.Unavailable+out.Absent{return invalid}
+ if queue.Total!=opportunityTotal||queue.Checks!=out.Checks||queue.ContextReviews!=out.Invalid+out.Unavailable+out.Absent{return invalid}
  out.Queue=&queue
  if out.Requests>0{out.Status="review_available"}
  return out

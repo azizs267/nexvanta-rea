@@ -33,15 +33,34 @@ func TestFleetMaintenanceOutcomes(t *testing.T) {
 	gaps:=r.HypothesisGaps
 	if gaps==nil||gaps.Status!="review_available"||gaps.Requests!=2||gaps.DistinctDevices!=1||gaps.Unavailable!=2||gaps.Checks!=0||len(gaps.Workspaces)!=2||gaps.Sources[1].Unavailable!=2{t.Fatal(gaps)}
 	if gaps.Queue==nil||gaps.Queue.Total!=2||gaps.Queue.ContextReviews!=2||gaps.Queue.Checks!=0||gaps.Queue.Items[0].Kind!="review_coverage"{t.Fatal(gaps.Queue)}
+	if r.GapDecisions==nil||r.GapDecisions.Status!="review_available"||r.GapDecisions.Total!=2||r.GapDecisions.Pending!=2||r.GapDecisions.History!=0{t.Fatal(r.GapDecisions)}
 	q:=r.MaintenanceEscalation
 	if q==nil||q.Status!="review_available"||len(q.Sources)!=2||q.Sources[1].Total!=2||q.Sources[1].Items[0].Code!=159||q.Sources[1].Items[0].Priority!="signature_evidence_gap"{t.Fatal(q)}
 	raw,e:=json.Marshal(v);if e!=nil||strings.Contains(string(raw),id){t.Fatal(string(raw),e)}
 	var html bytes.Buffer
-	if e:=fleetProactiveTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Targeted hypothesis evidence review queue")||!strings.Contains(html.String(),"Fleet hypothesis evidence gaps")||!strings.Contains(html.String(),"Fleet investigation workload")||!strings.Contains(html.String(),"Fleet investigation coordination")||!strings.Contains(html.String(),"Fleet investigation readiness")||!strings.Contains(html.String(),"Fleet accountability monitoring")||!strings.Contains(html.String(),"Fleet maintenance outcomes")||!strings.Contains(html.String(),"Fleet maintenance escalation review")||!strings.Contains(html.String(),"/lab/fleet-workspace-report/synthetic/159"){t.Fatal(e,html.String())}
+	if e:=fleetProactiveTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Fleet evidence gap decision monitoring")||!strings.Contains(html.String(),"Targeted hypothesis evidence review queue")||!strings.Contains(html.String(),"Fleet hypothesis evidence gaps")||!strings.Contains(html.String(),"Fleet investigation workload")||!strings.Contains(html.String(),"Fleet investigation coordination")||!strings.Contains(html.String(),"Fleet investigation readiness")||!strings.Contains(html.String(),"Fleet accountability monitoring")||!strings.Contains(html.String(),"Fleet maintenance outcomes")||!strings.Contains(html.String(),"Fleet maintenance escalation review")||!strings.Contains(html.String(),"/lab/fleet-workspace-report/synthetic/159"){t.Fatal(e,html.String())}
+	sel:=restartknowledge.ClusterSelector{Source:"synthetic",Code:159}
+	workspace:=workspaceReport(s,sel,n)
+	if workspace.GapDispositions==nil||len(workspace.GapDispositions.Rows)!=1{t.Fatal(workspace.GapDispositions)}
+	decision:=restartknowledge.GapDispositionRequest{ExpectedRevision:0,GapDispositionTarget:workspace.GapDispositions.Rows[0].GapDispositionTarget,Decision:"deferred_review"}
+	next,_,status:=applyFleetGapDisposition(s,sel,decision,n)
+	if status!=200{t.Fatal(status)}
+	updated:=makeFleetProactive(next,n)
+	if updated.GapDecisions==nil||updated.GapDecisions.Total!=2||updated.GapDecisions.Pending!=1||updated.GapDecisions.Deferred!=1||updated.GapDecisions.History!=1||updated.HypothesisGaps.Queue.Total!=2{t.Fatal(updated.GapDecisions)}
+	persisted,err:=json.Marshal(next);if err!=nil{t.Fatal(err)}
+	var restored State;if err=json.Unmarshal(persisted,&restored);err!=nil{t.Fatal(err)}
+	updated=makeFleetProactive(restored,n)
+	if updated.GapDecisions==nil||updated.GapDecisions.Deferred!=1{t.Fatal(updated.GapDecisions)}
+	later:=n.Add(time.Second)
+	restored.ClusterWorkspaces[1].Revision++
+	restored.ClusterWorkspaces[1].Reviews=append(restored.ClusterWorkspaces[1].Reviews,restartknowledge.WorkspaceReview{Revision:3,At:later,Device:id,Finding:"follow_up_requested"})
+	updated=makeFleetProactive(restored,later)
+	if updated.GapDecisions==nil||updated.GapDecisions.Total!=2||updated.GapDecisions.Pending!=2||updated.GapDecisions.Deferred!=0||updated.GapDecisions.Noncurrent!=1||updated.HypothesisGaps.Queue.Total!=2{t.Fatal(updated.GapDecisions)}
 	s.ClusterWorkspaces=append(s.ClusterWorkspaces,w)
 	r=makeFleetProactive(s,n)
 	v=r.MaintenanceOutcomes
 	if r.HypothesisGaps==nil||r.HypothesisGaps.Status!="invalid_workspace_context"||len(r.HypothesisGaps.Workspaces)!=0{t.Fatal(r.HypothesisGaps)}
+	if r.GapDecisions==nil||r.GapDecisions.Status!="invalid_workspace_context"||len(r.GapDecisions.Workspaces)!=0{t.Fatal(r.GapDecisions)}
 	if r.Workload==nil||r.Workload.Status!="invalid_workspace_context"||len(r.Workload.Sources)!=0{t.Fatal(r.Workload)}
 	if r.Coordination==nil||r.Coordination.Status!="invalid_workspace_context"||len(r.Coordination.Groups)!=0{t.Fatal(r.Coordination)}
 	if r.Readiness==nil||r.Readiness.Status!="invalid_workspace_context"||len(r.Readiness.Workspaces)!=0{t.Fatal(r.Readiness)}
