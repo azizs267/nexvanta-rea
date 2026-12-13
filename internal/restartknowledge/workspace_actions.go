@@ -30,6 +30,10 @@ type WorkspaceActionPlan struct {
 // Actions are review suggestions, not executable jobs. Earlier gates apply
 // only to the same endpoint's latest follow-up request.
 func PlanReadinessActions(r InvestigationReadiness) WorkspaceActionPlan {
+ return planReadinessActions(r,WorkspaceActionLimit)
+}
+
+func planReadinessActions(r InvestigationReadiness,limit int) WorkspaceActionPlan {
  invalid:=WorkspaceActionPlan{Status:"invalid_context",Items:[]WorkspaceAction{},Limitation:"Advisory review order only. Dependencies apply within one endpoint and latest request. No automatic collection, task mutation, root-cause verdict or verified recovery. Supported requirements are omitted; no pending requirements does not establish health."}
  if r.Total!=len(r.Items)||r.Pending<0||r.Supported<0||r.Total>WorkspaceReviewLimit*CollectionAdviceLimit+CollectionHistoryLimit||r.Pending+r.Supported!=r.Total{return invalid}
  switch r.Status{
@@ -78,7 +82,7 @@ func PlanReadinessActions(r InvestigationReadiness) WorkspaceActionPlan {
  }
  sort.Slice(items,func(i,j int)bool{a,b:=items[i],items[j];if a.Status!=b.Status{return a.Status=="review_first"};return less(a,b)})
  if out.Total>0{out.Status="review_available"}
- if len(items)>WorkspaceActionLimit{out.Omitted=len(items)-WorkspaceActionLimit;items=items[:WorkspaceActionLimit]}
+ if len(items)>limit{out.Omitted=len(items)-limit;items=items[:limit]}
  out.Items=items
  return out
 }
