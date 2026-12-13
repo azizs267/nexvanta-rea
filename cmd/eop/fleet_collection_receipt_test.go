@@ -30,8 +30,9 @@ func TestFleetCollectionReceiptCorrelation(t *testing.T){
  item:=r.CollectionTracking.Items[0]
  if item.ReceiptReview.Status!="post_request_snapshot_available"||item.Stage!="requested"||r.CollectionTracking.Requested!=1{t.Fatal(item)}
  if v:=item.EvidenceValidation;v==nil||v.Status!="selected_code_references_available"||v.MatchingBoots!=1||v.PostRequestBoots!=0||v.PostRequestMarkers!=0{t.Fatal(v)}
+ if r.Readiness==nil||r.Readiness.Status!="bounded_requirements_supported"||r.Readiness.Supported!=1||r.Readiness.Pending!=0||r.Readiness.Items[0].Stage!="requested"{t.Fatal(r.Readiness)}
  var html bytes.Buffer
- if e:=fleetWorkspaceTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Evidence quality")||!strings.Contains(html.String(),"selected_code_references_available")||!strings.Contains(html.String(),"Receipt correlation")||!strings.Contains(html.String(),"post_request_snapshot_available"){t.Fatal(e,html.String())}
+ if e:=fleetWorkspaceTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Investigation readiness")||!strings.Contains(html.String(),"supported_for_bounded_review")||!strings.Contains(html.String(),"Evidence quality")||!strings.Contains(html.String(),"selected_code_references_available")||!strings.Contains(html.String(),"Receipt correlation")||!strings.Contains(html.String(),"post_request_snapshot_available"){t.Fatal(e,html.String())}
  d.Reliability.Snapshot.Source=sourceWindows
  next.Devices[id]=d
  if v:=workspaceReport(next,sel,n).CollectionTracking.Items[0].ReceiptReview;v.Status!="eligible_snapshot_unavailable"||v.ReceivedAt!=nil{t.Fatal(v)}
