@@ -29,6 +29,7 @@ func TestEvidenceDelta(t *testing.T){
   {"task revision",func(r *FollowupRow){r.TaskRevision=4;r.ActionReview.ActionRevision=4},"task_revision","3","4"},
   {"selected count",func(r *FollowupRow){r.SignatureReview=&FollowupSignatureReview{Status:"later_cluster_code_observed",MatchingObservations:2}},"selected_code_observation_count","1","2"},
   {"signature unavailable",func(r *FollowupRow){r.SignatureReview=&FollowupSignatureReview{Status:"later_evidence_unavailable"}},"selected_code_status","later_cluster_code_observed","later_evidence_unavailable"},
+  {"signature count unavailable",func(r *FollowupRow){r.SignatureReview=&FollowupSignatureReview{Status:"later_evidence_unavailable"}},"selected_code_observation_count","1","unavailable"},
   {"rule outcome",func(r *FollowupRow){r.Reassessment="no_current_signal_unverified";r.ActionReview.Outcome=r.Reassessment;r.ActionReview.Status="no_signal_unverified"},"action_outcome","signal_persists","no_current_signal_unverified"},
  }{t.Run(tc.name,func(t *testing.T){v:=f;v.Rows=append([]FollowupRow{},f.Rows...);tc.change(&v.Rows[0]);row:=ReviewAccountability(restored,v,n).Rows[0];if row.Status!="review_changed"||row.Delta.Status!="changes_observed"||row.Delta.Code!=159{t.Fatal(row)};found:=false;for _,d:=range row.Delta.Changes{if d.Kind==tc.kind&&d.Before==tc.before&&d.After==tc.after{found=true}};if !found{t.Fatal(row.Delta)}})}
  f.Rows[0].SignatureReview.MatchingObservations=3

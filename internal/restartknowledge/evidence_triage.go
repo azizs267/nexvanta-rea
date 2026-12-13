@@ -28,6 +28,13 @@ func TriageEvidenceDelta(d EvidenceDelta) EvidenceTriage {
  }
  flags:=map[string]bool{}
  seen:=map[string]bool{}
+ boundaryChanged:=false
+ for _,c:=range d.Changes{
+  switch c.Kind{case "request_revision","task_identity","action_revision","action_time","review_time","action_basis":boundaryChanged=true}
+ }
+ eligibleSignatureStatus:=func(s string)bool{return s=="later_cluster_code_observed"||s=="no_cluster_code_observed_unverified"}
+ comparableCounts:=!boundaryChanged
+ for _,c:=range d.Changes{if c.Kind=="selected_code_status"&&(!eligibleSignatureStatus(c.Before)||!eligibleSignatureStatus(c.After)){comparableCounts=false}}
  for _,c:=range d.Changes{
   if seen[c.Kind]||c.Before==c.After{return out};seen[c.Kind]=true
   switch c.Kind{
@@ -42,10 +49,10 @@ func TriageEvidenceDelta(d EvidenceDelta) EvidenceTriage {
    before,e1:=strconv.Atoi(c.Before);after,e2:=strconv.Atoi(c.After)
    if c.Before!="unavailable"&&(e1!=nil||before<0||before>MaxSignatures)||c.After!="unavailable"&&(e2!=nil||after<0||after>MaxSignatures){return out}
    flags["signature_observation_change"]=true
-   if c.After=="unavailable"{flags["evidence_degradation"]=true}else if e1==nil&&e2==nil&&after>before{flags["selected_code_count_increased"]=true}
+   if c.After=="unavailable"{flags["evidence_degradation"]=true}else if c.Before=="unavailable"{flags["evidence_availability_change"]=true}else if comparableCounts&&e1==nil&&e2==nil&&after>before{flags["selected_code_count_increased"]=true}
   case "selected_code_status":
    flags["signature_observation_change"]=true
-   switch c.After{case "not_available","baseline_unavailable","later_evidence_unavailable","record_identity_overlap_unresolved","invalid_signature_context","cluster_code_not_in_baseline":flags["evidence_degradation"]=true;case "later_cluster_code_observed","no_cluster_code_observed_unverified":default:return out}
+   switch c.After{case "not_available","baseline_unavailable","later_evidence_unavailable","record_identity_overlap_unresolved","invalid_signature_context","cluster_code_not_in_baseline":flags["evidence_degradation"]=true;case "later_cluster_code_observed","no_cluster_code_observed_unverified":if !eligibleSignatureStatus(c.Before){flags["evidence_availability_change"]=true};default:return out}
   case "request_revision":flags["request_change"]=true
   case "task_context":
    flags["maintenance_context_change"]=true

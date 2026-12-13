@@ -12,19 +12,6 @@ type EvidenceBaseline struct {
  Generation string `json:"system_generation,omitempty"`
 }
 
-type EvidenceDeltaItem struct {
- Kind string `json:"kind"`
- Before string `json:"before"`
- After string `json:"after"`
-}
-
-type EvidenceDelta struct {
- Status string `json:"status"`
- Code uint32 `json:"selected_code"`
- Changes []EvidenceDeltaItem `json:"changes"`
- Limitation string `json:"limitation"`
-}
-
 func captureEvidenceBaseline(r FollowupRow) *EvidenceBaseline {
  b:=&EvidenceBaseline{Row:r,Generation:r.EvidenceGeneration}
  b.Row.EvidenceGeneration=""
@@ -78,8 +65,7 @@ func CompareEvidenceDelta(w ClusterWorkspace,a Acknowledgement,r FollowupRow) Ev
  add("action_time",stamp(old.ActionReview.ActionAt),stamp(r.ActionReview.ActionAt))
  add("review_time",stamp(old.ActionReview.ReviewedAt),stamp(r.ActionReview.ReviewedAt))
  add("action_outcome",old.ActionReview.Outcome,r.ActionReview.Outcome)
- signature:=func(v *FollowupSignatureReview)(string,string){if v==nil{return "not_available","unavailable"};return v.Status,number(v.MatchingObservations)}
- bs,bn:=signature(old.SignatureReview);cs,cn:=signature(r.SignatureReview)
+ bs,bn:=signatureDeltaObservation(old.SignatureReview);cs,cn:=signatureDeltaObservation(r.SignatureReview)
  add("selected_code_status",bs,cs)
  add("selected_code_observation_count",bn,cn)
  if len(out.Changes)>0{out.Status="changes_observed"}else if a.EvidenceContext!=evidenceContext(w,r){out.Status="other_projection_change"}
