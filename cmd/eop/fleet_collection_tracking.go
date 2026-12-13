@@ -19,7 +19,7 @@ func applyFleetCollectionTracking(s State,sel restartknowledge.ClusterSelector,i
  next:=s
  next.ClusterWorkspaces=append([]restartknowledge.ClusterWorkspace{},s.ClusterWorkspaces...)
  next.ClusterWorkspaces[i]=changed
- out:=restartknowledge.ReviewCollectionTracking(changed,f,now)
+ out:=makeCollectionTrackingReport(next,changed,f,now)
  return next,&out,200
 }
 

@@ -26,6 +26,7 @@ type CollectionEvent struct {
 }
 
 type TrackedCollection struct {
+ ReceiptReview *CollectionReceiptReview `json:"receipt_review,omitempty"`
  CollectionID int `json:"collection_id"`
  Device string `json:"device_id"`
  RequestRevision int `json:"request_revision"`
