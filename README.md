@@ -1,3 +1,9 @@
+# Current milestone — S8.6.16 investigation evidence checklist (candidate)
+
+Stacked on unmerged PR #79. Consolidated current/historical evidence checklist added; isolated race test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_16_INVESTIGATION_EVIDENCE_CHECKLIST.md`.
+
+---
+
 # Current milestone — S8.6.15 historical evidence guidance (candidate)
 
 Stacked on unmerged PR #79. Historical outcome-driven evidence checks added; two isolated race tests passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_15_HISTORICAL_EVIDENCE_GUIDANCE.md`.
