@@ -1,3 +1,9 @@
+# Current milestone — S8.6.10 authorized diagnostic report export (candidate)
+
+Stacked on unmerged PR #79. Read-only lab admin JSON attachment with existing diagnostic evidence and consolidated summary added. Isolated writer test passed; full authorization integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_10_DIAGNOSTIC_REPORT_EXPORT.md`.
+
+---
+
 # Current milestone — S8.6.9 consolidated restart diagnostic summary (candidate)
 
 Stacked on unmerged PR #79. Versioned evidence-aware executive summary added; isolated race test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_9_CONSOLIDATED_DIAGNOSTIC_REPORT.md`.
