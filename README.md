@@ -1,3 +1,9 @@
+# Current milestone — S8.6.17 retained investigation progress (candidate)
+
+Stacked on unmerged PR #79. Active restart incident lifecycle projection added; isolated race test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_17_INVESTIGATION_PROGRESS.md`.
+
+---
+
 # Current milestone — S8.6.16 investigation evidence checklist (candidate)
 
 Stacked on unmerged PR #79. Consolidated current/historical evidence checklist added; isolated race test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_16_INVESTIGATION_EVIDENCE_CHECKLIST.md`.
