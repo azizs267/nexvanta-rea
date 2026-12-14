@@ -1,3 +1,9 @@
+# Current milestone — S8.6.23 diagnostic evidence propagation (candidate)
+
+Stacked on unmerged PR #79. Invalid System evidence no longer supports update associations in either channel; three isolated race tests passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_23_DIAGNOSTIC_EVIDENCE_PROPAGATION.md`.
+
+---
+
 # Current milestone — S8.6.22 diagnostic warning consistency (candidate)
 
 Stacked on unmerged PR #79. Reproduced shared restart warning inconsistency fixed; two isolated race tests and eleven named subtests passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_22_DIAGNOSTIC_CONSISTENCY_HARDENING.md`.

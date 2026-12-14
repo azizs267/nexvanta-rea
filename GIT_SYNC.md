@@ -48,3 +48,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.21 candidate stacked on PR #79: fail-closed correlation for malformed event identities/timestamps; eight failing regression cases before correction, eight passing after correction (isolated race test); full dossier integration test not run locally. Prior CI 49388624246 failed. See `docs/S8_6_21_EVIDENCE_INTEGRITY_HARDENING.md`.
 
 - S8.6.22 candidate stacked on PR #79: shared repeated restart flag suppressed for ambiguous/conflicting boot candidates; three failing cases before correction, two focused race test functions and eleven named subtests passed after correction. Prior CI 49389291110 failed with zero recorded steps. See `docs/S8_6_22_DIAGNOSTIC_CONSISTENCY_HARDENING.md`.
+
+- S8.6.23 candidate stacked on PR #79: invalid System evidence blocked before update marker enumeration; five failed cases before fix, three focused race test functions and 16 named subtests passed after fix. Corrected prior integration test expectation; not executed. Prior CI 49390154577 failed with zero recorded steps. See `docs/S8_6_23_DIAGNOSTIC_EVIDENCE_PROPAGATION.md`.
