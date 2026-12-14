@@ -60,10 +60,29 @@ func queueIncidentTransition(n *State, before, after Device, now time.Time) erro
 	return appendNotification(n, Notification{ID: v.ID + ":" + kind, IncidentID: v.ID, DeviceID: v.DeviceID, Source: v.Source, Kind: kind, Severity: v.Severity, UsageBP: v.LastUsageBP, ForecastStatus: v.LastStatus, EvidenceAt: v.LastEvidenceAt, CreatedAt: now, Status: "pending", NextAttempt: now})
 }
 
+// A replay may have a new enqueue time, but it cannot change the event
+// represented by a retained idempotency key. Keep original delivery metadata.
+func sameNotificationEvent(a, b Notification) bool {
+	if (a.SecuritySLADueAt == nil) != (b.SecuritySLADueAt == nil) {
+		return false
+	}
+	if a.SecuritySLADueAt != nil && !a.SecuritySLADueAt.Equal(*b.SecuritySLADueAt) {
+		return false
+	}
+	return a.ID == b.ID && a.IncidentID == b.IncidentID && a.DeviceID == b.DeviceID &&
+		a.Source == b.Source && a.Kind == b.Kind && a.Severity == b.Severity &&
+		a.UsageBP == b.UsageBP && a.ForecastStatus == b.ForecastStatus && a.EvidenceAt.Equal(b.EvidenceAt) &&
+		a.Rule == b.Rule && a.SecurityCVE == b.SecurityCVE && a.SecurityMatched == b.SecurityMatched &&
+		a.FleetAffected == b.FleetAffected
+}
+
 func appendNotification(n *State, item Notification) error {
 	q := append([]Notification(nil), n.Notifications...)
 	for _, old := range q {
 		if old.ID == item.ID {
+			if !sameNotificationEvent(old, item) {
+				return errors.New("notification identity conflict")
+			}
 			return nil
 		}
 	}

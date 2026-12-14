@@ -2170,3 +2170,8 @@ Unmerged PR #79: capacity incident severity retains the highest observed warning
 ### Candidate branch development note — S8.6.29
 
 Unmerged PR #79: V1 notification worker validates retained queue identity, size, statuses and pending retry state before sending. Invalid queue stops delivery without deleting records. Focused regression passed; full acceptance blocked. See `docs/S8_6_29_NOTIFICATION_DELIVERY_RETRY_INTEGRITY.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.30
+
+Unmerged PR #79: conflicting logical events cannot reuse a retained V1 notification identity. Exact logical replay preserves delivery metadata; disk-save failure/replay control passed in isolated harness. At-least-once delivery remains, full acceptance blocked. See `docs/S8_6_30_NOTIFICATION_PERSISTENCE_RECOVERY_INTEGRITY.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.

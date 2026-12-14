@@ -62,3 +62,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.28 candidate stacked on PR #79: capacity incident peak severity retention and escalation dedup after outbox pruning; both new cases failed before correction, seven focused race functions and 38 named subtests passed after correction. Prior CI 49395079148 failed with zero recorded steps. See `docs/S8_6_28_INCIDENT_NOTIFICATION_ESCALATION_INTEGRITY.md`.
 
 - S8.6.29 candidate stacked on PR #79: V1 delivery queue validation; eight malformed cases dispatched before correction, zero dispatch after; nine focused race functions and 46 named subtests passed. Prior CI 49395896719 failed with zero recorded steps. See `docs/S8_6_29_NOTIFICATION_DELIVERY_RETRY_INTEGRITY.md`.
+
+- S8.6.30 candidate stacked on PR #79: retained notification identity conflict rejection and real temporary-file recovery control; 14 conflicting cases failed before fix, 11 focused race functions and 61 named subtests passed after fix. Prior CI 49398545240 failed with zero recorded steps. See `docs/S8_6_30_NOTIFICATION_PERSISTENCE_RECOVERY_INTEGRITY.md`.

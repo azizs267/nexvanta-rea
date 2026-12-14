@@ -1,3 +1,9 @@
+# Current milestone — S8.6.30 notification persistence and recovery integrity (candidate)
+
+Stacked on unmerged PR #79. Conflicting retained notification IDs rejected; isolated disk-save failure/replay control and 11 focused race test functions passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_30_NOTIFICATION_PERSISTENCE_RECOVERY_INTEGRITY.md`.
+
+---
+
 # Current milestone — S8.6.29 notification delivery and retry integrity (candidate)
 
 Stacked on unmerged PR #79. V1 retained queue validation before dispatch; nine focused race test functions passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_29_NOTIFICATION_DELIVERY_RETRY_INTEGRITY.md`.
