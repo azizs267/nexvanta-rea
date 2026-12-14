@@ -1,3 +1,9 @@
+# Current milestone — S8.6.20 recovery integration hardening (candidate)
+
+Stacked on unmerged PR #79. Reproduced recovery producer/report discrepancy fixed; six isolated multi-component race tests passed, full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_20_RECOVERY_INTEGRATION_HARDENING.md`.
+
+---
+
 # Current milestone — S8.6.19 recovery decision support (candidate)
 
 Stacked on unmerged PR #79. Advisory evidence review requests added; three isolated race tests passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_19_RECOVERY_DECISION_SUPPORT.md`.
