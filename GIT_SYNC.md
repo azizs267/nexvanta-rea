@@ -32,3 +32,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.13 candidate stacked on PR #79: exact same-source historical case matching; isolated test passed; full CI pending. Prior run 49374633190 failed with no recorded steps. See `docs/S8_6_13_HISTORICAL_CASE_MATCHING.md`.
 
 - S8.6.14 candidate stacked on PR #79: matched-case outcome counts before detail cap; isolated race test passed; full CI pending. Prior run 49375537606 failed with zero recorded steps. See `docs/S8_6_14_HISTORICAL_OUTCOME_BREAKDOWN.md`.
+
+- S8.6.15 candidate stacked on PR #79: historical evidence guidance; two isolated race tests passed; full CI pending. Prior run 49379495603 failed. See `docs/S8_6_15_HISTORICAL_EVIDENCE_GUIDANCE.md`.

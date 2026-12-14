@@ -15,6 +15,7 @@ type RestartCaseMatch struct {
  CurrentSignatureRecords []uint64 `json:"current_signature_records"`
  MatchingCases int `json:"matching_cases"`
  Outcomes RestartCaseOutcomes `json:"retained_outcomes"`
+ HistoricalChecks []RestartHistoricalCheck `json:"historical_evidence_checks"`
  Cases []RestartCase `json:"cases"`
 }
 // Counts cover all eligible matches for this code, not just displayed cases.
@@ -78,6 +79,7 @@ func matchRestartCasesWithHistory(d Device, r *RestartInvestigationReport, now t
    if overlap{continue}
    for _,code:=range c.Codes{if code==item.Code{row.MatchingCases++;row.Outcomes.add(c.Resolution.Status);if len(row.Cases)<restartCaseMatchLimit{row.Cases=append(row.Cases,c)};break}}
   }
+  row.HistoricalChecks=restartHistoricalChecks(row.MatchingCases,row.Outcomes)
   out.Items=append(out.Items,row)
  }
  if len(out.Items)==0{return out}
