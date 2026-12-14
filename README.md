@@ -1,3 +1,9 @@
+# Current milestone — S8.6.31 notification payload and evidence integrity (candidate)
+
+Stacked on unmerged PR #79. V1 sender rejects malformed producer payloads before HTTP dispatch, records terminal failure and continues independent valid delivery. Thirteen focused race test functions passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_31_NOTIFICATION_PAYLOAD_EVIDENCE_INTEGRITY.md`.
+
+---
+
 # Current milestone — S8.6.30 notification persistence and recovery integrity (candidate)
 
 Stacked on unmerged PR #79. Conflicting retained notification IDs rejected; isolated disk-save failure/replay control and 11 focused race test functions passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_30_NOTIFICATION_PERSISTENCE_RECOVERY_INTEGRITY.md`.

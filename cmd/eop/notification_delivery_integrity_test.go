@@ -38,17 +38,21 @@ func TestNotificationDeliveryIntegrity(t *testing.T){
 
 func TestNotificationDeliveryOrderingAndRetry(t *testing.T){
  n:=time.Date(2026,12,15,0,0,0,0,time.UTC)
- q:=[]Notification{{ID:"first",IncidentID:"one",Status:"pending",NextAttempt:n.Add(5*time.Second)},{ID:"second",IncidentID:"one",Status:"pending",NextAttempt:n},{ID:"other",IncidentID:"two",Status:"pending",NextAttempt:n}}
+ first:=payloadCapacityNotice("00000000-0000-4000-8000-000000000002","opened",n)
+ first.Severity="warning";first.UsageBP=8800;first.ForecastStatus="projected_threshold";first.NextAttempt=n.Add(5*time.Second)
+ second:=payloadCapacityNotice(first.IncidentID,"severity_increased",n)
+ other:=payloadCapacityNotice("00000000-0000-4000-8000-000000000003","opened",n)
+ q:=[]Notification{first,second,other}
  s:=&store{dir:t.TempDir(),s:State{Notifications:q}}
  calls:=[]string{}
  c:=&http.Client{Transport:deliveryIntegrityTransport(func(r *http.Request)(*http.Response,error){
   key:=r.Header.Get("Idempotency-Key");calls=append(calls,key);code:=204
-  if key=="first"{code=503}
+  if key==first.ID{code=503}
   return &http.Response{StatusCode:code,Body:io.NopCloser(strings.NewReader(""))},nil
  })}
  run:=func(at time.Time,want bool){t.Helper();if ok,err:=deliverOne(context.Background(),s,c,"http://127.0.0.1:8444/notifications",at);ok!=want||err!=nil{t.Fatal(ok,err)}}
  run(n,true);run(n,false)
- if !reflect.DeepEqual(calls,[]string{"other"}){t.Fatal(calls)}
+ if !reflect.DeepEqual(calls,[]string{other.ID}){t.Fatal(calls)}
  at:=n.Add(5*time.Second)
  for i:=0;i<notificationAttempts;i++{
   run(at,true)
@@ -56,6 +60,6 @@ func TestNotificationDeliveryOrderingAndRetry(t *testing.T){
  }
  if s.s.Notifications[0].Status!="failed"||s.s.Notifications[0].Attempts!=notificationAttempts||!s.s.Notifications[0].NextAttempt.IsZero(){t.Fatal(s.s.Notifications[0])}
  run(at,true);run(at,false)
- want:=[]string{"other","first","first","first","first","first","second"}
+ want:=[]string{other.ID,first.ID,first.ID,first.ID,first.ID,first.ID,second.ID}
  if !reflect.DeepEqual(calls,want)||s.s.Notifications[1].Status!="delivered"{t.Fatal(calls,s.s.Notifications)}
 }

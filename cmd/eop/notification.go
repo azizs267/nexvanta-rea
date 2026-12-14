@@ -122,6 +122,9 @@ type notificationResult struct {
 }
 
 func sendNotification(ctx context.Context, c *http.Client, target string, n Notification) notificationResult {
+	if !notificationPayloadValid(n) {
+		return notificationResult{label: "invalid_payload"}
+	}
 	// Do not send queue bookkeeping, passwords, raw logs or other device data.
 	payload := struct {
 		ID             string    `json:"notification_id"`

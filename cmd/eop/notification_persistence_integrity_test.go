@@ -46,7 +46,7 @@ func TestNotificationPersistenceReplay(t *testing.T) {
  n:=time.Date(2026,12,15,0,0,0,0,time.UTC)
  dir:=t.TempDir()
  s:=&store{dir:dir}
- base:=Notification{ID:"incident:opened",IncidentID:"incident",DeviceID:"device",Source:sourceFixture,Kind:"opened",Status:"pending",CreatedAt:n,EvidenceAt:n,NextAttempt:n}
+ base:=payloadCapacityNotice("00000000-0000-4000-8000-000000000002","opened",n)
  next:=State{Tenant:"test-tenant",Site:"test-site",Devices:map[string]Device{},Notifications:[]Notification{base}}
  if err:=s.save(next);err!=nil{t.Fatal(err)}
  calls:=[]string{}
