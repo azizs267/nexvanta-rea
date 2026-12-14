@@ -26,3 +26,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.10 candidate stacked on PR #79: authorized JSON report attachment; focused writer test passed; HTTP integration test added but not run locally. Prior CI 49180064956 failed. See `docs/S8_6_10_DIAGNOSTIC_REPORT_EXPORT.md`.
 
 - S8.6.11 candidate stacked on PR #79: retained restart case review, focused isolated test passed; HTTP integration not executed locally. Prior CI 49372997969 failed. See `docs/S8_6_11_DIAGNOSTIC_CASE_HISTORY.md`.
+
+- S8.6.12 candidate stacked on PR #79: retained post-action resolution evidence; isolated race tests passed; full CI pending. Prior run 49374109392 failed. See `docs/S8_6_12_RESOLUTION_INTELLIGENCE.md`.

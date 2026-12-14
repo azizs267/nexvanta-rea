@@ -1,3 +1,9 @@
+# Current milestone — S8.6.12 retained resolution evidence (candidate)
+
+Stacked on unmerged PR #79. Post-action recurrence and unverified quiet-window review added; isolated race tests passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_12_RESOLUTION_INTELLIGENCE.md`.
+
+---
+
 # Current milestone — S8.6.11 retained restart case history (candidate)
 
 Stacked on unmerged PR #79. Read-only closed-unverified case review added; focused isolated unit test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_11_DIAGNOSTIC_CASE_HISTORY.md`.

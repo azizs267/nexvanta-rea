@@ -16,6 +16,7 @@ type RestartCase struct {
  Codes []uint32 `json:"reported_bugcheck_codes"`
  ActionRevision int `json:"last_reported_action_revision"`
  ActionAt time.Time `json:"last_reported_action_at"`
+ Resolution RestartResolutionReview `json:"resolution_review"`
  Verified bool `json:"verified_resolution"`
 }
 
@@ -73,5 +74,6 @@ func restartCaseFromIncident(device string,v DiagnosticIncident,now time.Time)(R
  for code:=range codes{row.Codes=append(row.Codes,code)}
  sort.Slice(row.OpeningRecords,func(i,j int)bool{return row.OpeningRecords[i]<row.OpeningRecords[j]})
  sort.Slice(row.Codes,func(i,j int)bool{return row.Codes[i]<row.Codes[j]})
+ row.Resolution=restartResolutionReview(v,row)
  return row,true
 }
