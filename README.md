@@ -1,3 +1,9 @@
+# Current milestone — S8.6.33 notification operations intelligence (candidate)
+
+Stacked on unmerged PR #79. Administrator-only V1 notification operations JSON/HTML reports added, with queue integrity, eligibility and failure review. Seventeen focused race functions passed; HTTP integration not executed. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_33_NOTIFICATION_OPERATIONS_INTELLIGENCE.md`.
+
+---
+
 # Current milestone — S8.6.32 notification producer and atomic transition integrity (candidate)
 
 Stacked on unmerged PR #79. V1 notification append rejects malformed new events and invalid initial retry state before queue mutation. Fifteen focused race functions passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_32_NOTIFICATION_PRODUCER_ATOMIC_TRANSITION_INTEGRITY.md`.

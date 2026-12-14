@@ -2185,3 +2185,8 @@ Unmerged PR #79: V1 notification sender enforces producer payload contract befor
 ### Candidate branch development note — S8.6.32
 
 Unmerged PR #79: shared V1 notification producer rejects invalid payload or initial delivery state before mutating the outbox. Isolated capacity transition/temporary-file boundary control passed; full acceptance blocked. See `docs/S8_6_32_NOTIFICATION_PRODUCER_ATOMIC_TRANSITION_INTEGRITY.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.33
+
+Unmerged PR #79: read-only V1 notification operations JSON/HTML reports provide retained queue health, retry/predecessor eligibility and failure classification without asserting worker liveness or receipt. Focused tests passed; HTTP/full acceptance blocked. See `docs/S8_6_33_NOTIFICATION_OPERATIONS_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.

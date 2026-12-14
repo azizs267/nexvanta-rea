@@ -1,0 +1,31 @@
+package main
+
+import (
+	"bytes"
+	"html/template"
+	"net/http"
+	"time"
+)
+
+func (a *app) readNotificationOperations(w http.ResponseWriter, r *http.Request) (NotificationOperationsReport, bool) {
+	if !a.admin(w,r) { return NotificationOperationsReport{},false }
+	w.Header().Set("Cache-Control","no-store")
+	a.s.mu.Lock()
+	out:=makeNotificationOperations(a.s.s.Notifications,time.Now().UTC())
+	a.s.mu.Unlock()
+	return out,true
+}
+func (a *app) getNotificationOperations(w http.ResponseWriter,r *http.Request) {
+	if out,ok:=a.readNotificationOperations(w,r);ok { jsonOut(w,200,out) }
+}
+
+var notificationOperationsTemplate=template.Must(template.New("notification-operations").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Notification operations</title><style>body{font:16px system-ui;color:#172337;max-width:1100px;margin:2rem auto;padding:0 1rem}p{line-height:1.5}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.5rem;border-bottom:1px solid #ddd;overflow-wrap:anywhere}th{background:#e8edf4}.scroll{overflow:auto}a{color:#195c9c}</style><nav><a href="/lab/operations-center-report">Operations center</a> · <a href="/lab/notification-operations">JSON</a> · <a href="/lab/notifications">Raw outbox</a></nav><h1>Notification operations</h1><p>{{.AsOf}} · Status: {{.Status}} · Queue valid: {{.QueueValid}}</p><p>{{.Limitation}}</p><h2>Queue assessment</h2><p>Retained {{.Retained}} / {{.Limit}}</p>{{if gt .Retained .Limit}}<p>Queue exceeds the bounded report limit; per-record counts and details are omitted.</p>{{else}}<p>Pending {{.Pending}} · Delivered {{.Delivered}} · Failed {{.Failed}} · Unknown {{.Unknown}} · Invalid payloads {{.InvalidPayloads}}</p><p>Ready to process {{.Ready}} · Waiting retry {{.WaitingRetry}} · Waiting predecessor {{.WaitingPredecessor}} · Queue blocked {{.QueueBlocked}}</p>{{with .NextEligibleAt}}<p>Earliest eligible scheduled time: {{.}}</p>{{end}}{{end}}<h2>Review guidance</h2><ul>{{range .Review}}<li>{{.}}</li>{{else}}<li>No specific retained-queue review guidance; not proof of delivery health.</li>{{end}}</ul><h2>Retained queue details</h2><div class="scroll"><table><thead><tr><th>Position / notification</th><th>State</th><th>Payload valid</th><th>Attempts</th><th>Last result class</th><th>Eligible retry time</th></tr></thead><tbody>{{range .Rows}}<tr><td>{{.Position}}{{with .ID}} · {{.}}{{end}}</td><td>{{.State}}</td><td>{{.PayloadValid}}</td><td>{{.Attempts}}</td><td>{{.ResultClass}}</td><td>{{with .NextAttempt}}{{.}}{{else}}—{{end}}</td></tr>{{else}}<tr><td colspan="6">No bounded detail rows.</td></tr>{{end}}</tbody></table></div></html>`))
+
+func (a *app) notificationOperationsPage(w http.ResponseWriter,r *http.Request) {
+	if out,ok:=a.readNotificationOperations(w,r);ok {
+		var b bytes.Buffer
+		if err:=notificationOperationsTemplate.Execute(&b,out);err!=nil { fail(w,500,"notification report unavailable");return }
+		w.Header().Set("Content-Type","text/html; charset=utf-8")
+		w.Write(b.Bytes())
+	}
+}
