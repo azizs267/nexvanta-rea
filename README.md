@@ -1,3 +1,9 @@
+# Current milestone — S8.6.22 diagnostic warning consistency (candidate)
+
+Stacked on unmerged PR #79. Reproduced shared restart warning inconsistency fixed; two isolated race tests and eleven named subtests passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_22_DIAGNOSTIC_CONSISTENCY_HARDENING.md`.
+
+---
+
 # Current milestone — S8.6.21 boot correlation evidence integrity (candidate)
 
 Stacked on unmerged PR #79. Reproduced malformed-event association defects fixed; eight focused race subtests passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_21_EVIDENCE_INTEGRITY_HARDENING.md`.
