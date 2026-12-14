@@ -38,3 +38,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.16 candidate stacked on PR #79: investigation evidence checklist; isolated race test passed; full CI pending. Prior run 49383642405 failed. See `docs/S8_6_16_INVESTIGATION_EVIDENCE_CHECKLIST.md`.
 
 - S8.6.17 candidate stacked on PR #79: retained active investigation progress; isolated race test passed; integration test not executed locally. Prior CI 49384148696 failed. See `docs/S8_6_17_INVESTIGATION_PROGRESS.md`.
+
+- S8.6.18 candidate stacked on PR #79: active recovery assessment; two isolated race tests passed; integration test not executed locally. Prior CI 49384635043 failed with zero recorded steps. See `docs/S8_6_18_ACTIVE_RECOVERY_ASSESSMENT.md`.

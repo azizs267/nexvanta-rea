@@ -22,6 +22,7 @@ type RestartProgressItem struct {
  ReportedActions int `json:"reported_action_count"`
  LastActionRevision int `json:"last_action_revision,omitempty"`
  NextReview string `json:"next_review"`
+ Recovery RestartActiveRecovery `json:"active_recovery"`
 }
 
 func makeRestartProgress(d Device, now time.Time) RestartProgress {
@@ -64,5 +65,6 @@ func restartProgressItem(device string,v DiagnosticIncident,now time.Time)(Resta
  case "awaiting_verification":row.NextReview="Review independent post-action observations; resolution remains unverified."
  default:return RestartProgressItem{},false
  }
+ row.Recovery=restartActiveRecovery(v,row,now)
  return row,true
 }
