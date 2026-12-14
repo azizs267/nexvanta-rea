@@ -1,3 +1,9 @@
+# Current milestone — S8.6.21 boot correlation evidence integrity (candidate)
+
+Stacked on unmerged PR #79. Reproduced malformed-event association defects fixed; eight focused race subtests passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_21_EVIDENCE_INTEGRITY_HARDENING.md`.
+
+---
+
 # Current milestone — S8.6.20 recovery integration hardening (candidate)
 
 Stacked on unmerged PR #79. Reproduced recovery producer/report discrepancy fixed; six isolated multi-component race tests passed, full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_20_RECOVERY_INTEGRATION_HARDENING.md`.

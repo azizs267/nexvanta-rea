@@ -39,6 +39,17 @@ type BootCorrelation struct {
 // A marker with multiple plausible anchors is never assigned arbitrarily.
 func correlateBoots(events []ReliabilityEvent, collected, now time.Time, truncated bool) BootCorrelation {
 	c := BootCorrelation{Version: correlationVersion, Status: "no_boot_anchors", Candidates: []BootCandidate{}, Unassigned: []uint64{}, Hypotheses: []DiagnosticHypothesis{}, Limitation: "Time-window associations only; boot identity, log continuity and root cause are not established. Missing records are not evidence of health."}
+	// Readers may receive malformed retained evidence even when ingestion validates
+	// snapshots. Do not derive associations from ambiguous record identities.
+	seen := make(map[uint64]bool, len(events))
+	for _, e := range events {
+		if e.RecordID == 0 || seen[e.RecordID] || e.At.IsZero() || (eventKind(e.Provider, e.EventID) == "boot_marker" && e.At.After(collected)) {
+			c.Status = "invalid_event_evidence"
+			c.Limitation += " Invalid record identity or timestamp prevents correlation."
+			return c
+		}
+		seen[e.RecordID] = true
+	}
 	ev := append([]ReliabilityEvent(nil), events...)
 	sort.Slice(ev, func(i, j int) bool {
 		if ev[i].At.Equal(ev[j].At) {

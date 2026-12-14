@@ -44,3 +44,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.19 candidate stacked on PR #79: recovery decision support; three isolated race tests passed; integration test extended but not run locally. Prior CI 49386580218 failed with zero recorded steps. See `docs/S8_6_19_RECOVERY_DECISION_SUPPORT.md`.
 
 - S8.6.20 candidate stacked on PR #79: reproduced and fixed recovery producer/report evidence boundary discrepancy; 5/7 failing boundary cases before fix, six focused race test functions and 33 named subtests passed after fix. Prior CI 49387602858 failed with zero recorded steps; full build unavailable locally. See `docs/S8_6_20_RECOVERY_INTEGRATION_HARDENING.md`.
+
+- S8.6.21 candidate stacked on PR #79: fail-closed correlation for malformed event identities/timestamps; eight failing regression cases before correction, eight passing after correction (isolated race test); full dossier integration test not run locally. Prior CI 49388624246 failed. See `docs/S8_6_21_EVIDENCE_INTEGRITY_HARDENING.md`.
