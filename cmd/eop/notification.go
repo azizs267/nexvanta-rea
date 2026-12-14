@@ -147,10 +147,41 @@ func sendNotification(ctx context.Context, c *http.Client, target string, n Noti
 	return notificationResult{accepted: code >= 200 && code < 300, retry: code == 408 || code == 429 || code >= 500, label: label}
 }
 
+// Validate delivery bookkeeping, not the domain-specific notification payload.
+func validateNotificationDeliveryQueue(q []Notification) error {
+	if len(q) > notificationLimit {
+		return errors.New("invalid notification queue size")
+	}
+	seen := make(map[string]bool, len(q))
+	for _, n := range q {
+		if n.ID == "" || seen[n.ID] || n.IncidentID == "" {
+			return errors.New("invalid notification identity")
+		}
+		seen[n.ID] = true
+		switch n.Status {
+		case "pending":
+			if n.Attempts < 0 || n.Attempts >= notificationAttempts || n.NextAttempt.IsZero() {
+				return errors.New("invalid pending notification retry state")
+			}
+		case "delivered", "failed":
+			// Terminal entries are never dispatched.
+		default:
+			return errors.New("invalid notification status")
+		}
+	}
+	return nil
+}
+
 // One worker per serving process; server directory must have one writer.
 // An accepted HTTP request followed by process failure before commit can replay.
 func deliverOne(ctx context.Context, s *store, c *http.Client, target string, now time.Time) (bool, error) {
 	s.mu.Lock()
+	// Fail closed before dispatch: a malformed retained queue can bypass ordering
+	// or the retry limit. Keep the records intact for authorized review.
+	if err := validateNotificationDeliveryQueue(s.s.Notifications); err != nil {
+		s.mu.Unlock()
+		return false, err
+	}
 	var selected *Notification
 	for _, n := range s.s.Notifications {
 		if n.Status == "pending" && !n.NextAttempt.After(now) {

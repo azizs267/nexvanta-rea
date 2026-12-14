@@ -60,3 +60,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.27 candidate stacked on PR #79: capacity incident recovery continuity; two of four new cases failed before correction, six focused race functions and 36 named subtests passed after correction. Prior CI 49394049779 failed. See `docs/S8_6_27_PREDICTIVE_INCIDENT_LIFECYCLE_INTEGRITY.md`.
 
 - S8.6.28 candidate stacked on PR #79: capacity incident peak severity retention and escalation dedup after outbox pruning; both new cases failed before correction, seven focused race functions and 38 named subtests passed after correction. Prior CI 49395079148 failed with zero recorded steps. See `docs/S8_6_28_INCIDENT_NOTIFICATION_ESCALATION_INTEGRITY.md`.
+
+- S8.6.29 candidate stacked on PR #79: V1 delivery queue validation; eight malformed cases dispatched before correction, zero dispatch after; nine focused race functions and 46 named subtests passed. Prior CI 49395896719 failed with zero recorded steps. See `docs/S8_6_29_NOTIFICATION_DELIVERY_RETRY_INTEGRITY.md`.
