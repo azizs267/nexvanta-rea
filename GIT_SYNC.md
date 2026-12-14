@@ -50,3 +50,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.22 candidate stacked on PR #79: shared repeated restart flag suppressed for ambiguous/conflicting boot candidates; three failing cases before correction, two focused race test functions and eleven named subtests passed after correction. Prior CI 49389291110 failed with zero recorded steps. See `docs/S8_6_22_DIAGNOSTIC_CONSISTENCY_HARDENING.md`.
 
 - S8.6.23 candidate stacked on PR #79: invalid System evidence blocked before update marker enumeration; five failed cases before fix, three focused race test functions and 16 named subtests passed after fix. Corrected prior integration test expectation; not executed. Prior CI 49390154577 failed with zero recorded steps. See `docs/S8_6_23_DIAGNOSTIC_EVIDENCE_PROPAGATION.md`.
+
+- S8.6.24 candidate stacked on PR #79: retained Application metadata validation in reports and update associations; isolated helper race test passed ten negative subtests; full report integration not executed. Prior CI 49391229175 failed with zero recorded steps. See `docs/S8_6_24_CROSS_STREAM_EVIDENCE_VALIDATION.md`.

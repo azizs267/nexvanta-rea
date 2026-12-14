@@ -172,6 +172,10 @@ func makeChangeReport(id string, sys *StoredReliability, app *StoredApplication,
 		r.ApplicationStatus = "mixed_or_unsupported_sources"
 		return r
 	}
+	if !applicationEvidenceValid(a) {
+		r.ApplicationStatus = "invalid_event_evidence"
+		return r
+	}
 	delta := a.CollectedAt.Sub(t)
 	if delta > 5*time.Minute || delta < -5*time.Minute {
 		r.ApplicationStatus = "snapshot_time_mismatch"

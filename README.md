@@ -1,3 +1,9 @@
+# Current milestone — S8.6.24 cross-stream evidence validation (candidate)
+
+Stacked on unmerged PR #79. Application read-side and cross-stream validation added; focused helper race test passed; report integration test not executed. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_24_CROSS_STREAM_EVIDENCE_VALIDATION.md`.
+
+---
+
 # Current milestone — S8.6.23 diagnostic evidence propagation (candidate)
 
 Stacked on unmerged PR #79. Invalid System evidence no longer supports update associations in either channel; three isolated race tests passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_23_DIAGNOSTIC_EVIDENCE_PROPAGATION.md`.
