@@ -23,6 +23,7 @@ type RestartProgressItem struct {
  LastActionRevision int `json:"last_action_revision,omitempty"`
  NextReview string `json:"next_review"`
  Recovery RestartActiveRecovery `json:"active_recovery"`
+ Decision RestartRecoveryDecision `json:"recovery_decision"`
 }
 
 func makeRestartProgress(d Device, now time.Time) RestartProgress {
@@ -66,5 +67,6 @@ func restartProgressItem(device string,v DiagnosticIncident,now time.Time)(Resta
  default:return RestartProgressItem{},false
  }
  row.Recovery=restartActiveRecovery(v,row,now)
+ row.Decision=restartRecoveryDecision(row)
  return row,true
 }

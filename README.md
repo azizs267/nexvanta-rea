@@ -1,3 +1,9 @@
+# Current milestone — S8.6.19 recovery decision support (candidate)
+
+Stacked on unmerged PR #79. Advisory evidence review requests added; three isolated race tests passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_19_RECOVERY_DECISION_SUPPORT.md`.
+
+---
+
 # Current milestone — S8.6.18 active recovery assessment (candidate)
 
 Stacked on unmerged PR #79. Validated retained active recovery assessment added; two isolated race tests passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_18_ACTIVE_RECOVERY_ASSESSMENT.md`.
