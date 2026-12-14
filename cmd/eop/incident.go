@@ -60,9 +60,12 @@ func evaluateCapacityIncident(d Device, now time.Time) Device {
 	v.LastUsageBP = *r.CurrentBP
 	if r.Warning {
 		v.LastWarningAt = p.At
-		v.Severity = "warning"
+		// Retain peak severity for this episode; LastStatus describes the
+		// latest forecast. Do not re-escalate after delivered alerts are pruned.
 		if r.Status == "threshold_reached" {
 			v.Severity = "high"
+		} else if v.Severity != "high" {
+			v.Severity = "warning"
 		}
 		v.RecoverySince = time.Time{}
 	} else if *r.CurrentBP <= recoveryThreshold && (r.Status == "outside_warning_horizon" || (r.Status == "no_rising_trend" && (r.R2 == nil || *r.R2 >= 0.8))) {

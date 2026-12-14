@@ -2160,3 +2160,8 @@ Unmerged PR #79: capacity history integrity and predictive warning safeguards; f
 ### Candidate branch development note — S8.6.27
 
 Unmerged PR #79: predictive incident recovery continuity now considers intervening high utilization readings in the validated current window. Focused regression passed; full acceptance blocked. See `docs/S8_6_27_PREDICTIVE_INCIDENT_LIFECYCLE_INTEGRITY.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.28
+
+Unmerged PR #79: capacity incident severity retains the highest observed warning level for its episode, independent of current forecast status and usage. Focused escalation/pruning regression passed; full acceptance blocked. See `docs/S8_6_28_INCIDENT_NOTIFICATION_ESCALATION_INTEGRITY.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.

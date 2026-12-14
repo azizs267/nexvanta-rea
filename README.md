@@ -1,3 +1,9 @@
+# Current milestone — S8.6.28 incident notification escalation integrity (candidate)
+
+Stacked on unmerged PR #79. Capacity episode peak severity prevents repeated escalation after delivered notification pruning; seven focused race test functions passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_28_INCIDENT_NOTIFICATION_ESCALATION_INTEGRITY.md`.
+
+---
+
 # Current milestone — S8.6.27 predictive incident recovery continuity (candidate)
 
 Stacked on unmerged PR #79. Intervening high samples now restart warning-clearance recovery; six focused race test functions passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_27_PREDICTIVE_INCIDENT_LIFECYCLE_INTEGRITY.md`.
