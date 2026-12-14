@@ -1,3 +1,9 @@
+# Current milestone — S8.6.26 capacity history integrity (candidate)
+
+Stacked on unmerged PR #79. Retained capacity history validation and full current-window conflict checks added; five focused race tests passed. Full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_26_CAPACITY_HISTORY_INTEGRITY.md`.
+
+---
+
 # Current milestone — S8.6.25 resource evidence integrity (candidate)
 
 Stacked on unmerged PR #79. Retained performance/capacity evidence validation and correlation isolation added; four focused race tests passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_25_RESOURCE_EVIDENCE_INTEGRITY.md`.

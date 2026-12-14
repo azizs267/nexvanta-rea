@@ -23,10 +23,13 @@ func mergeCapacityHistory(old, incoming []PerformanceSample, now time.Time) ([]P
 	seen := map[int64]PerformanceSample{}
 	for _, group := range [][]PerformanceSample{old, incoming} {
 		for _, p := range group {
+			if p.At.IsZero() {
+				return nil, errors.New("invalid observation timestamp")
+			}
 			if p.At.Before(now.Add(-capacityRetention)) {
 				continue
 			}
-			if p.At.IsZero() || p.At.After(now.Add(2*time.Minute)) || p.Disk < 0 || p.Disk > 10000 {
+			if p.At.After(now.Add(2*time.Minute)) || p.CPU < 0 || p.CPU > 10000 || p.RAM < 0 || p.RAM > 10000 || p.Disk < 0 || p.Disk > 10000 {
 				return nil, errors.New("invalid observation")
 			}
 			k := p.At.UnixNano()
@@ -86,7 +89,7 @@ func capacityForecast(id string, p *StoredPerformance, history []PerformanceSamp
 		return out
 	}
 	out.CurrentBP = &latest.Disk
-	h, err := mergeCapacityHistory(history, []PerformanceSample{latest}, now)
+	h, err := mergeCapacityHistory(history, p.Snapshot.Samples, now)
 	if err != nil || len(h) == 0 || !h[len(h)-1].At.Equal(latest.At) {
 		out.Status = "invalid_history"
 		out.Reason = "history inconsistent with latest sample"

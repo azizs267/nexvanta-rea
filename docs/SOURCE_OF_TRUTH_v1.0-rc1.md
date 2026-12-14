@@ -2150,3 +2150,8 @@ At a 100-metric/minute and 10 MB/day log assumption, 100,000 endpoints yield ~16
 ## 21.4 Developer handover and change control
 
 Use DEVELOPER_HANDOVER.md for S0–S6 and first vertical slice, APPROVAL_REGISTER.md for owner decisions, tests/RELEASE_GATE_INVENTORY.csv for scoped evidence tracking, and VALIDATION.md for this revision's actual checks. Use immutable SHA-256 file manifest to detect packaging changes, not as a signature or security certification. No Git repository modification or production operation was performed. The Word master review snapshot summarizes this candidate; the canonical Markdown contains all normative detail. Promote rc1 to approved v1.0 only after signed decisions and any required changes; release implementation separately. Any divergence requires a reviewed ADR, traceability update, tests and new version.
+
+
+### Candidate branch development note — S8.6.26
+
+Unmerged PR #79: capacity history integrity and predictive warning safeguards; focused component regression passed, full acceptance blocked. See `docs/S8_6_26_CAPACITY_HISTORY_INTEGRITY.md` and `GIT_SYNC.md`. This is candidate evidence only; accepted baseline remains S8.6.2, schema 18, production NO-GO.
