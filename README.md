@@ -1,3 +1,8 @@
+# Current milestone — S8.6.13 historical restart case matching (candidate)
+
+Stacked on unmerged PR #79. Evidence-linked same-device case matching added; isolated test passed, full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_13_HISTORICAL_CASE_MATCHING.md`.
+
+---
 # Current milestone — S8.6.12 retained resolution evidence (candidate)
 
 Stacked on unmerged PR #79. Post-action recurrence and unverified quiet-window review added; isolated race tests passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_12_RESOLUTION_INTELLIGENCE.md`.

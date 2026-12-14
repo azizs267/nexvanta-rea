@@ -28,3 +28,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.11 candidate stacked on PR #79: retained restart case review, focused isolated test passed; HTTP integration not executed locally. Prior CI 49372997969 failed. See `docs/S8_6_11_DIAGNOSTIC_CASE_HISTORY.md`.
 
 - S8.6.12 candidate stacked on PR #79: retained post-action resolution evidence; isolated race tests passed; full CI pending. Prior run 49374109392 failed. See `docs/S8_6_12_RESOLUTION_INTELLIGENCE.md`.
+
+- S8.6.13 candidate stacked on PR #79: exact same-source historical case matching; isolated test passed; full CI pending. Prior run 49374633190 failed with no recorded steps. See `docs/S8_6_13_HISTORICAL_CASE_MATCHING.md`.
