@@ -66,3 +66,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.30 candidate stacked on PR #79: retained notification identity conflict rejection and real temporary-file recovery control; 14 conflicting cases failed before fix, 11 focused race functions and 61 named subtests passed after fix. Prior CI 49398545240 failed with zero recorded steps. See `docs/S8_6_30_NOTIFICATION_PERSISTENCE_RECOVERY_INTEGRITY.md`.
 
 - S8.6.31 candidate stacked on PR #79: V1 rule/source/payload checks before dispatch; 18 malformed cases and isolation failed before correction, 13 focused race functions and 79 named subtests passed afterward. Prior CI 49400063112 failed with zero recorded steps. See `docs/S8_6_31_NOTIFICATION_PAYLOAD_EVIDENCE_INTEGRITY.md`.
+
+- S8.6.32 candidate stacked on PR #79: V1 creation-time payload/initial delivery validation before dedup/prune/append; eight negative cases and atomic-boundary test failed before correction, 15 focused race functions and 87 named subtests passed afterward. Prior CI 49401594896 failed with zero recorded steps. See `docs/S8_6_32_NOTIFICATION_PRODUCER_ATOMIC_TRANSITION_INTEGRITY.md`.

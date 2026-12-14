@@ -14,7 +14,8 @@ import (
 func TestNotificationIdentityConflict(t *testing.T) {
  n:=time.Date(2026,12,15,0,0,0,0,time.UTC)
  due:=n.Add(-time.Hour)
- base:=Notification{ID:"incident:opened",IncidentID:"incident",DeviceID:"device",Source:sourceFixture,Kind:"opened",Severity:"warning",UsageBP:8800,ForecastStatus:"projected_threshold",EvidenceAt:n,CreatedAt:n,Status:"pending",NextAttempt:n,SecuritySLADueAt:&due,SecurityCVE:"CVE-2026-1234",SecurityMatched:2,FleetAffected:3,Rule:"rule"}
+ base:=payloadCapacityNotice("00000000-0000-4000-8000-000000000002","opened",n)
+ base.Severity="warning";base.UsageBP=8800;base.ForecastStatus="projected_threshold";base.SecuritySLADueAt=&due;base.SecurityCVE="CVE-2026-1234";base.SecurityMatched=2;base.FleetAffected=3
  for _,tc:=range []struct{name string;change func(*Notification)}{
   {"incident",func(v *Notification){v.IncidentID="other"}},
   {"device",func(v *Notification){v.DeviceID="other"}},
@@ -32,6 +33,7 @@ func TestNotificationIdentityConflict(t *testing.T) {
   {"SLA due absent",func(v *Notification){v.SecuritySLADueAt=nil}},
  }{t.Run(tc.name,func(t *testing.T){
   s:=State{Notifications:[]Notification{base}};v:=base;tc.change(&v)
+  if sameNotificationEvent(base,v){t.Fatal("conflict comparator missed field")}
   if err:=appendNotification(&s,v);err==nil||!reflect.DeepEqual(s.Notifications,[]Notification{base}){t.Fatal("conflicting event accepted or queue changed",err)}
  })}
  t.Run("exact replay preserves delivered state",func(t *testing.T){

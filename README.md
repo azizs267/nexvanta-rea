@@ -1,3 +1,9 @@
+# Current milestone — S8.6.32 notification producer and atomic transition integrity (candidate)
+
+Stacked on unmerged PR #79. V1 notification append rejects malformed new events and invalid initial retry state before queue mutation. Fifteen focused race functions passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_32_NOTIFICATION_PRODUCER_ATOMIC_TRANSITION_INTEGRITY.md`.
+
+---
+
 # Current milestone — S8.6.31 notification payload and evidence integrity (candidate)
 
 Stacked on unmerged PR #79. V1 sender rejects malformed producer payloads before HTTP dispatch, records terminal failure and continues independent valid delivery. Thirteen focused race test functions passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_31_NOTIFICATION_PAYLOAD_EVIDENCE_INTEGRITY.md`.

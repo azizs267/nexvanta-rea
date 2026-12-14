@@ -2180,3 +2180,8 @@ Unmerged PR #79: conflicting logical events cannot reuse a retained V1 notificat
 ### Candidate branch development note — S8.6.31
 
 Unmerged PR #79: V1 notification sender enforces producer payload contract before dispatch. Invalid payload becomes terminal failed without HTTP request; independent valid notifications can proceed. Focused regression passed; full acceptance blocked. See `docs/S8_6_31_NOTIFICATION_PAYLOAD_EVIDENCE_INTEGRITY.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.32
+
+Unmerged PR #79: shared V1 notification producer rejects invalid payload or initial delivery state before mutating the outbox. Isolated capacity transition/temporary-file boundary control passed; full acceptance blocked. See `docs/S8_6_32_NOTIFICATION_PRODUCER_ATOMIC_TRANSITION_INTEGRITY.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.

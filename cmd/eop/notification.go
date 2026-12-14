@@ -77,6 +77,10 @@ func sameNotificationEvent(a, b Notification) bool {
 }
 
 func appendNotification(n *State, item Notification) error {
+	// Reject invalid new events before deduplication, pruning or incident commit.
+	if !notificationPayloadValid(item) || item.Status != "pending" || item.Attempts != 0 || item.LastResult != "" || !item.NextAttempt.Equal(item.CreatedAt) {
+		return errors.New("invalid new notification")
+	}
 	q := append([]Notification(nil), n.Notifications...)
 	for _, old := range q {
 		if old.ID == item.ID {
