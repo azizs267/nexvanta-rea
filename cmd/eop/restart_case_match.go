@@ -14,8 +14,27 @@ type RestartCaseMatch struct {
  CurrentBootRecords []uint64 `json:"current_boot_records"`
  CurrentSignatureRecords []uint64 `json:"current_signature_records"`
  MatchingCases int `json:"matching_cases"`
+ Outcomes RestartCaseOutcomes `json:"retained_outcomes"`
  Cases []RestartCase `json:"cases"`
 }
+// Counts cover all eligible matches for this code, not just displayed cases.
+// Each case contributes exactly once; these are not success or failure rates.
+type RestartCaseOutcomes struct {
+ SelectedFailure int `json:"selected_failure_observed"`
+ QuietUnverified int `json:"quiet_window_recorded_unverified"`
+ QuietStale int `json:"quiet_window_stale_at_closure"`
+ NotEstablished int `json:"not_established"`
+}
+
+func (o *RestartCaseOutcomes) add(status string) {
+ switch status {
+ case "selected_failure_observed":o.SelectedFailure++
+ case "quiet_window_recorded_unverified":o.QuietUnverified++
+ case "quiet_window_stale_at_closure":o.QuietStale++
+ default:o.NotEstablished++
+ }
+}
+
 type RestartCaseMatchReport struct {
  Status string `json:"status"`
  Items []RestartCaseMatch `json:"items"`
@@ -27,7 +46,7 @@ func matchRestartCases(d Device, r *RestartInvestigationReport, now time.Time) R
 }
 
 func matchRestartCasesWithHistory(d Device, r *RestartInvestigationReport, now time.Time, history RestartCaseHistory) RestartCaseMatchReport {
- out:=RestartCaseMatchReport{Status:"current_evidence_unavailable",Items:[]RestartCaseMatch{},Limitation:"Same-device, same-source numeric code overlap with retained closed-unverified cases only. Closure must precede all current supporting observations and evidence record IDs must not overlap. Historical observations are not verified fixes, causal matches or recommended actions. At most ten cases per code; no peer comparison."}
+ out:=RestartCaseMatchReport{Status:"current_evidence_unavailable",Items:[]RestartCaseMatch{},Limitation:"Same-device, same-source numeric code overlap with retained closed-unverified cases only. Closure must precede all current supporting observations and evidence record IDs must not overlap. Historical observations are not verified fixes, causal matches or recommended actions. Outcome counts cover all eligible matches per code; at most ten case details displayed. No success rate or peer comparison. A case with multiple codes can appear in multiple rows."}
  if d.Disabled||r==nil||r.Summary.Status!="bounded_recurrence_review"||r.Summary.SourceClass!=r.SourceClass||d.Reliability==nil{return out}
  snapshot:=d.Reliability.Snapshot
  source:=""
@@ -57,7 +76,7 @@ func matchRestartCasesWithHistory(d Device, r *RestartInvestigationReport, now t
    overlap:=ids[c.Resolution.RecurrenceRecord]
    for _,id:=range c.OpeningRecords{if ids[id]{overlap=true;break}}
    if overlap{continue}
-   for _,code:=range c.Codes{if code==item.Code{row.MatchingCases++;if len(row.Cases)<restartCaseMatchLimit{row.Cases=append(row.Cases,c)};break}}
+   for _,code:=range c.Codes{if code==item.Code{row.MatchingCases++;row.Outcomes.add(c.Resolution.Status);if len(row.Cases)<restartCaseMatchLimit{row.Cases=append(row.Cases,c)};break}}
   }
   out.Items=append(out.Items,row)
  }

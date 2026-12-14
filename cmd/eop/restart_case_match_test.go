@@ -2,6 +2,7 @@ package main
 
 import (
  "testing"
+ "fmt"
  "time"
 )
 
@@ -23,13 +24,17 @@ func TestMatchRestartCases(t *testing.T){
  mismatch:=past;mismatch.Codes=[]uint32{292}
  history:=RestartCaseHistory{Status:"retained_closed_cases",Cases:[]RestartCase{wrong,later,reused,recurrence,mismatch,past}}
  got:=matchRestartCasesWithHistory(d,r,n,history)
- if got.Status!="historical_matches_for_review"||len(got.Items)!=1||got.Items[0].MatchingCases!=1||got.Items[0].Cases[0].IncidentID!="past"||!got.Items[0].EarliestCurrentEvidence.Equal(a.Add(-time.Second))||got.Items[0].Cases[0].Resolution.Status!="selected_failure_observed"{t.Fatal(got)}
+ if got.Status!="historical_matches_for_review"||len(got.Items)!=1||got.Items[0].MatchingCases!=1||got.Items[0].Cases[0].IncidentID!="past"||!got.Items[0].EarliestCurrentEvidence.Equal(a.Add(-time.Second))||got.Items[0].Cases[0].Resolution.Status!="selected_failure_observed"||got.Items[0].Outcomes.SelectedFailure!=1{t.Fatal(got)}
  got.Items[0].CurrentBootRecords[0]=99;if r.Summary.Items[0].BootRecords[0]!=1{t.Fatal("aliased current evidence")}
- history.Cases=append([]RestartCase(nil),history.Cases[:5]...);if got:=matchRestartCasesWithHistory(d,r,n,history);got.Status!="no_matching_cases"{t.Fatal(got)}
+ history.Cases=append([]RestartCase(nil),history.Cases[:5]...);if got:=matchRestartCasesWithHistory(d,r,n,history);got.Status!="no_matching_cases"||got.Items[0].Outcomes!=(RestartCaseOutcomes{}){t.Fatal(got)}
  history.Status="history_incomplete";if got:=matchRestartCasesWithHistory(d,r,n,history);got.Status!="history_unavailable"{t.Fatal(got)}
  history.Status="retained_closed_cases";history.Cases=[]RestartCase{past}
- for i:=0;i<12;i++{history.Cases=append(history.Cases,past)}
- if got:=matchRestartCasesWithHistory(d,r,n,history);got.Items[0].MatchingCases!=13||len(got.Items[0].Cases)!=restartCaseMatchLimit{t.Fatal(got)}
+ for i:=0;i<12;i++{
+  next:=past;next.IncidentID=fmt.Sprintf("case-%d",i)
+  next.Resolution.Status=[]string{"quiet_window_recorded_unverified","quiet_window_stale_at_closure","not_established","future_unknown"}[i%4]
+  history.Cases=append(history.Cases,next)
+ }
+ if got:=matchRestartCasesWithHistory(d,r,n,history);got.Items[0].MatchingCases!=13||len(got.Items[0].Cases)!=restartCaseMatchLimit||got.Items[0].Outcomes!=(RestartCaseOutcomes{SelectedFailure:1,QuietUnverified:3,QuietStale:3,NotEstablished:6}){t.Fatal(got)}
  d.Reliability.Snapshot.Truncated=true;if got:=matchRestartCasesWithHistory(d,r,n,history);got.Status!="current_evidence_unavailable"{t.Fatal(got)}
  d.Reliability.Snapshot.Truncated=false;r.Summary.Items[0].SignatureRecords=[]uint64{2,3};if got:=matchRestartCasesWithHistory(d,r,n,history);got.Status!="current_evidence_unavailable"{t.Fatal(got)}
  r.Summary.Status="conflicting_observations";if got:=matchRestartCasesWithHistory(d,r,n,history);got.Status!="current_evidence_unavailable"{t.Fatal(got)}
