@@ -1,3 +1,9 @@
+# Current milestone — S8.6.11 retained restart case history (candidate)
+
+Stacked on unmerged PR #79. Read-only closed-unverified case review added; focused isolated unit test passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_11_DIAGNOSTIC_CASE_HISTORY.md`.
+
+---
+
 # Current milestone — S8.6.10 authorized diagnostic report export (candidate)
 
 Stacked on unmerged PR #79. Read-only lab admin JSON attachment with existing diagnostic evidence and consolidated summary added. Isolated writer test passed; full authorization integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_10_DIAGNOSTIC_REPORT_EXPORT.md`.
