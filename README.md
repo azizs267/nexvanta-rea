@@ -1,3 +1,9 @@
+# Current milestone — S8.6.25 resource evidence integrity (candidate)
+
+Stacked on unmerged PR #79. Retained performance/capacity evidence validation and correlation isolation added; four focused race tests passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_25_RESOURCE_EVIDENCE_INTEGRITY.md`.
+
+---
+
 # Current milestone — S8.6.24 cross-stream evidence validation (candidate)
 
 Stacked on unmerged PR #79. Application read-side and cross-stream validation added; focused helper race test passed; report integration test not executed. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_24_CROSS_STREAM_EVIDENCE_VALIDATION.md`.

@@ -70,10 +70,15 @@ type CapacityReport struct {
 
 func capacityForecast(id string, p *StoredPerformance, history []PerformanceSample, now time.Time) CapacityReport {
 	out := CapacityReport{DeviceID: id, Status: "insufficient_data", Reason: "no current observation", ThresholdBP: capacityThreshold, Limitation: "Conditional linear estimate, not a calibrated prediction. OS-volume identity and total capacity changes are not tracked; disk usage is not physical disk health. No external notification or remediation. Historical points are latest per UTC hour, not hourly averages."}
-	if p == nil || p.Snapshot.DeviceID != id || len(p.Snapshot.Samples) == 0 {
+	if p == nil || p.Snapshot.DeviceID != id {
 		return out
 	}
 	out.Source = p.Snapshot.Source
+	if validatePerformance(p.Snapshot, p.Snapshot.CollectedAt) != nil {
+		out.Status = "invalid_resource_evidence"
+		out.Reason = "invalid retained performance snapshot"
+		return out
+	}
 	latest := p.Snapshot.Samples[len(p.Snapshot.Samples)-1]
 	if latest.At.After(now) || now.Sub(latest.At) > 2*time.Minute || p.Snapshot.CollectedAt.After(now) {
 		out.Status = "stale_or_future"
