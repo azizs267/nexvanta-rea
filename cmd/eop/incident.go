@@ -66,7 +66,18 @@ func evaluateCapacityIncident(d Device, now time.Time) Device {
 		}
 		v.RecoverySince = time.Time{}
 	} else if *r.CurrentBP <= recoveryThreshold && (r.Status == "outside_warning_horizon" || (r.Status == "no_rising_trend" && (r.R2 == nil || *r.R2 >= 0.8))) {
-		if v.RecoverySince.IsZero() || p.At.Sub(previous) > recoveryMaxGap {
+		// Hourly capacity buckets can hide intervening high readings. A validated
+		// current window must not contradict the retained recovery interval.
+		interrupted := false
+		if !v.RecoverySince.IsZero() {
+			for _, sample := range d.Performance.Snapshot.Samples {
+				if !sample.At.Before(v.RecoverySince) && sample.Disk > recoveryThreshold {
+					interrupted = true
+					break
+				}
+			}
+		}
+		if v.RecoverySince.IsZero() || p.At.Sub(previous) > recoveryMaxGap || interrupted {
 			v.RecoverySince = p.At
 		}
 		if p.At.Sub(v.RecoverySince) >= recoveryMinGap {

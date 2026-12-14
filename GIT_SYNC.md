@@ -56,3 +56,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.25 candidate stacked on PR #79: resource reader validation and source/association isolation; 11/12 failing new cases before correction, four focused race functions and 23 named subtests passed after correction. Prior CI 49391986255 failed. See `docs/S8_6_25_RESOURCE_EVIDENCE_INTEGRITY.md`.
 
 - S8.6.26 candidate stacked on PR #79: capacity history zero-time/range validation and current-window conflict checks; six of nine new cases failed before correction, five focused race functions and 32 named subtests passed afterward. Prior CI 49393016071 failed with zero recorded steps. See `docs/S8_6_26_CAPACITY_HISTORY_INTEGRITY.md`.
+
+- S8.6.27 candidate stacked on PR #79: capacity incident recovery continuity; two of four new cases failed before correction, six focused race functions and 36 named subtests passed after correction. Prior CI 49394049779 failed. See `docs/S8_6_27_PREDICTIVE_INCIDENT_LIFECYCLE_INTEGRITY.md`.

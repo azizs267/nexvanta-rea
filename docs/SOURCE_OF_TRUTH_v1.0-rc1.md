@@ -2155,3 +2155,8 @@ Use DEVELOPER_HANDOVER.md for S0–S6 and first vertical slice, APPROVAL_REGISTE
 ### Candidate branch development note — S8.6.26
 
 Unmerged PR #79: capacity history integrity and predictive warning safeguards; focused component regression passed, full acceptance blocked. See `docs/S8_6_26_CAPACITY_HISTORY_INTEGRITY.md` and `GIT_SYNC.md`. This is candidate evidence only; accepted baseline remains S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.27
+
+Unmerged PR #79: predictive incident recovery continuity now considers intervening high utilization readings in the validated current window. Focused regression passed; full acceptance blocked. See `docs/S8_6_27_PREDICTIVE_INCIDENT_LIFECYCLE_INTEGRITY.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.
