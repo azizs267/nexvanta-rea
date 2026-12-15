@@ -20,14 +20,26 @@ type UnifiedDeliveryDomain struct {
 	UnverifiedOutcomes int    `json:"unverified_outcomes"`
 	SLANotices         int    `json:"sla_notices"`
 }
+
+// Mutually exclusive reasons for unassociated retained notification records.
+// A missing retained incident does not establish that it never existed.
+type UnifiedDeliveryReasons struct {
+	NoRetainedIncident  int `json:"no_retained_incident"`
+	AmbiguousIdentity   int `json:"ambiguous_incident_identity"`
+	ConflictingEvidence int `json:"conflicting_evidence"`
+	UnverifiedIdentity  int `json:"unverified_incident_identity"`
+	Unclassified        int `json:"unclassified"`
+}
+
 type UnifiedDeliveryReport struct {
-	Status       string                  `json:"status"`
-	Available    bool                    `json:"assessment_available"`
-	Retained     int                     `json:"retained_notices"`
-	Associated   int                     `json:"associated_notices"`
-	Unassociated int                     `json:"unassociated_notices"`
-	Domains      []UnifiedDeliveryDomain `json:"domains"`
-	Limitation   string                  `json:"limitation"`
+	Status              string                  `json:"status"`
+	Available           bool                    `json:"assessment_available"`
+	Retained            int                     `json:"retained_notices"`
+	Associated          int                     `json:"associated_notices"`
+	Unassociated        int                     `json:"unassociated_notices"`
+	Domains             []UnifiedDeliveryDomain `json:"domains"`
+	UnassociatedReasons *UnifiedDeliveryReasons `json:"unassociated_reasons,omitempty"`
+	Limitation          string                  `json:"limitation"`
 }
 type unifiedDeliveryRecord struct {
 	id       string
@@ -65,7 +77,12 @@ func makeUnifiedDelivery(s State, now time.Time) UnifiedDeliveryReport {
 	}
 	records := make([]unifiedDeliveryRecord, 0, count)
 	ids := map[string]int{}
-	add := func(v unifiedDeliveryRecord) { records = append(records, v); ids[v.id]++ }
+	statusByID := map[string]string{}
+	add := func(v unifiedDeliveryRecord) {
+		records = append(records, v)
+		ids[v.id]++
+		statusByID[v.id] = v.status
+	}
 	capacity := func(v CapacityIncident, owner string) {
 		trace := x.capacityTrace(v, owner, now)
 		row := unifiedDeliveryRecord{id: v.ID, domain: 1, status: trace.Status}
@@ -154,6 +171,31 @@ func makeUnifiedDelivery(s State, now time.Time) UnifiedDeliveryReport {
 		}
 	}
 	r.Unassociated = r.Retained - r.Associated
+	reasons := UnifiedDeliveryReasons{}
+	for _, n := range s.Notifications {
+		switch {
+		case ids[n.IncidentID] == 0:
+			reasons.NoRetainedIncident++
+		case ids[n.IncidentID] > 1:
+			reasons.AmbiguousIdentity++
+		default:
+			switch statusByID[n.IncidentID] {
+			case "retained_trace":
+				// The domain trace accounts for every retained notice for this ID.
+			case "notification_conflict":
+				reasons.ConflictingEvidence++
+			case "incident_identity_unverified":
+				reasons.UnverifiedIdentity++
+			default:
+				reasons.Unclassified++
+			}
+		}
+	}
+	if reasons.NoRetainedIncident+reasons.AmbiguousIdentity+reasons.ConflictingEvidence+reasons.UnverifiedIdentity+reasons.Unclassified != r.Unassociated {
+		// Do not present inconsistent counts if a future domain trace changes its contract.
+		return UnifiedDeliveryReport{Status: "association_count_mismatch", Retained: r.Retained, Domains: []UnifiedDeliveryDomain{}, Limitation: r.Limitation}
+	}
+	r.UnassociatedReasons = &reasons
 	r.Available = true
 	r.Status = "assessed"
 	return r

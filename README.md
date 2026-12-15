@@ -1,3 +1,9 @@
+# Current milestone — S8.6.40 unified delivery association diagnostics (candidate)
+
+Stacked on unmerged PR #79. Unassociated notification reason breakdown and count reconciliation added to manager JSON/HTML. Eight focused race functions passed; integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_40_UNIFIED_DELIVERY_ASSOCIATION_DIAGNOSTICS.md`.
+
+---
+
 # Current milestone — S8.6.39 unified incident delivery intelligence (candidate)
 
 Stacked on unmerged PR #79. Cross-domain retained delivery association and manager review implemented. Seven focused race functions passed; full integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_39_UNIFIED_INCIDENT_DELIVERY_INTELLIGENCE.md`.
