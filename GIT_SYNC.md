@@ -76,3 +76,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.35 candidate stacked on PR #79: diagnostic opening-notice traceability with exact identity and delivery-state checks; three focused race functions and 26 named subtests passed. HTTP integration test added but not executed. Prior CI 49591663678 failed with zero recorded steps. See `docs/S8_6_35_INCIDENT_DELIVERY_TRACEABILITY.md`.
 
 - S8.6.36 candidate stacked on PR #79 after parallel S8.6.35: capacity episode retained notification delivery traces; four focused race functions and 43 named subtests passed. HTTP integration added but not executed. See `docs/S8_6_36_CAPACITY_INCIDENT_DELIVERY_TRACEABILITY.md`.
+
+- S8.6.37 candidate stacked on PR #79: fleet incident delivery traces and manager navigation; five focused race functions and 64 named subtests passed, including 21 new fleet cases. HTTP trace assertion added but not executed. Prior CI 49594949330 failed with zero recorded steps. See `docs/S8_6_37_FLEET_INCIDENT_DELIVERY_TRACEABILITY.md`.

@@ -2205,3 +2205,8 @@ Unmerged PR #79: authenticated diagnostic views now link exact retained V1 openi
 ### Candidate branch development note — S8.6.36
 
 Unmerged PR #79: capacity incident views associate retained opening, escalation and clearance notices with episode identity and bounds; clearance matches final evidence. Missing notices are not proof of failure. Focused tests passed; full acceptance blocked. See `docs/S8_6_36_CAPACITY_INCIDENT_DELIVERY_TRACEABILITY.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.37
+
+Unmerged PR #79: authenticated fleet incident JSON associates retained opening and escalation notices with source-separated episode evidence. Opening is exact, escalation bounded; missing notice is not proof of failure. Focused tests passed; full acceptance blocked. See `docs/S8_6_37_FLEET_INCIDENT_DELIVERY_TRACEABILITY.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.

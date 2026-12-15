@@ -1,3 +1,9 @@
+# Current milestone — S8.6.37 fleet incident delivery traceability (candidate)
+
+Stacked on unmerged PR #79. Fleet opening/escalation delivery traces added to authenticated JSON; manager navigation linked. Five focused race functions passed; HTTP integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_37_FLEET_INCIDENT_DELIVERY_TRACEABILITY.md`.
+
+---
+
 # Current milestone — S8.6.36 capacity incident delivery traceability (candidate)
 
 Stacked on unmerged PR #79. Capacity opening/escalation/clearance retained delivery traces added; four focused race functions passed. HTTP integration not executed. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_36_CAPACITY_INCIDENT_DELIVERY_TRACEABILITY.md`.
