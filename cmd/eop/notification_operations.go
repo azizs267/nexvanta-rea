@@ -7,6 +7,8 @@ import (
 )
 
 type NotificationOperationsRow struct {
+	Dependency *NotificationDependency `json:"dependency,omitempty"`
+	BlocksPending int `json:"blocks_pending,omitempty"`
 	RecoveryCode string `json:"recovery_code,omitempty"`
 	Position     int        `json:"position"`
 	ID           string     `json:"notification_id,omitempty"`
@@ -20,6 +22,7 @@ type NotificationOperationsRow struct {
 }
 
 type NotificationOperationsReport struct {
+	Dependencies *NotificationDependencySummary `json:"dependencies,omitempty"`
 	Recovery *NotificationRecoverySummary `json:"recovery,omitempty"`
 	Aging *NotificationAgingSummary `json:"aging,omitempty"`
 	AsOf               time.Time                   `json:"as_of"`
@@ -79,6 +82,7 @@ func makeNotificationOperations(q []Notification, now time.Time) NotificationOpe
 	}
 	if len(q) > notificationLimit {
 		r.Recovery = makeNotificationRecovery(q, &r)
+		r.Dependencies = makeNotificationDependencies(q, &r)
 		return r
 	}
 	seenPending := map[string]bool{}
@@ -152,5 +156,6 @@ func makeNotificationOperations(q []Notification, now time.Time) NotificationOpe
 	r.IncidentGroups = notificationIncidentGroups(q, r)
 	r.Aging = makeNotificationAging(q, &r)
 	r.Recovery = makeNotificationRecovery(q, &r)
+	r.Dependencies = makeNotificationDependencies(q, &r)
 	return r
 }

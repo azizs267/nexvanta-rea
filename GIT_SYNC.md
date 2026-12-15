@@ -88,3 +88,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.41 candidate stacked on PR #79: pending aging, overdue eligibility, aged predecessor counts and review lanes; two focused race functions and five named subtests passed. Existing manager and HTTP tests updated but not executed. Prior CI 49604507544 failed with zero recorded steps. See `docs/S8_6_41_DELIVERY_BOTTLENECK_AGING_INTELLIGENCE.md`.
 
 - S8.6.42 candidate stacked on PR #79: primary recovery categories and read-only failure-specific guidance; two focused race functions and 16 named subtests passed. HTTP test extended but not executed. Prior CI 49621773272 failed with zero recorded steps. See `docs/S8_6_42_NOTIFICATION_RECOVERY_INTELLIGENCE.md`.
+
+- S8.6.43 candidate stacked on PR #79: predecessor dependency chains, snapshot-local drill-down and identifier-free manager aggregate; four focused race functions and 22 named subtests passed. HTTP test extended but not executed. Prior CI 49646056988 failed with zero recorded steps. See `docs/S8_6_43_NOTIFICATION_PREDECESSOR_DEPENDENCY_INTELLIGENCE.md`.

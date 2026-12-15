@@ -2235,3 +2235,8 @@ Unmerged PR #79: V1 pending aging and eligible delay assessment with explicit la
 ### Candidate branch development note — S8.6.42
 
 Unmerged PR #79: read-only V1 notification recovery guidance distinguishes payload/state review, terminal and exhausted retries, bottlenecks and normal processing. No resend or remediation; aggregate contains no raw identifiers. Focused tests passed; full acceptance blocked. See `docs/S8_6_42_NOTIFICATION_RECOVERY_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.43
+
+Unmerged PR #79: read-only V1 dependency diagnostics follow worker incident-ID queue ordering with snapshot-local head/previous positions and source comparison, including malformed pending blockers. Manager counts contain no identifiers. No resend or ordering bypass. Focused tests passed; full acceptance blocked. See `docs/S8_6_43_NOTIFICATION_PREDECESSOR_DEPENDENCY_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.

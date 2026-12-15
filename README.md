@@ -1,3 +1,9 @@
+# Current milestone — S8.6.43 notification predecessor dependency intelligence (candidate)
+
+Stacked on unmerged PR #79. Snapshot-local dependency head/previous positions, recovery and source comparison, aggregate manager bottlenecks added. Four focused race functions passed; integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_43_NOTIFICATION_PREDECESSOR_DEPENDENCY_INTELLIGENCE.md`.
+
+---
+
 # Current milestone — S8.6.42 notification recovery intelligence (candidate)
 
 Stacked on unmerged PR #79. Failure-specific read-only recovery guidance and primary notice categories added to administrator and manager reports. Two focused race functions passed; integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_42_NOTIFICATION_RECOVERY_INTELLIGENCE.md`.
