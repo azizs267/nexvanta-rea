@@ -2230,3 +2230,8 @@ Unmerged PR #79: unified incident delivery distinguishes missing retained incide
 ### Candidate branch development note — S8.6.41
 
 Unmerged PR #79: V1 pending aging and eligible delay assessment with explicit lab review thresholds, unverified timing counts and manager review lanes. Aged predecessor is enqueue age, not actual blocking duration. Focused tests passed; full acceptance blocked. See `docs/S8_6_41_DELIVERY_BOTTLENECK_AGING_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.42
+
+Unmerged PR #79: read-only V1 notification recovery guidance distinguishes payload/state review, terminal and exhausted retries, bottlenecks and normal processing. No resend or remediation; aggregate contains no raw identifiers. Focused tests passed; full acceptance blocked. See `docs/S8_6_42_NOTIFICATION_RECOVERY_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.

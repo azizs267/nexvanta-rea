@@ -7,6 +7,7 @@ import (
 )
 
 type NotificationOperationsRow struct {
+	RecoveryCode string `json:"recovery_code,omitempty"`
 	Position     int        `json:"position"`
 	ID           string     `json:"notification_id,omitempty"`
 	State        string     `json:"state"`
@@ -19,6 +20,7 @@ type NotificationOperationsRow struct {
 }
 
 type NotificationOperationsReport struct {
+	Recovery *NotificationRecoverySummary `json:"recovery,omitempty"`
 	Aging *NotificationAgingSummary `json:"aging,omitempty"`
 	AsOf               time.Time                   `json:"as_of"`
 	Status             string                      `json:"status"`
@@ -76,6 +78,7 @@ func makeNotificationOperations(q []Notification, now time.Time) NotificationOpe
 		r.Review = append(r.Review, "Review retained queue identity, bounds and retry state before authorized correction and worker restart.")
 	}
 	if len(q) > notificationLimit {
+		r.Recovery = makeNotificationRecovery(q, &r)
 		return r
 	}
 	seenPending := map[string]bool{}
@@ -148,5 +151,6 @@ func makeNotificationOperations(q []Notification, now time.Time) NotificationOpe
 	}
 	r.IncidentGroups = notificationIncidentGroups(q, r)
 	r.Aging = makeNotificationAging(q, &r)
+	r.Recovery = makeNotificationRecovery(q, &r)
 	return r
 }
