@@ -2210,3 +2210,8 @@ Unmerged PR #79: capacity incident views associate retained opening, escalation 
 ### Candidate branch development note — S8.6.37
 
 Unmerged PR #79: authenticated fleet incident JSON associates retained opening and escalation notices with source-separated episode evidence. Opening is exact, escalation bounded; missing notice is not proof of failure. Focused tests passed; full acceptance blocked. See `docs/S8_6_37_FLEET_INCIDENT_DELIVERY_TRACEABILITY.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.38
+
+Unmerged PR #79: security incident and SLA reports associate retained opening, escalation and historical SLA notices with source/CVE and saved event evidence. Current SLA policy is not substituted for historical due times. Missing notice does not prove failure. Focused tests passed; full acceptance blocked. See `docs/S8_6_38_SECURITY_INCIDENT_SLA_DELIVERY_TRACEABILITY.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.
