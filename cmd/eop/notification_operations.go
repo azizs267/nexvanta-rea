@@ -33,6 +33,7 @@ type NotificationOperationsReport struct {
 	QueueBlocked       int                         `json:"queue_blocked"`
 	NextEligibleAt     *time.Time                  `json:"next_eligible_at,omitempty"`
 	Rows               []NotificationOperationsRow `json:"rows"`
+	IncidentGroups []NotificationIncidentGroup `json:"incident_groups"`
 	Review             []string                    `json:"review"`
 	Limitation         string                      `json:"limitation"`
 }
@@ -65,7 +66,7 @@ func notificationResultClass(label string) string {
 }
 
 func makeNotificationOperations(q []Notification, now time.Time) NotificationOperationsReport {
-	r := NotificationOperationsReport{AsOf: now, Status: "empty", Retained: len(q), Limit: notificationLimit, Rows: []NotificationOperationsRow{}, Review: []string{}, Limitation: "Retained V1 lab outbox only, not delivery history or worker liveness. Ready means eligible for processing, not guaranteed HTTP dispatch or human receipt. Delivered entries can be pruned. No automatic retry or repair."}
+	r := NotificationOperationsReport{AsOf: now, Status: "empty", Retained: len(q), Limit: notificationLimit, Rows: []NotificationOperationsRow{}, IncidentGroups: []NotificationIncidentGroup{}, Review: []string{}, Limitation: "Retained V1 lab outbox only, not delivery history or worker liveness. Ready means eligible for processing, not guaranteed HTTP dispatch or human receipt. Delivered entries can be pruned. No automatic retry or repair."}
 	r.QueueValid = validateNotificationDeliveryQueue(q) == nil
 	if !r.QueueValid {
 		r.Status = "invalid_queue"
@@ -142,5 +143,6 @@ func makeNotificationOperations(q []Notification, now time.Time) NotificationOpe
 	if r.WaitingPredecessor > 0 {
 		r.Review = append(r.Review, "Earlier pending notifications must finish before later notifications for the same incident.")
 	}
+	r.IncidentGroups = notificationIncidentGroups(q, r)
 	return r
 }

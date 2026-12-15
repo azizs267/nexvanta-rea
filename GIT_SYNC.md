@@ -70,3 +70,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.32 candidate stacked on PR #79: V1 creation-time payload/initial delivery validation before dedup/prune/append; eight negative cases and atomic-boundary test failed before correction, 15 focused race functions and 87 named subtests passed afterward. Prior CI 49401594896 failed with zero recorded steps. See `docs/S8_6_32_NOTIFICATION_PRODUCER_ATOMIC_TRANSITION_INTEGRITY.md`.
 
 - S8.6.33 candidate stacked on PR #79: read-only notification operations report and dashboard links; 17 focused race functions and 95 named subtests passed, HTTP integration test added but not executed. Prior CI 49402373861 failed with zero recorded steps. See `docs/S8_6_33_NOTIFICATION_OPERATIONS_INTELLIGENCE.md`.
+
+- S8.6.34 candidate stacked on PR #79: bounded incident/source grouping and manager notification summary/review lanes; two focused race functions and five named subtests passed. Operations center integration test added but not executed. Prior CI 49406110729 failed with zero recorded steps. See `docs/S8_6_34_MANAGER_NOTIFICATION_INTELLIGENCE.md`.

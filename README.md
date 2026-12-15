@@ -1,3 +1,9 @@
+# Current milestone — S8.6.34 manager notification intelligence (candidate)
+
+Stacked on unmerged PR #79. Incident/source delivery groups, manager summary and review lanes added. Two focused race test functions passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_34_MANAGER_NOTIFICATION_INTELLIGENCE.md`.
+
+---
+
 # Current milestone — S8.6.33 notification operations intelligence (candidate)
 
 Stacked on unmerged PR #79. Administrator-only V1 notification operations JSON/HTML reports added, with queue integrity, eligibility and failure review. Seventeen focused race functions passed; HTTP integration not executed. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_33_NOTIFICATION_OPERATIONS_INTELLIGENCE.md`.

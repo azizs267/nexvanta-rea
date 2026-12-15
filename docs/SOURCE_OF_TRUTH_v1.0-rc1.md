@@ -2190,3 +2190,8 @@ Unmerged PR #79: shared V1 notification producer rejects invalid payload or init
 ### Candidate branch development note — S8.6.33
 
 Unmerged PR #79: read-only V1 notification operations JSON/HTML reports provide retained queue health, retry/predecessor eligibility and failure classification without asserting worker liveness or receipt. Focused tests passed; HTTP/full acceptance blocked. See `docs/S8_6_33_NOTIFICATION_OPERATIONS_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.34
+
+Unmerged PR #79: notification operations now provides incident/source delivery groups and identifier-free manager summary and review lanes, independent of device fleet scan eligibility. Focused tests passed; full acceptance blocked. See `docs/S8_6_34_MANAGER_NOTIFICATION_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.
