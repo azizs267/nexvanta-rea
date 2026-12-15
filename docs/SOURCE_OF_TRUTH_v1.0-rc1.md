@@ -2215,3 +2215,8 @@ Unmerged PR #79: authenticated fleet incident JSON associates retained opening a
 ### Candidate branch development note — S8.6.38
 
 Unmerged PR #79: security incident and SLA reports associate retained opening, escalation and historical SLA notices with source/CVE and saved event evidence. Current SLA policy is not substituted for historical due times. Missing notice does not prove failure. Focused tests passed; full acceptance blocked. See `docs/S8_6_38_SECURITY_INCIDENT_SLA_DELIVERY_TRACEABILITY.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.39
+
+Unmerged PR #79: bounded unified incident delivery assessment adds domain-level associated/unassociated notices and manager review lanes without raw identifiers. Duplicate incident identity conflicts suppress associations; unavailable assessments do not imply zero issues. Focused tests passed; full acceptance blocked. See `docs/S8_6_39_UNIFIED_INCIDENT_DELIVERY_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.

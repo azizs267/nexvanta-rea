@@ -1,3 +1,9 @@
+# Current milestone — S8.6.39 unified incident delivery intelligence (candidate)
+
+Stacked on unmerged PR #79. Cross-domain retained delivery association and manager review implemented. Seven focused race functions passed; full integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_39_UNIFIED_INCIDENT_DELIVERY_INTELLIGENCE.md`.
+
+---
+
 # Current milestone — S8.6.38 security incident and SLA delivery traceability (candidate)
 
 Stacked on unmerged PR #79. Security review and SLA retained delivery traces added to authenticated JSON/HTML; six focused race functions passed. HTTP integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_38_SECURITY_INCIDENT_SLA_DELIVERY_TRACEABILITY.md`.
