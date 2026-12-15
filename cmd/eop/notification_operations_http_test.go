@@ -15,7 +15,7 @@ func TestNotificationOperationsHTTP(t *testing.T) {
  item:=payloadCapacityNotice("00000000-0000-4000-8000-000000000002","opened",n)
  item.Status="failed";item.LastResult="private-result";item.NextAttempt=time.Time{};item.Attempts=1
  a.s.mu.Lock()
- next:=clone(a.s.s);next.Notifications=[]Notification{item}
+ next:=clone(a.s.s);pending:=payloadCapacityNotice("00000000-0000-4000-8000-000000000003","opened",n.Add(-20*time.Minute));next.Notifications=[]Notification{item,pending}
  err:=a.s.save(next);a.s.mu.Unlock()
  if err!=nil{t.Fatal(err)}
  pw,err:=read(dir,"admin-password");if err!=nil{t.Fatal(err)}
@@ -27,10 +27,10 @@ func TestNotificationOperationsHTTP(t *testing.T) {
   body,err:=io.ReadAll(resp.Body);resp.Body.Close()
   if err!=nil||resp.StatusCode!=200||resp.Header.Get("Cache-Control")!="no-store"||strings.Contains(string(body),"private-result"){t.Fatal(resp.StatusCode,err,string(body))}
   if strings.HasSuffix(path,"-report"){
-   if !strings.Contains(string(body),"Notification operations")||!strings.Contains(string(body),"attention_required"){t.Fatal(string(body))}
+   if !strings.Contains(string(body),"Notification operations")||!strings.Contains(string(body),"attention_required")||!strings.Contains(string(body),"Aged pending 1")||!strings.Contains(string(body),"Overdue eligible 1"){t.Fatal(string(body))}
   }else{
    var r NotificationOperationsReport
-   if json.Unmarshal(body,&r)!=nil||r.Failed!=1||r.Status!="attention_required"||len(r.Rows)!=1||r.Rows[0].ResultClass!="unknown_result"{t.Fatal(string(body))}
+   if json.Unmarshal(body,&r)!=nil||r.Failed!=1||r.Status!="attention_required"||len(r.Rows)!=2||r.Rows[0].ResultClass!="unknown_result"||r.Aging==nil||r.Aging.AgedPending!=1||r.Aging.OverdueReady!=1||r.Rows[1].PendingAgeSeconds==nil{t.Fatal(string(body))}
   }
  }
 }

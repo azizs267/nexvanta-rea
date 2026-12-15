@@ -14,6 +14,8 @@ func TestNotificationManagerSummary(t *testing.T) {
 	id := "00000000-0000-4000-8000-000000000002"
 	first := managerNotice(id, "opened", now)
 	first.NextAttempt = now.Add(time.Minute)
+	first.Attempts = 1
+	first.LastResult = "http_503"
 	second := managerNotice(id, "severity_increased", now)
 	failed := managerNotice(id, "warning_cleared", now)
 	failed.UsageBP, failed.ForecastStatus, failed.Status = 8500, "no_rising_trend", "failed"
@@ -33,7 +35,7 @@ func TestNotificationManagerSummary(t *testing.T) {
 		t.Fatal(r.IncidentGroups)
 	}
 	lanes := notificationManagerReview(m)
-	if len(lanes) != 3 || lanes[0].Count != 1 || lanes[1].Count != 1 || lanes[2].Count != 1 {
+	if len(lanes) != 4 || lanes[0].Count != 1 || lanes[1].Count != 1 || lanes[2].Count != 1 || lanes[3].Count != 1 || lanes[3].Reason != "Pending timing evidence unverified" {
 		t.Fatal(lanes)
 	}
 	b, err := json.Marshal(struct {

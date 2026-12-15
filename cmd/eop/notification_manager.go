@@ -56,6 +56,7 @@ func notificationIncidentGroups(q []Notification, r NotificationOperationsReport
 
 // No raw identifiers or per-record details in the manager overview.
 type NotificationManagerSummary struct {
+	Aging *NotificationAgingSummary `json:"aging,omitempty"`
 	Status                  string `json:"status"`
 	BreakdownAvailable      bool   `json:"breakdown_available"`
 	IncidentGroupsAvailable bool   `json:"incident_groups_available"`
@@ -74,7 +75,7 @@ type NotificationManagerSummary struct {
 }
 
 func notificationManagerSummary(r NotificationOperationsReport) NotificationManagerSummary {
-	m := NotificationManagerSummary{Status: r.Status, Retained: r.Retained, Limit: r.Limit, BreakdownAvailable: r.Retained <= r.Limit, IncidentGroupsAvailable: r.QueueValid && r.Retained <= r.Limit}
+	m := NotificationManagerSummary{Aging: r.Aging, Status: r.Status, Retained: r.Retained, Limit: r.Limit, BreakdownAvailable: r.Retained <= r.Limit, IncidentGroupsAvailable: r.QueueValid && r.Retained <= r.Limit}
 	if !m.BreakdownAvailable {
 		return m
 	}
@@ -114,5 +115,11 @@ func notificationManagerReview(m NotificationManagerSummary) []OperationsReview 
 	add("Invalid notification payloads", "notification records", m.InvalidPayloads)
 	add("Waiting for preceding notification", "notification records", m.WaitingPredecessor)
 	add("Blocked by queue integrity", "notification records", m.QueueBlocked)
+	if a := m.Aging; a != nil {
+		add("Pending notices aged at least 15 minutes", "notification records", a.AgedPending)
+		add("Eligible notices overdue at least 5 minutes", "notification records", a.OverdueReady)
+		add("Aged notices waiting for predecessor", "notification records", a.AgedPredecessor)
+		add("Pending timing evidence unverified", "notification records", a.UnverifiedPending)
+	}
 	return out
 }

@@ -14,9 +14,12 @@ type NotificationOperationsRow struct {
 	Attempts     int        `json:"attempts"`
 	ResultClass  string     `json:"result_class"`
 	NextAttempt  *time.Time `json:"next_attempt,omitempty"`
+	PendingAgeSeconds *int64 `json:"pending_age_seconds,omitempty"`
+	EligibleDelaySeconds *int64 `json:"eligible_delay_seconds,omitempty"`
 }
 
 type NotificationOperationsReport struct {
+	Aging *NotificationAgingSummary `json:"aging,omitempty"`
 	AsOf               time.Time                   `json:"as_of"`
 	Status             string                      `json:"status"`
 	QueueValid         bool                        `json:"queue_valid"`
@@ -144,5 +147,6 @@ func makeNotificationOperations(q []Notification, now time.Time) NotificationOpe
 		r.Review = append(r.Review, "Earlier pending notifications must finish before later notifications for the same incident.")
 	}
 	r.IncidentGroups = notificationIncidentGroups(q, r)
+	r.Aging = makeNotificationAging(q, &r)
 	return r
 }
