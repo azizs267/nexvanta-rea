@@ -2240,3 +2240,8 @@ Unmerged PR #79: read-only V1 notification recovery guidance distinguishes paylo
 ### Candidate branch development note — S8.6.43
 
 Unmerged PR #79: read-only V1 dependency diagnostics follow worker incident-ID queue ordering with snapshot-local head/previous positions and source comparison, including malformed pending blockers. Manager counts contain no identifiers. No resend or ordering bypass. Focused tests passed; full acceptance blocked. See `docs/S8_6_43_NOTIFICATION_PREDECESSOR_DEPENDENCY_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.44
+
+Unmerged PR #79: V1 recovery priority report ranks retained blocking heads with review evidence before independent and dependent review records, then observe-only blockers. Deterministic top-20 administrator list, complete candidate counts and identifier-free manager summary. Review order does not change dispatch or authorize replay. Focused tests passed; full acceptance blocked. See `docs/S8_6_44_NOTIFICATION_RECOVERY_PRIORITY_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.

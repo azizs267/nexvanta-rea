@@ -56,6 +56,7 @@ func notificationIncidentGroups(q []Notification, r NotificationOperationsReport
 
 // No raw identifiers or per-record details in the manager overview.
 type NotificationManagerSummary struct {
+	Priority NotificationPrioritySummary `json:"priority"`
 	Dependencies *NotificationDependencySummary `json:"dependencies,omitempty"`
 	Recovery *NotificationRecoverySummary `json:"recovery,omitempty"`
 	Aging *NotificationAgingSummary `json:"aging,omitempty"`
@@ -77,7 +78,7 @@ type NotificationManagerSummary struct {
 }
 
 func notificationManagerSummary(r NotificationOperationsReport) NotificationManagerSummary {
-	m := NotificationManagerSummary{Dependencies: r.Dependencies, Recovery: r.Recovery, Aging: r.Aging, Status: r.Status, Retained: r.Retained, Limit: r.Limit, BreakdownAvailable: r.Retained <= r.Limit, IncidentGroupsAvailable: r.QueueValid && r.Retained <= r.Limit}
+	m := NotificationManagerSummary{Priority: r.Priority.Summary, Dependencies: r.Dependencies, Recovery: r.Recovery, Aging: r.Aging, Status: r.Status, Retained: r.Retained, Limit: r.Limit, BreakdownAvailable: r.Retained <= r.Limit, IncidentGroupsAvailable: r.QueueValid && r.Retained <= r.Limit}
 	if !m.BreakdownAvailable {
 		return m
 	}

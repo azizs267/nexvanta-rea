@@ -22,6 +22,7 @@ type NotificationOperationsRow struct {
 }
 
 type NotificationOperationsReport struct {
+	Priority NotificationPriorityReport `json:"priority"`
 	Dependencies *NotificationDependencySummary `json:"dependencies,omitempty"`
 	Recovery *NotificationRecoverySummary `json:"recovery,omitempty"`
 	Aging *NotificationAgingSummary `json:"aging,omitempty"`
@@ -83,6 +84,7 @@ func makeNotificationOperations(q []Notification, now time.Time) NotificationOpe
 	if len(q) > notificationLimit {
 		r.Recovery = makeNotificationRecovery(q, &r)
 		r.Dependencies = makeNotificationDependencies(q, &r)
+		r.Priority = makeNotificationPriority(r)
 		return r
 	}
 	seenPending := map[string]bool{}
@@ -157,5 +159,6 @@ func makeNotificationOperations(q []Notification, now time.Time) NotificationOpe
 	r.Aging = makeNotificationAging(q, &r)
 	r.Recovery = makeNotificationRecovery(q, &r)
 	r.Dependencies = makeNotificationDependencies(q, &r)
+	r.Priority = makeNotificationPriority(r)
 	return r
 }

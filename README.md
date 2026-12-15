@@ -1,3 +1,9 @@
+# Current milestone — S8.6.44 notification recovery priority intelligence (candidate)
+
+Stacked on unmerged PR #79. Read-only recovery ranking by dependency impact, recovery category and timing, with top-20 drill-down and aggregate manager counts. Six focused race functions and 28 named subtests passed; full integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_44_NOTIFICATION_RECOVERY_PRIORITY_INTELLIGENCE.md`.
+
+---
+
 # Current milestone — S8.6.43 notification predecessor dependency intelligence (candidate)
 
 Stacked on unmerged PR #79. Snapshot-local dependency head/previous positions, recovery and source comparison, aggregate manager bottlenecks added. Four focused race functions passed; integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_43_NOTIFICATION_PREDECESSOR_DEPENDENCY_INTELLIGENCE.md`.

@@ -19,7 +19,7 @@ func TestOperationsCenterNotificationReviewIntegration(t *testing.T) {
 			for i:=0;i<=fleetMaxDevices;i++ { key:=uuid();s.Devices[key]=Device{ID:key} }
 		}
 		r:=makeOperationsCenter(s,nil,now)
-		if r.Notifications.Failed!=1||r.Notifications.GroupsWithFailures!=1||!r.Notifications.IncidentGroupsAvailable {t.Fatal(r.Notifications)}
+		if r.Notifications.Failed!=1||r.Notifications.GroupsWithFailures!=1||!r.Notifications.IncidentGroupsAvailable||!r.Notifications.Priority.Available||r.Notifications.Priority.IndependentReview!=1||r.Notifications.Priority.Total!=1 {t.Fatal(r.Notifications)}
 		if over && (r.Status!="scan_limit_exceeded"||r.Management!=nil) {t.Fatal(r.Status)}
 		found:=false
 		for _,lane:=range r.Review {
@@ -28,6 +28,6 @@ func TestOperationsCenterNotificationReviewIntegration(t *testing.T) {
 		if !found {t.Fatal(r.Review)}
 		b,e:=json.Marshal(r);if e!=nil||strings.Contains(string(b),id){t.Fatal(e,string(b))}
 		var html strings.Builder
-		if e:=operationsCenterTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Notification delivery review")||!strings.Contains(html.String(),"Terminal delivery failures"){t.Fatal(e,html.String())}
+		if e:=operationsCenterTemplate.Execute(&html,r);e!=nil||!strings.Contains(html.String(),"Notification delivery review")||!strings.Contains(html.String(),"Terminal delivery failures")||!strings.Contains(html.String(),"Notification recovery priority")||!strings.Contains(html.String(),"Independent review 1"){t.Fatal(e,html.String())}
 	}
 }
