@@ -51,6 +51,11 @@ func (x *diagnosticDeliveryIndex) trace(v DiagnosticIncident, deviceID string, n
 		r.Status = "notification_conflict"
 		return r
 	}
+	return retainedDeliveryOutcome(n, now, r)
+}
+
+// Shared read-side verification of persisted V1 delivery bookkeeping.
+func retainedDeliveryOutcome(n Notification, now time.Time, r DiagnosticDeliveryTrace) DiagnosticDeliveryTrace {
 	class := notificationResultClass(n.LastResult)
 	// Verify the worker's persisted result contract before displaying an outcome.
 	valid := false

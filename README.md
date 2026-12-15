@@ -1,3 +1,9 @@
+# Current milestone — S8.6.36 capacity incident delivery traceability (candidate)
+
+Stacked on unmerged PR #79. Capacity opening/escalation/clearance retained delivery traces added; four focused race functions passed. HTTP integration not executed. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_36_CAPACITY_INCIDENT_DELIVERY_TRACEABILITY.md`.
+
+---
+
 # Current milestone — S8.6.35 diagnostic incident delivery traceability (candidate)
 
 Stacked on unmerged PR #79. Diagnostic JSON/HTML now associates retained opening notice outcomes with exact incident and source evidence. Three focused race functions passed; HTTP integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_35_INCIDENT_DELIVERY_TRACEABILITY.md`.

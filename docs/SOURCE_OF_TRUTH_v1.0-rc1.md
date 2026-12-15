@@ -2200,3 +2200,8 @@ Unmerged PR #79: notification operations now provides incident/source delivery g
 ### Candidate branch development note — S8.6.35
 
 Unmerged PR #79: authenticated diagnostic views now link exact retained V1 opening notification outcomes; missing record remains unknown, not failed. Focused trace validation passed; HTTP/full acceptance blocked. See `docs/S8_6_35_INCIDENT_DELIVERY_TRACEABILITY.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.36
+
+Unmerged PR #79: capacity incident views associate retained opening, escalation and clearance notices with episode identity and bounds; clearance matches final evidence. Missing notices are not proof of failure. Focused tests passed; full acceptance blocked. See `docs/S8_6_36_CAPACITY_INCIDENT_DELIVERY_TRACEABILITY.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.

@@ -74,3 +74,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.34 candidate stacked on PR #79: bounded incident/source grouping and manager notification summary/review lanes; two focused race functions and five named subtests passed. Operations center integration test added but not executed. Prior CI 49406110729 failed with zero recorded steps. See `docs/S8_6_34_MANAGER_NOTIFICATION_INTELLIGENCE.md`.
 
 - S8.6.35 candidate stacked on PR #79: diagnostic opening-notice traceability with exact identity and delivery-state checks; three focused race functions and 26 named subtests passed. HTTP integration test added but not executed. Prior CI 49591663678 failed with zero recorded steps. See `docs/S8_6_35_INCIDENT_DELIVERY_TRACEABILITY.md`.
+
+- S8.6.36 candidate stacked on PR #79 after parallel S8.6.35: capacity episode retained notification delivery traces; four focused race functions and 43 named subtests passed. HTTP integration added but not executed. See `docs/S8_6_36_CAPACITY_INCIDENT_DELIVERY_TRACEABILITY.md`.
