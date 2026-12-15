@@ -2195,3 +2195,8 @@ Unmerged PR #79: read-only V1 notification operations JSON/HTML reports provide 
 ### Candidate branch development note — S8.6.34
 
 Unmerged PR #79: notification operations now provides incident/source delivery groups and identifier-free manager summary and review lanes, independent of device fleet scan eligibility. Focused tests passed; full acceptance blocked. See `docs/S8_6_34_MANAGER_NOTIFICATION_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.35
+
+Unmerged PR #79: authenticated diagnostic views now link exact retained V1 opening notification outcomes; missing record remains unknown, not failed. Focused trace validation passed; HTTP/full acceptance blocked. See `docs/S8_6_35_INCIDENT_DELIVERY_TRACEABILITY.md` and `GIT_SYNC.md`. Accepted baseline remains S8.6.2, schema 18, production NO-GO.

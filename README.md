@@ -1,3 +1,9 @@
+# Current milestone — S8.6.35 diagnostic incident delivery traceability (candidate)
+
+Stacked on unmerged PR #79. Diagnostic JSON/HTML now associates retained opening notice outcomes with exact incident and source evidence. Three focused race functions passed; HTTP integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_35_INCIDENT_DELIVERY_TRACEABILITY.md`.
+
+---
+
 # Current milestone — S8.6.34 manager notification intelligence (candidate)
 
 Stacked on unmerged PR #79. Incident/source delivery groups, manager summary and review lanes added. Two focused race test functions passed; full integration unverified. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_34_MANAGER_NOTIFICATION_INTELLIGENCE.md`.
