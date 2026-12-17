@@ -22,7 +22,7 @@ func TestNotificationEvidenceWorkbench(t *testing.T){
  r:=workbenchFixture();before,_:=json.Marshal(r);w:=makeNotificationEvidenceWorkbench(r)
  if !w.Available || w.Status!="assessed" || len(w.Cases)!=2 {t.Fatal(w)}
  a,b:=w.Cases[0],w.Cases[1]
- if a.Rank!=1 || a.Record.Position!=1 || a.Record.Attempts!=1 || a.Record.NextAttempt==nil || a.FollowerTotal!=7 || len(a.Followers)!=5 || a.FollowerOmitted!=2 || a.ReviewFollowers!=1 || a.Followers[4].Position!=6 || b.Head==nil || b.Head.Position!=1 || b.Record.Position!=8 || b.Record.SourceRelation!="unverified" || b.Record.NextAttempt!=nil {t.Fatal(w)}
+ if a.Rank!=1 || a.Record.Position!=1 || a.Record.Attempts!=1 || a.Record.NextAttempt==nil || a.FollowerTotal!=7 || len(a.Followers)!=5 || a.FollowerOmitted!=2 || a.ReviewFollowers!=1 || a.Followers[4].Position!=8 || a.ReviewFollowersShown!=1 || a.ReviewFollowersOmitted!=0 || b.Head==nil || b.Head.Position!=1 || b.Record.Position!=8 || b.Record.SourceRelation!="unverified" || b.Record.NextAttempt!=nil {t.Fatal(w)}
  body,_:=json.Marshal(w);after,_:=json.Marshal(r)
  if strings.Contains(string(body),"private-id") || string(before)!=string(after) || !reflect.DeepEqual(w,makeNotificationEvidenceWorkbench(r)){t.Fatal(string(body))}
 }

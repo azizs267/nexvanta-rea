@@ -2250,3 +2250,8 @@ Unmerged PR #79: V1 recovery priority report ranks retained blocking heads with 
 ### Candidate branch development note — S8.6.45
 
 Unmerged PR #79: authenticated V1 recovery evidence workbench consolidates priority record, blocker and bounded follower details from one snapshot, with no raw identifiers or automatic repair. Focused tests passed; full acceptance blocked. See `docs/S8_6_45_NOTIFICATION_RECOVERY_EVIDENCE_WORKBENCH.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.46
+
+Unmerged PR #79: bounded V1 recovery evidence preview selects review-required followers before observation-only followers; displays selected records in retained order and reports review shown/omitted counts. No dispatch or state change. Focused tests passed; full acceptance blocked. See `docs/S8_6_46_NOTIFICATION_RECOVERY_EVIDENCE_COVERAGE.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.

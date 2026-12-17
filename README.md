@@ -1,3 +1,9 @@
+# Current milestone — S8.6.46 notification recovery evidence coverage (candidate)
+
+Stacked on unmerged PR #79. Review-required followers prioritized within five-record evidence preview; omitted review counts explicit. Three focused race functions and 17 named subtests passed. Full integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_46_NOTIFICATION_RECOVERY_EVIDENCE_COVERAGE.md`.
+
+---
+
 # Current milestone — S8.6.45 notification recovery evidence workbench (candidate)
 
 Stacked on unmerged PR #79. Read-only same-snapshot priority evidence, blocking heads and bounded follower details added to administrator reports. Two focused race test functions and 12 named subtests passed; integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_45_NOTIFICATION_RECOVERY_EVIDENCE_WORKBENCH.md`.

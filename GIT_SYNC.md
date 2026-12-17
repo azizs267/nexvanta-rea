@@ -94,3 +94,5 @@ For every subsequent development milestone: fetch the current remote head; make 
 - S8.6.44 candidate stacked on PR #79: deterministic review tiers, downstream impact and top-20 administrator list with aggregate manager counts; six focused race functions and 28 named subtests passed. HTTP and manager integration tests extended, not executed. Prior CI 49649088227 failed with zero recorded steps. See `docs/S8_6_44_NOTIFICATION_RECOVERY_PRIORITY_INTELLIGENCE.md`.
 
 - S8.6.45 candidate stacked on PR #79: recovery evidence workbench with snapshot-local heads, bounded follower details and explicit omission counts; two focused race functions and 12 named boundary subtests passed. HTTP test extended but not executed. Prior CI 49650314964 failed with zero recorded steps. See `docs/S8_6_45_NOTIFICATION_RECOVERY_EVIDENCE_WORKBENCH.md`.
+
+- S8.6.46 candidate stacked on PR #79: review-first follower selection, retained display order and explicit omitted review counts; three focused race functions and 17 named subtests passed. HTTP test extended, not executed. Prior CI 50137372329 failed with zero recorded steps. See `docs/S8_6_46_NOTIFICATION_RECOVERY_EVIDENCE_COVERAGE.md`.

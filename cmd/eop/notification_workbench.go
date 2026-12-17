@@ -26,6 +26,8 @@ type NotificationEvidenceCase struct {
  FollowerTotal int `json:"follower_total"`
  FollowerOmitted int `json:"follower_omitted"`
  ReviewFollowers int `json:"review_followers"`
+ ReviewFollowersShown int `json:"review_followers_shown"`
+ ReviewFollowersOmitted int `json:"review_followers_omitted"`
  Guidance string `json:"guidance"`
 }
 
@@ -39,7 +41,7 @@ type NotificationEvidenceWorkbench struct {
 // Build a bounded investigation view from the same report snapshot, never from
 // a fresh queue lookup. No raw result text, payload or incident identifiers.
 func makeNotificationEvidenceWorkbench(r NotificationOperationsReport) NotificationEvidenceWorkbench {
- out := NotificationEvidenceWorkbench{Status:"unavailable", Cases:[]NotificationEvidenceCase{}, Limitation:"Retained V1 snapshot only. Positions change when queue records are pruned or added. At most five followers per case are displayed. Guidance is not a verified cause, worker health, safe replay or remediation."}
+ out := NotificationEvidenceWorkbench{Status:"unavailable", Cases:[]NotificationEvidenceCase{}, Limitation:"Retained V1 snapshot only. Positions change when queue records are pruned or added. At most five followers per case are displayed; review-required followers are selected first and displayed in retained order. Guidance is not a verified cause, worker health, safe replay or remediation."}
  p := r.Priority
  if !r.QueueValid || r.AsOf.IsZero() || len(r.Rows)!=r.Retained || len(r.Rows)>notificationLimit || !p.Summary.Available || r.Dependencies==nil || !r.Dependencies.Available || len(p.Items)>notificationPriorityLimit || p.Summary.Shown!=len(p.Items) || p.Summary.Omitted<0 || p.Summary.Total!=p.Summary.Shown+p.Summary.Omitted { return out }
  categories:=map[string]NotificationRecoveryCategory{}
@@ -77,8 +79,20 @@ func makeNotificationEvidenceWorkbench(r NotificationOperationsReport) Notificat
   if tier=="" || tier!=item.Tier || review!=item.ReviewFollowers {return out}
   v:=NotificationEvidenceCase{Rank:rank+1,Tier:tier,Record:records[i],Followers:[]NotificationEvidenceRecord{},FollowerTotal:len(followers[i]),ReviewFollowers:review,Guidance:c.Guidance}
   if row.Dependency!=nil {if item.HeadPosition!=row.Dependency.HeadPosition {return out}; h:=records[item.HeadPosition-1];v.Head=&h} else if item.HeadPosition!=0{return out}
-  for _,j:=range followers[i] {if len(v.Followers)==notificationEvidenceFollowerLimit {break};v.Followers=append(v.Followers,records[j])}
+  // Select review-required followers before observation-only records, then
+  // display the selected subset in retained queue order (not dispatch order).
+  selected:=map[int]bool{}
+  for _,j:=range followers[i] {
+   if len(selected)==notificationEvidenceFollowerLimit {break}
+   if categories[records[j].RecoveryCode].Priority=="review" {selected[j]=true;v.ReviewFollowersShown++}
+  }
+  for _,j:=range followers[i] {
+   if len(selected)==notificationEvidenceFollowerLimit {break}
+   selected[j]=true
+  }
+  for _,j:=range followers[i] {if selected[j] {v.Followers=append(v.Followers,records[j])}}
   v.FollowerOmitted=v.FollowerTotal-len(v.Followers)
+  v.ReviewFollowersOmitted=v.ReviewFollowers-v.ReviewFollowersShown
   cases=append(cases,v)
  }
  out.Available=true;out.Status="assessed";out.Cases=cases
