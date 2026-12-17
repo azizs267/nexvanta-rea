@@ -1,3 +1,9 @@
+# Current milestone — S8.6.45 notification recovery evidence workbench (candidate)
+
+Stacked on unmerged PR #79. Read-only same-snapshot priority evidence, blocking heads and bounded follower details added to administrator reports. Two focused race test functions and 12 named subtests passed; integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_45_NOTIFICATION_RECOVERY_EVIDENCE_WORKBENCH.md`.
+
+---
+
 # Current milestone — S8.6.44 notification recovery priority intelligence (candidate)
 
 Stacked on unmerged PR #79. Read-only recovery ranking by dependency impact, recovery category and timing, with top-20 drill-down and aggregate manager counts. Six focused race functions and 28 named subtests passed; full integration unexecuted. Main S8.6.2; schema 18 unchanged; production NO-GO. See `docs/S8_6_44_NOTIFICATION_RECOVERY_PRIORITY_INTELLIGENCE.md`.

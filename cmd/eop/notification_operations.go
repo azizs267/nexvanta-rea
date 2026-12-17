@@ -22,6 +22,7 @@ type NotificationOperationsRow struct {
 }
 
 type NotificationOperationsReport struct {
+	Workbench NotificationEvidenceWorkbench `json:"workbench"`
 	Priority NotificationPriorityReport `json:"priority"`
 	Dependencies *NotificationDependencySummary `json:"dependencies,omitempty"`
 	Recovery *NotificationRecoverySummary `json:"recovery,omitempty"`
@@ -85,6 +86,7 @@ func makeNotificationOperations(q []Notification, now time.Time) NotificationOpe
 		r.Recovery = makeNotificationRecovery(q, &r)
 		r.Dependencies = makeNotificationDependencies(q, &r)
 		r.Priority = makeNotificationPriority(r)
+		r.Workbench = makeNotificationEvidenceWorkbench(r)
 		return r
 	}
 	seenPending := map[string]bool{}
@@ -160,5 +162,6 @@ func makeNotificationOperations(q []Notification, now time.Time) NotificationOpe
 	r.Recovery = makeNotificationRecovery(q, &r)
 	r.Dependencies = makeNotificationDependencies(q, &r)
 	r.Priority = makeNotificationPriority(r)
+	r.Workbench = makeNotificationEvidenceWorkbench(r)
 	return r
 }

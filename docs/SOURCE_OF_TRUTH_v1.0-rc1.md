@@ -2245,3 +2245,8 @@ Unmerged PR #79: read-only V1 dependency diagnostics follow worker incident-ID q
 ### Candidate branch development note — S8.6.44
 
 Unmerged PR #79: V1 recovery priority report ranks retained blocking heads with review evidence before independent and dependent review records, then observe-only blockers. Deterministic top-20 administrator list, complete candidate counts and identifier-free manager summary. Review order does not change dispatch or authorize replay. Focused tests passed; full acceptance blocked. See `docs/S8_6_44_NOTIFICATION_RECOVERY_PRIORITY_INTELLIGENCE.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.
+
+
+### Candidate branch development note — S8.6.45
+
+Unmerged PR #79: authenticated V1 recovery evidence workbench consolidates priority record, blocker and bounded follower details from one snapshot, with no raw identifiers or automatic repair. Focused tests passed; full acceptance blocked. See `docs/S8_6_45_NOTIFICATION_RECOVERY_EVIDENCE_WORKBENCH.md` and `GIT_SYNC.md`. Accepted baseline S8.6.2, schema 18, production NO-GO.
