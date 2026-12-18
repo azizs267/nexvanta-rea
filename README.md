@@ -1,3 +1,39 @@
+# Current milestone — S8.4.6e planner matrix validation (dependent candidate)
+
+Main validated S8.4.4 bb1f258 (schema 18). Schema 19 cumulative CI still blocked. Exact standalone planner sources passed three local race-enabled tests: 60 contexts, 1,250 permutations, 3,540 cross-context digest rejections. New matrix regression committed; no production code, schema, transport or deployment changes. See `docs/S8_4_6E_PLANNER_MATRIX_VALIDATION.md`. Production NO-GO.
+
+---
+
+# Current milestone — S8.4.6d historical governance audit replay (dependent candidate)
+
+Main validated S8.4.4 bb1f258 (schema 18). Schema 19 cumulative CI remains blocked. Historical cooldown and policy consistency defects reproduced and corrected; all four standalone governance tests pass with race detector, exact source blobs checked. No database persistence, provider transport, new migration or deployment. See `docs/S8_4_6D_GOVERNANCE_AUDIT_REPLAY.md` for owner CI handoff. Production NO-GO.
+
+---
+
+# Current milestone — S8.4.6c offline AI governance contract (dependent candidate)
+
+Main validated S8.4.4 bb1f258 (schema 18). Schema 19 cumulative CI remains blocked. New `internal/diagnosticgovernance` package defines pure approval, reservation, budget, circuit and completion transitions. Two local race-enabled unit tests passed; no durable storage, authorization integration, transport or actual provider approval. See `docs/S8_4_6C_AI_GOVERNANCE_CONTRACT.md`. Production NO-GO.
+
+---
+
+# Current milestone — S8.4.6b offline minimized planner contract (dependent candidate)
+
+Main validated S8.4.4 bb1f258 (schema 18); schema 19 peer/assistant cumulative CI remains blocked. New standalone `internal/diagnosticplan` package builds closed-vocabulary minimized context and validates a complete check-order permutation with deterministic fallback. Two local race-enabled unit tests passed; no transport, provider sharing, runtime adapter or deployment. See `docs/S8_4_6B_MINIMIZED_PLANNER_CONTRACT.md`. Full integration unvalidated, production NO-GO.
+
+---
+
+# Current milestone — S8.4.6a local issue assistant (dependent candidate)
+
+Main validated S8.4.4 bb1f258 (schema 18). S8.4.5 schema 19 peer candidate remains unvalidated: CI workflow edit blocked, no run registered. S8.4.6a adds a read-only tenant-bound deterministic issue assistant, peer coverage and retained observations, fixed investigation checks. No new schema, no LLM/provider or deployment. See `docs/S8_4_6A_ISSUE_ASSISTANT.md`. Tests committed but not run; production NO-GO remains.
+
+---
+
+# Current milestone — S8.4.5 peer issue correlation (candidate)
+
+S8.4.4 bb1f25876d3fb9cc1ab803420919bcca0499ed00 passed cumulative CI (Actions 47643921715); main fast-forwarded. Schema 19 adds bounded same-tenant/source peer issue aggregates with current report fencing and independent historical outcomes. No causal inference, verified fixes, external AI or deployment. See `docs/S8_4_5_PEER_CORRELATION.md`. Exact CI pending; production NO-GO remains.
+
+---
+
 # Current milestone — S8.4.4 historical incident knowledge (candidate)
 
 S8.4.3c a59389337f1b24716c2387cd9efc8ee851d22bcd passed cumulative CI (Actions 47642516138); main fast-forwarded. Schema 18 adds immutable first eligible post-action outcomes and tenant-scoped incident history. No verified fixes, peer correlation, production UI or deployment. See `docs/S8_4_4_INCIDENT_KNOWLEDGE.md`. Exact CI pending; production NO-GO remains.
